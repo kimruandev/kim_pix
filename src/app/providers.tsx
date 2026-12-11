@@ -1,0 +1,32 @@
+"use client";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { Toaster } from "sonner";
+import { StepUpProvider } from "@/components/auth/step-up-provider";
+import { isApiError } from "@/lib/api/client";
+
+export function Providers({ children }: { children: ReactNode }) {
+  const [client] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            refetchOnWindowFocus: false,
+            retry: (count, e) => !(isApiError(e) && e.status < 500) && count < 2,
+          },
+        },
+      }),
+  );
+
+  return (
+    <QueryClientProvider client={client}>
+      <StepUpProvider>{children}</StepUpProvider>
+      <Toaster
+        theme="dark"
+        position="top-center"
+        toastOptions={{ classNames: { toast: "!bg-ink-850 !border-white/10 !text-ink-100 !rounded-xl" } }}
+      />
+    </QueryClientProvider>
+  );
+}

@@ -1,0 +1,78 @@
+import { api, request, resetCsrf } from "./client";
+import type * as T from "./types";
+
+const V1 = "/api/v1";
+
+export type LoginResult =
+  | { kind: "done"; me: T.MeResponse }
+  | { kind: "mfa"; challenge: T.MfaChallengeResponse };
+
+export const auth = {
+  providers: () => api<T.ProvidersResponse>(`${V1}/auth/providers`),
+  register: (body: T.Register) => api<T.MessageResponse>(`${V1}/auth/register`, { method: "POST", body }),
+
+  async login(body: T.Login): Promise<LoginResult> {
+    const res = await request<T.MeResponse | T.MfaChallengeResponse>(`${V1}/auth/login`, { method: "POST", body });
+    resetCsrf();
+    return res.status === 202
+      ? { kind: "mfa", challenge: res.data as T.MfaChallengeResponse }
+      : { kind: "done", me: res.data as T.MeResponse };
+  },
+
+  async logout() {
+    await api<void>(`${V1}/auth/logout`, { method: "POST" });
+    resetCsrf();
+  },
+
+  pendingMfa: () => api<T.MfaChallengeResponse>(`${V1}/auth/mfa`),
+  async verifyMfa(body: T.MfaCode) {
+    const me = await api<T.MeResponse>(`${V1}/auth/mfa/verify`, { method: "POST", body });
+    resetCsrf();
+    return me;
+  },
+  resendMfaEmailCode: () => api<void>(`${V1}/auth/mfa/email-code`, { method: "POST" }),
+
+  confirmEmail: (body: T.Token) => api<void>(`${V1}/auth/email-verification/confirm`, { method: "POST", body }),
+  resendEmailVerification: () => api<void>(`${V1}/auth/email-verification/resend`, { method: "POST" }),
+
+  requestPasswordReset: (body: T.PasswordResetRequest) =>
+    api<T.MessageResponse>(`${V1}/auth/password-reset`, { method: "POST", body }),
+  confirmPasswordReset: (body: T.PasswordResetConfirm) =>
+    api<void>(`${V1}/auth/password-reset/confirm`, { method: "POST", body }),
+};
+
+export const me = {
+  get: () => api<T.MeResponse>(`${V1}/me`),
+  update: (body: T.UpdateMe) => api<T.MeResponse>(`${V1}/me`, { method: "PATCH", body }),
+  changePassword: (body: T.NewPassword) => api<void>(`${V1}/me/password`, { method: "PUT", body }),
+
+  stepUpStatus: () => api<T.StepUpStatus>(`${V1}/me/step-up`),
+  stepUpVerify: (body: T.MfaCode) =>
+    api<T.StepUpStatus>(`${V1}/me/step-up`, { method: "POST", body, noStepUp: true }),
+  stepUpSendEmailCode: () => api<void>(`${V1}/me/step-up/email-code`, { method: "POST", noStepUp: true }),
+};
+
+export const mfa = {
+  status: () => api<T.MfaStatusResponse>(`${V1}/me/mfa`),
+  enableEmail: () => api<T.MfaStatusResponse>(`${V1}/me/mfa/email`, { method: "POST" }),
+  disable: () => api<void>(`${V1}/me/mfa`, { method: "DELETE" }),
+  startTotp: () => api<T.TotpSetupResponse>(`${V1}/me/mfa/totp`, { method: "POST" }),
+  confirmTotp: (body: T.MfaCode) => api<T.RecoveryCodesResponse>(`${V1}/me/mfa/totp/confirm`, { method: "POST", body }),
+  regenerateRecoveryCodes: () => api<T.RecoveryCodesResponse>(`${V1}/me/mfa/recovery-codes`, { method: "POST" }),
+};
+
+export const publicApi = {
+  platformInfo: () => api<T.PlatformInfoResponse>(`${V1}/public/platform-info`),
+  recipient: (slug: string) => api<T.PublicRecipientResponse>(`${V1}/public/recipients/${encodeURIComponent(slug)}`),
+};
+
+export const recipients = {
+  activation: () => api<T.ActivationStatusResponse>(`${V1}/recipients/activation`),
+  activate: (body: T.ActivateRecipient) => api<T.RecipientResponse>(`${V1}/recipients`, { method: "POST", body }),
+  me: () => api<T.RecipientResponse>(`${V1}/recipients/me`),
+  update: (body: T.UpdateRecipient) => api<T.RecipientResponse>(`${V1}/recipients/me`, { method: "PATCH", body }),
+  rules: () => api<T.RecipientRules>(`${V1}/recipients/me/rules`),
+  changeSlug: (body: T.ChangeSlug) => api<T.RecipientResponse>(`${V1}/recipients/me/slug`, { method: "PUT", body }),
+  slugAvailability: (slug: string, signal?: AbortSignal) =>
+    api<T.SlugAvailabilityResponse>(`${V1}/recipients/slug-availability`, { query: { slug }, signal }),
+};

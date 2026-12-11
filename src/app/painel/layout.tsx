@@ -1,0 +1,124 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Home, Loader2, LogOut, MailWarning, Receipt, Rocket, ShieldCheck, Store } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
+import { toast } from "sonner";
+import { Logo } from "@/components/brand/logo";
+import { isApiError } from "@/lib/api/client";
+import { auth } from "@/lib/api/endpoints";
+import { useMe, useRecipientMe } from "@/lib/api/queries";
+import { cn } from "@/lib/utils";
+
+export default function DashboardLayout({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const qc = useQueryClient();
+  const me = useMe();
+  const recipient = useRecipientMe(!!me.data);
+
+  useEffect(() => {
+    if (me.isSuccess && !me.data) router.replace(`/entrar?returnTo=${encodeURIComponent(pathname)}`);
+  }, [me.isSuccess, me.data, pathname, router]);
+
+  const logout = useMutation({
+    mutationFn: auth.logout,
+    onSettled: () => {
+      qc.clear();
+      router.push("/");
+    },
+  });
+
+  const resend = useMutation({
+    mutationFn: auth.resendEmailVerification,
+    onSuccess: () => toast.success("Enviamos um novo link de confirmação."),
+    onError: (e) => toast.error(isApiError(e) && e.status === 429 ? "Aguarde um minuto para pedir outro e-mail." : e.message),
+  });
+
+  if (!me.data) {
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <Loader2 className="size-6 animate-spin text-brand-300" />
+      </div>
+    );
+  }
+
+  const isRecipient = !!recipient.data;
+  const nav = [
+    { href: "/painel", label: "Visão geral", icon: Home },
+    isRecipient
+      ? { href: "/painel/pagina", label: "Minha página", icon: Store }
+      : { href: "/painel/ativar", label: "Receber doações", icon: Rocket },
+    { href: "/painel/seguranca", label: "Conta e segurança", icon: ShieldCheck },
+    ...(isRecipient ? [{ href: "/painel/regras", label: "Regras e taxas", icon: Receipt }] : []),
+  ];
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
+      <aside className="sticky top-0 z-30 flex flex-col border-b border-white/6 bg-ink-900/90 backdrop-blur lg:h-dvh lg:border-r lg:border-b-0">
+        <div className="flex h-18 items-center justify-between px-5">
+          <Logo />
+          <button
+            onClick={() => logout.mutate()}
+            className="rounded-lg p-2 text-ink-400 hover:bg-white/5 hover:text-white lg:hidden"
+            aria-label="Sair"
+          >
+            <LogOut className="size-4" />
+          </button>
+        </div>
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:pb-0">
+          {nav.map((n) => {
+            const active = n.href === "/painel" ? pathname === n.href : pathname.startsWith(n.href);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                className={cn(
+                  "flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition",
+                  active ? "bg-brand-400/10 text-brand-300" : "text-ink-300 hover:bg-white/5 hover:text-white",
+                )}
+              >
+                <n.icon className="size-4.5" />
+                {n.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="mt-auto hidden border-t border-white/6 p-4 lg:block">
+          <div className="flex items-center gap-3">
+            <div className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-volt-500 text-sm font-bold text-ink-950">
+              {me.data.displayName.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-white">{me.data.displayName}</p>
+              <p className="truncate text-xs text-ink-400">{me.data.email}</p>
+            </div>
+            <button
+              onClick={() => logout.mutate()}
+              className="rounded-lg p-2 text-ink-400 hover:bg-white/5 hover:text-white"
+              aria-label="Sair"
+              title="Sair"
+            >
+              <LogOut className="size-4" />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div className="min-w-0">
+        {!me.data.emailVerified && (
+          <div className="flex flex-wrap items-center gap-3 border-b border-amber-400/20 bg-amber-400/8 px-6 py-3 text-sm text-amber-200">
+            <MailWarning className="size-4 shrink-0" />
+            Confirme seu e-mail ({me.data.email}) para ativar sua página de doação.
+            <button onClick={() => resend.mutate()} disabled={resend.isPending} className="font-semibold underline-offset-4 hover:underline">
+              Reenviar e-mail
+            </button>
+          </div>
+        )}
+        <main className="mx-auto max-w-5xl px-5 py-8 md:px-8 md:py-10">{children}</main>
+      </div>
+    </div>
+  );
+}
