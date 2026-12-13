@@ -20,7 +20,7 @@ if (!window.matchMedia) {
 }
 
 // Every test talks to an MSW mock of the KimPix API; unknown requests fail the test.
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   cleanup();
   server.resetHandlers();

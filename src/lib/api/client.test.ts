@@ -142,8 +142,8 @@ describe("Problem Details errors", () => {
         problem(400, "validation", { errors: [{ field: "displayName", message: "Nome em uso" }] }),
       ),
     );
-    const a = await api("/api/v1/recipients/me", { method: "PATCH" }).catch((e: ApiError) => e);
-    const b = await api("/api/v1/auth/register", { method: "POST" }).catch((e: ApiError) => e);
+    const a = (await api("/api/v1/recipients/me", { method: "PATCH" }).catch((e) => e)) as ApiError;
+    const b = (await api("/api/v1/auth/register", { method: "POST" }).catch((e) => e)) as ApiError;
     expect(a.fieldErrors).toEqual({ minDonationAmount: "Valor fora dos limites" });
     expect(b.fieldErrors).toEqual({ displayName: "Nome em uso" });
   });
