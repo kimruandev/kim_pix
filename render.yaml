@@ -1,0 +1,21 @@
+# Render Blueprint for the KimPix frontend (Next.js as a Node web service).
+# In Render: New > Blueprint > pick this repository. Render asks for KIMPIX_API_URL on creation.
+services:
+  - type: web
+    name: kimpix-web
+    runtime: node
+    plan: free # cold starts after ~15 min idle; use "starter" to keep it always on
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      # Public URL of the KimPix backend, without a trailing slash and without /api.
+      # Example: https://kimpix-api.onrender.com
+      - key: KIMPIX_API_URL
+        sync: false
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"

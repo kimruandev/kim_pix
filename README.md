@@ -28,6 +28,31 @@ npm run mock                    # http://localhost:8080
 Mock login: `ana@exemplo.com` / `uma-senha-bem-longa`. Every MFA / step-up code is `123456`.
 The seeded creator page is `/doar/ana-live`.
 
+## Deploying to Render
+
+The repository has a [`render.yaml`](render.yaml) Blueprint. In Render: **New → Blueprint**, pick this repository and fill in
+`KIMPIX_API_URL` with the backend's public URL (e.g. `https://kimpix-api.onrender.com`). Or create a **Web Service** by hand:
+
+| Setting | Value |
+|---|---|
+| Runtime | Node (Node 20.9+, the Blueprint pins 22) |
+| Build command | `npm ci && npm run build` |
+| Start command | `npm start` |
+| Environment | `KIMPIX_API_URL` (required: the build fails without it) |
+
+`KIMPIX_API_URL` is read at build time, so **redeploy after changing it**.
+
+The frontend proxies `/api/*`, `/oauth2/*` and `/login/oauth2/*` to the backend, so the browser only sees the frontend's
+domain. The backend therefore needs no CORS, but it must:
+
+1. Build e-mail links (`/confirmar-email?token=…`, `/redefinir-senha?token=…`) and `pageUrl` (`/doar/{slug}`) with the **frontend** URL.
+2. Set the `SESSION` and `XSRF-TOKEN` cookies **without a `Domain` attribute**, `Secure`, and `XSRF-TOKEN` readable by JavaScript (not `HttpOnly`).
+3. Use `server.forward-headers-strategy=framework`, so redirects and the OAuth callback use the frontend's host.
+4. Return a **relative** `googleLoginUrl` (e.g. `/oauth2/authorization/google`) in `GET /api/v1/auth/providers`, and register
+   `https://<frontend>/login/oauth2/code/google` as a redirect URI in Google Cloud Console. After login, redirect to the frontend URL.
+
+Smoke test after a deploy: `https://<frontend>/api/v1/public/platform-info` must return the backend's JSON.
+
 ## How it talks to the API
 
 - `next.config.ts` proxies `/api/*` to `KIMPIX_API_URL`, so the `SESSION` and `XSRF-TOKEN` cookies are first-party.
