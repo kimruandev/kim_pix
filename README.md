@@ -28,6 +28,21 @@ npm run mock                    # http://localhost:8080
 Mock login: `ana@exemplo.com` / `uma-senha-bem-longa`. Every MFA / step-up code is `123456`.
 The seeded creator page is `/doar/ana-live`.
 
+## Testing
+
+Unit and component tests use **Vitest** (jsdom), **Testing Library** and **MSW**, which mocks the KimPix API at the network level.
+
+```bash
+npm test               # run once
+npm run test:watch     # watch mode
+npm run test:coverage  # with coverage (HTML report in coverage/)
+```
+
+- Tests sit next to the code they test (`*.test.ts` / `*.test.tsx`).
+- `src/test/server.ts` holds the MSW server and a `problem()` helper for Problem Details errors. Each test adds the handlers it needs with `server.use(...)`; any request without a handler fails the test.
+- `src/test/render.tsx` renders components with a fresh TanStack Query client.
+- GitHub Actions (`.github/workflows/frontend-tests.yml`) runs the type-check and the tests with coverage on every pull request.
+
 ## Deploying to Render
 
 The repository has a [`render.yaml`](render.yaml) Blueprint. In Render: **New → Blueprint**, pick this repository and fill in

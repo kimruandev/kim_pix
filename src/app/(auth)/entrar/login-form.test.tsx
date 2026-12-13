@@ -1,0 +1,106 @@
+import { screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { qk } from "@/lib/api/queries";
+import { problem, server } from "@/test/server";
+import { renderWithClient } from "@/test/render";
+import { LoginForm } from "./login-form";
+
+const nav = vi.hoisted(() => ({ push: vi.fn(), params: new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: nav.push, replace: nav.push }),
+  useSearchParams: () => nav.params,
+}));
+
+const me = { id: "1", displayName: "Ana Live", email: "ana@example.com", emailVerified: true, mfaMethod: null };
+
+beforeEach(() => {
+  nav.push.mockReset();
+  nav.params = new URLSearchParams();
+  server.use(http.get("*/api/v1/auth/providers", () => HttpResponse.json({ google: false })));
+});
+
+async function fillAndSubmit(user: ReturnType<typeof renderWithClient>["user"]) {
+  await user.type(screen.getByLabelText("E-mail"), "ana@example.com");
+  await user.type(screen.getByLabelText(/^Senha/), "uma-senha-bem-longa");
+  await user.click(screen.getByRole("button", { name: "Entrar" }));
+}
+
+describe("LoginForm", () => {
+  it("validates the fields before calling the API", async () => {
+    const login = vi.fn();
+    server.use(http.post("*/api/v1/auth/login", login));
+    const { user } = renderWithClient(<LoginForm />);
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+    expect(await screen.findByText("Informe um e-mail válido")).toBeInTheDocument();
+    expect(screen.getByText("Informe a senha")).toBeInTheDocument();
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it("sends the credentials and goes to the dashboard (200)", async () => {
+    let body: unknown;
+    server.use(
+      http.post("*/api/v1/auth/login", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(me);
+      }),
+    );
+    const { user, client } = renderWithClient(<LoginForm />);
+    await fillAndSubmit(user);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/painel"));
+    expect(body).toEqual({ email: "ana@example.com", password: "uma-senha-bem-longa" });
+    expect(client.getQueryData(qk.me)).toEqual(me);
+  });
+
+  it("honours a safe returnTo", async () => {
+    nav.params = new URLSearchParams("returnTo=/painel/regras");
+    server.use(http.post("*/api/v1/auth/login", () => HttpResponse.json(me)));
+    const { user } = renderWithClient(<LoginForm />);
+    await fillAndSubmit(user);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/painel/regras"));
+  });
+
+  it("ignores an external returnTo", async () => {
+    nav.params = new URLSearchParams("returnTo=https://evil.example");
+    server.use(http.post("*/api/v1/auth/login", () => HttpResponse.json(me)));
+    const { user } = renderWithClient(<LoginForm />);
+    await fillAndSubmit(user);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/painel"));
+  });
+
+  it("goes to the MFA step when the API asks for a code (202)", async () => {
+    server.use(
+      http.post("*/api/v1/auth/login", () => HttpResponse.json({ mfaRequired: true, method: "APP_TOTP" }, { status: 202 })),
+    );
+    const { user } = renderWithClient(<LoginForm />);
+    await fillAndSubmit(user);
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/entrar/verificacao?returnTo=%2Fpainel"));
+  });
+
+  it.each([
+    [401, "bad-credentials", "E-mail ou senha incorretos."],
+    [429, "too-many-attempts", "Muitas tentativas. Aguarde alguns minutos e tente de novo."],
+  ])("explains a %i error", async (status, code, message) => {
+    server.use(http.post("*/api/v1/auth/login", () => problem(status, code)));
+    const { user } = renderWithClient(<LoginForm />);
+    await fillAndSubmit(user);
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it("shows the error the Google login sent back in ?erro=", async () => {
+    nav.params = new URLSearchParams("erro=oauth-failed");
+    renderWithClient(<LoginForm />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível entrar com o Google");
+  });
+
+  it("offers Google only when the backend enables it", async () => {
+    server.use(
+      http.get("*/api/v1/auth/providers", () =>
+        HttpResponse.json({ google: true, googleLoginUrl: "/oauth2/authorization/google" }),
+      ),
+    );
+    renderWithClient(<LoginForm />);
+    expect(await screen.findByRole("button", { name: /Continuar com Google/ })).toBeInTheDocument();
+  });
+});
