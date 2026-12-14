@@ -23,10 +23,15 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The problem's short id: the `code` field if present, otherwise the last segment of `type`.
+ * The KimPix backend uses URNs ("urn:problem:step-up-required"); URLs
+ * ("https://…/problems/step-up-required") work too.
+ */
 function problemCode(p: ProblemDetails): string | undefined {
   if (typeof p.code === "string") return p.code;
   if (p.type && p.type !== "about:blank") {
-    const last = p.type.split(/[/#]/).filter(Boolean).pop();
+    const last = p.type.split(/[/#:]/).filter(Boolean).pop();
     if (last) return last;
   }
   return undefined;
