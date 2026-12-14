@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { EMAIL_CONFIRMATION_HREF } from "@/components/account/email-verification";
 import { PageTitle } from "@/components/dashboard/page-title";
 import { SlugStatus } from "@/components/dashboard/slug-status";
 import { useSlugCheck } from "@/components/dashboard/use-slug-check";
@@ -127,7 +128,12 @@ export default function ActivatePage() {
         <Card>
           <CardHeader title="Antes de começar" />
           <ol className="space-y-4 text-sm">
-            <Req done={s.emailVerified} title="E-mail confirmado" text="Use o link que enviamos para o seu e-mail." />
+            <Req
+              done={s.emailVerified}
+              title="E-mail confirmado"
+              text="Use o link que enviamos para o seu e-mail. Não chegou? Peça outro."
+              action={!s.emailVerified && <LinkButton href={EMAIL_CONFIRMATION_HREF} size="sm" variant="outline">Confirmar agora</LinkButton>}
+            />
             <Req
               done={s.mfaEnabled}
               title="Verificação em duas etapas"

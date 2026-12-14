@@ -4,14 +4,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
+import { EMAIL_CONFIRMATION_HREF, ResendConfirmationButton } from "@/components/account/email-verification";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { LinkButton } from "@/components/ui/button";
 import { auth } from "@/lib/api/endpoints";
-import { qk } from "@/lib/api/queries";
+import { qk, useMe } from "@/lib/api/queries";
 
 function Confirm() {
   const token = useSearchParams().get("token") ?? "";
   const qc = useQueryClient();
+  const me = useMe();
   const confirm = useMutation({
     mutationFn: () => auth.confirmEmail({ token }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.me }),
@@ -30,11 +32,21 @@ function Confirm() {
       <>
         <XCircle className="mb-6 size-12 text-red-400" />
         <AuthHeading title="Não foi possível confirmar">
-          {confirm.error?.message ?? "O link está incompleto."} Entre na sua conta para pedir um novo e-mail de confirmação.
+          {confirm.error?.message ?? "O link está incompleto."}{" "}
+          {me.data ? `Peça um novo link para ${me.data.email}.` : "Entre na sua conta para pedir um novo link de confirmação."}
         </AuthHeading>
-        <LinkButton href="/painel" className="w-full">
-          Ir para o painel
-        </LinkButton>
+        {me.data ? (
+          <div className="space-y-3">
+            <ResendConfirmationButton size="md" variant="primary" className="w-full" />
+            <LinkButton href={EMAIL_CONFIRMATION_HREF} variant="outline" className="w-full">
+              Ir para o painel
+            </LinkButton>
+          </div>
+        ) : (
+          <LinkButton href={`/entrar?returnTo=${encodeURIComponent(EMAIL_CONFIRMATION_HREF)}`} className="w-full">
+            Entrar e pedir um novo link
+          </LinkButton>
+        )}
       </>
     );
   }

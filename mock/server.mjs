@@ -157,6 +157,9 @@ createServer(async (req, res) => {
       if (!session.stepUpUntil || session.stepUpUntil < Date.now())
         throw new Problem(403, "step-up-required", "Confirme sua identidade.", { method: user.mfaMethod ?? "EMAIL_OTP" });
     };
+    const needVerifiedEmail = () => {
+      if (!user.emailVerified) throw new Problem(409, "email-not-verified", "Confirme seu e-mail antes de continuar.");
+    };
     const route = `${m} ${path}`;
     console.log(route);
 
@@ -209,6 +212,9 @@ createServer(async (req, res) => {
       }
       case "POST /api/v1/auth/email-verification/resend":
         needUser();
+        if (session.resentAt && Date.now() - session.resentAt < 60_000) throw new Problem(429, "too-many-requests", "Aguarde um minuto.");
+        session.resentAt = Date.now();
+        console.log(`  [mock] confirmation link for ${user.email}: http://localhost:3000/confirmar-email?token=mock`);
         return send(204);
       case "POST /api/v1/auth/password-reset":
         return send(202, { message: "Se houver uma conta com esse e-mail, enviamos um link." });
@@ -240,6 +246,7 @@ createServer(async (req, res) => {
       case "POST /api/v1/me/step-up/email-code":
         needUser();
         if (user.mfaMethod === "APP_TOTP") throw new Problem(409, "use-app", "Use o aplicativo autenticador.");
+        needVerifiedEmail();
         return send(204);
 
       case "GET /api/v1/me/mfa":
@@ -247,6 +254,7 @@ createServer(async (req, res) => {
         return send(200, { method: user.mfaMethod, enabledAt: user.mfaEnabledAt, recoveryCodesRemaining: user.recoveryLeft });
       case "POST /api/v1/me/mfa/email":
         needUser();
+        needVerifiedEmail();
         needStepUp();
         Object.assign(user, { mfaMethod: "EMAIL_OTP", mfaEnabledAt: new Date().toISOString(), recoveryLeft: 0 });
         return send(200, { method: user.mfaMethod, enabledAt: user.mfaEnabledAt, recoveryCodesRemaining: 0 });
@@ -258,6 +266,7 @@ createServer(async (req, res) => {
         return send(204);
       case "POST /api/v1/me/mfa/totp": {
         needUser();
+        needVerifiedEmail();
         needStepUp();
         session.totpUntil = Date.now() + 600_000;
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/>${Array.from({ length: 120 }, (_, i) => `<rect x="${(i * 7) % 21}" y="${(i * 11) % 21}" width="1" height="1"/>`).join("")}<rect x="0" y="0" width="7" height="7" fill="none" stroke="#000"/><rect x="14" y="0" width="7" height="7" fill="none" stroke="#000"/><rect x="0" y="14" width="7" height="7" fill="none" stroke="#000"/></svg>`;

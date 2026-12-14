@@ -2,6 +2,7 @@
 
 import { ArrowRight, CheckCircle2, Circle, MonitorPlay, Receipt, ShieldCheck, Sparkles, Store } from "lucide-react";
 import Link from "next/link";
+import { EMAIL_CONFIRMATION_HREF } from "@/components/account/email-verification";
 import { CopyLink } from "@/components/dashboard/copy-link";
 import { PageTitle } from "@/components/dashboard/page-title";
 import { LinkButton } from "@/components/ui/button";
@@ -58,7 +59,7 @@ export default function DashboardHome() {
           />
           {activation.data && (
             <ul className="mb-6 space-y-2.5 text-sm">
-              <Check done={activation.data.emailVerified} label="Confirmar e-mail" />
+              <Check done={activation.data.emailVerified} label="Confirmar e-mail" href={EMAIL_CONFIRMATION_HREF} />
               <Check done={activation.data.mfaEnabled} label="Ligar a verificação em duas etapas" href="/painel/seguranca" />
               <Check done={false} label="Escolher endereço e aceitar os termos" />
             </ul>

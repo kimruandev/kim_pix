@@ -7,6 +7,12 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import {
+  EmailConfirmationCard,
+  EmailNotVerifiedAlert,
+  isEmailNotVerifiedError,
+  useGoToEmailConfirmation,
+} from "@/components/account/email-verification";
 import { PageTitle } from "@/components/dashboard/page-title";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/card";
@@ -21,10 +27,12 @@ import { formatDate } from "@/lib/format";
 import { displayNameSchema, passwordSchema } from "@/lib/validation";
 
 export default function SecurityPage() {
+  const { data: me } = useMe();
   return (
     <>
       <PageTitle title="Conta e segurança">Seu nome, sua senha e a verificação em duas etapas.</PageTitle>
       <div className="space-y-6">
+        {me && !me.emailVerified && <EmailConfirmationCard email={me.email} />}
         <ProfileCard />
         <MfaCard />
         <PasswordCard />
@@ -120,13 +128,29 @@ function PasswordCard() {
 function MfaCard() {
   const qc = useQueryClient();
   const status = useMfaStatus();
+  const { data: me } = useMe();
+  const goToEmailConfirmation = useGoToEmailConfirmation();
   const [setup, setSetup] = useState<TotpSetupResponse | null>(null);
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
+  const [blockedByEmail, setBlockedByEmail] = useState(false);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: qk.me });
     qc.invalidateQueries({ queryKey: qk.activation });
+  };
+
+  /** Turning a method on failed. If the e-mail is not confirmed, say so and point to that step. */
+  const onEnableError = (e: Error) => {
+    if (isEmailNotVerifiedError(e, me)) {
+      setBlockedByEmail(true);
+      toast.error("Confirme seu e-mail para ligar a verificação em duas etapas.", {
+        action: { label: "Confirmar e-mail", onClick: goToEmailConfirmation },
+      });
+      return;
+    }
+    if (isApiError(e, "step-up-required")) return; // the user closed the "confirm it's you" dialog
+    toast.error(e.message);
   };
 
   const startTotp = useMutation({
@@ -135,7 +159,7 @@ function MfaCard() {
       setCode("");
       setSetup(s);
     },
-    onError: (e) => toast.error(e.message),
+    onError: onEnableError,
   });
   const confirmTotp = useMutation({
     mutationFn: () => mfa.confirmTotp({ code }),
@@ -152,7 +176,7 @@ function MfaCard() {
       refresh();
       toast.success("Verificação por e-mail ligada.");
     },
-    onError: (e) => toast.error(e.message),
+    onError: onEnableError,
   });
   const disable = useMutation({
     mutationFn: mfa.disable,
@@ -185,6 +209,10 @@ function MfaCard() {
         description="Cada login pede um código além da senha. Obrigatório para criadores."
         action={method ? <Badge tone="brand">Ligada</Badge> : <Badge tone="warn">Desligada</Badge>}
       />
+
+      {blockedByEmail && me?.emailVerified === false && (
+        <EmailNotVerifiedAlert action="ligar a verificação em duas etapas" className="mb-5" />
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <MethodOption
