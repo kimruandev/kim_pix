@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
-import { resetCsrf, setStepUpHandler } from "@/lib/api/client";
+import { resetCsrf, setSessionExpiredHandler, setStepUpHandler } from "@/lib/api/client";
 import { server } from "@/test/server";
 
 // jsdom has no matchMedia; motion and some components ask for it.
@@ -30,6 +30,7 @@ afterEach(() => {
   server.resetHandlers();
   resetCsrf();
   setStepUpHandler(null);
+  setSessionExpiredHandler(null);
   document.cookie.split(";").forEach((c) => {
     document.cookie = `${c.split("=")[0].trim()}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
   });

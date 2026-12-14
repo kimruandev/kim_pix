@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { CSRF_TOKEN, problem, server } from "@/test/server";
-import { api, ApiError, isApiError, request, setStepUpHandler } from "./client";
+import { api, ApiError, isApiError, request, setSessionExpiredHandler, setStepUpHandler } from "./client";
 
 /** Count calls to the CSRF endpoint while still answering it. */
 function countCsrf() {
@@ -197,5 +197,27 @@ describe("step-up", () => {
   it("throws when no handler is registered", async () => {
     sensitiveEndpoint();
     await expect(api("/api/v1/me/password", { method: "PUT" })).rejects.toMatchObject({ code: "step-up-required" });
+  });
+});
+
+describe("lost session", () => {
+  it("calls the session-expired handler on a 401 from an account endpoint", async () => {
+    const handler = vi.fn();
+    setSessionExpiredHandler(handler);
+    server.use(http.get("*/api/v1/me", () => problem(401, "unauthorized")));
+    await expect(api("/api/v1/me")).rejects.toMatchObject({ status: 401 });
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not call it for /auth endpoints or other errors", async () => {
+    const handler = vi.fn();
+    setSessionExpiredHandler(handler);
+    server.use(
+      http.post("*/api/v1/auth/login", () => problem(401, "bad-credentials")),
+      http.get("*/api/v1/recipients/me", () => problem(404, "not-a-recipient")),
+    );
+    await expect(api("/api/v1/auth/login", { method: "POST", body: {} })).rejects.toMatchObject({ status: 401 });
+    await expect(api("/api/v1/recipients/me")).rejects.toMatchObject({ status: 404 });
+    expect(handler).not.toHaveBeenCalled();
   });
 });
