@@ -2,11 +2,13 @@
 
 import { ArrowRight, CheckCircle2, Circle, MonitorPlay, Receipt, ShieldCheck, Sparkles, Store } from "lucide-react";
 import Link from "next/link";
+import { AGE_CONFIRMATION_HREF } from "@/components/account/age-confirmation";
 import { EMAIL_CONFIRMATION_HREF } from "@/components/account/email-verification";
 import { CopyLink } from "@/components/dashboard/copy-link";
 import { PageTitle } from "@/components/dashboard/page-title";
 import { LinkButton } from "@/components/ui/button";
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/card";
+import { useAgeConfirmation } from "@/lib/age-confirmation";
 import { useActivationStatus, useMe, usePlatformInfo, useRecipientMe } from "@/lib/api/queries";
 import { formatBRL, formatDate, toNumber } from "@/lib/format";
 
@@ -22,6 +24,7 @@ export default function DashboardHome() {
   const recipient = useRecipientMe();
   const activation = useActivationStatus();
   const { data: info } = usePlatformInfo();
+  const age = useAgeConfirmation(me?.id);
 
   const r = recipient.data;
   const status = r ? (statusLabels[r.status] ?? { label: r.status, tone: "brand" as const }) : null;
@@ -60,6 +63,7 @@ export default function DashboardHome() {
           {activation.data && (
             <ul className="mb-6 space-y-2.5 text-sm">
               <Check done={activation.data.emailVerified} label="Confirmar e-mail" href={EMAIL_CONFIRMATION_HREF} />
+              <Check done={age.confirmed} label="Confirmar que tem 18 anos ou mais" href={AGE_CONFIRMATION_HREF} />
               <Check done={activation.data.mfaEnabled} label="Ligar a verificação em duas etapas" href="/painel/seguranca" />
               <Check done={false} label="Escolher endereço e aceitar os termos" />
             </ul>

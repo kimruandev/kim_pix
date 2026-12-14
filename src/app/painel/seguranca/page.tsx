@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { AgeConfirmationCard } from "@/components/account/age-confirmation";
 import {
   EmailConfirmationCard,
   EmailNotVerifiedAlert,
@@ -30,10 +31,11 @@ export default function SecurityPage() {
   const { data: me } = useMe();
   return (
     <>
-      <PageTitle title="Conta e segurança">Seu nome, sua senha e a verificação em duas etapas.</PageTitle>
+      <PageTitle title="Conta e segurança">Seu nome, sua idade, sua senha e a verificação em duas etapas.</PageTitle>
       <div className="space-y-6">
         {me && !me.emailVerified && <EmailConfirmationCard email={me.email} />}
         <ProfileCard />
+        {me && <AgeConfirmationCard userId={me.id} />}
         <MfaCard />
         <PasswordCard />
       </div>

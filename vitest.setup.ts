@@ -26,6 +26,7 @@ Element.prototype.scrollIntoView = vi.fn();
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   server.resetHandlers();
   resetCsrf();
   setStepUpHandler(null);
