@@ -76,7 +76,7 @@ export function Hero() {
           </motion.div>
         </div>
 
-        {/* stream mock */}
+        {/* illustration of a live stream with an alert */}
         <motion.div
           initial={{ opacity: 0, scale: 0.94, rotate: -2 }}
           animate={{ opacity: 1, scale: 1, rotate: 0 }}

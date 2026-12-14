@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants";
 
 /**
  * The KimPix backend uses a session cookie (SESSION) and a CSRF cookie (XSRF-TOKEN),
@@ -14,14 +14,15 @@ import { PHASE_PRODUCTION_BUILD } from "next/constants";
 export default function config(phase: string): NextConfig {
   const raw = process.env.KIMPIX_API_URL;
 
-  // A production build without the backend URL would silently point at nothing: stop it.
-  if (!raw && phase === PHASE_PRODUCTION_BUILD) {
+  // Without the backend URL the app would silently point at nothing: stop dev and build.
+  if (!raw && (phase === PHASE_PRODUCTION_BUILD || phase === PHASE_DEVELOPMENT_SERVER)) {
     throw new Error(
-      "KIMPIX_API_URL is not set. Set it to the backend's public URL (e.g. https://kimpix-api.onrender.com) before building.",
+      "KIMPIX_API_URL is not set. Set it to the backend's URL (e.g. https://kimpix.onrender.com) in .env.local or the environment.",
     );
   }
 
-  const apiUrl = (raw || "http://localhost:8080").replace(/\/+$/, "").replace(/\/api$/, "");
+  // `next start` serves the rewrites fixed by the build, so the value here is not used then.
+  const apiUrl = (raw ?? "").replace(/\/+$/, "").replace(/\/api$/, "");
 
   return {
     reactCompiler: true,

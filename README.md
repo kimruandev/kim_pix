@@ -15,22 +15,17 @@ Frontend for the KimPix API (`docs/api/openapi.json`, v1): Pix donations with li
 
 ```bash
 npm install
-cp .env.example .env.local      # set KIMPIX_API_URL to your backend (default http://localhost:8080)
+cp .env.example .env.local      # set KIMPIX_API_URL to the backend (required)
 npm run dev                     # http://localhost:3000
 ```
 
-Without the backend, start the in-memory mock API in another terminal:
-
-```bash
-npm run mock                    # http://localhost:8080
-```
-
-Mock login: `ana@exemplo.com` / `uma-senha-bem-longa`. Every MFA / step-up code is `123456`.
-The seeded creator page is `/doar/ana-live`.
+The app always talks to the real KimPix backend: there is no mock API. Every business rule (fees, limits,
+codes, cooldowns) comes from the backend; see [docs/Pendencias_backend.pdf](docs/Pendencias_backend.pdf) for
+the ones that still need a backend change.
 
 ## Testing
 
-Unit and component tests use **Vitest** (jsdom), **Testing Library** and **MSW**, which mocks the KimPix API at the network level.
+Unit and component tests use **Vitest** (jsdom), **Testing Library** and **MSW**. Each test declares the API responses it needs at the network level; these stand-ins exist only inside the tests and never run in the app.
 
 ```bash
 npm test               # run once

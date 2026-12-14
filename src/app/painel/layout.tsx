@@ -5,9 +5,8 @@ import { Home, Loader2, LogOut, MailWarning, Receipt, Rocket, ShieldCheck, Store
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { toast } from "sonner";
+import { EMAIL_CONFIRMATION_HREF, useResendConfirmationEmail } from "@/components/account/email-verification";
 import { Logo } from "@/components/brand/logo";
-import { isApiError } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
 import { useMe, useRecipientMe } from "@/lib/api/queries";
 import { cn } from "@/lib/utils";
@@ -31,11 +30,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     },
   });
 
-  const resend = useMutation({
-    mutationFn: auth.resendEmailVerification,
-    onSuccess: () => toast.success("Enviamos um novo link de confirmação."),
-    onError: (e) => toast.error(isApiError(e) && e.status === 429 ? "Aguarde um minuto para pedir outro e-mail." : e.message),
-  });
+  const resend = useResendConfirmationEmail();
 
   if (!me.data) {
     return (
@@ -111,10 +106,23 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         {!me.data.emailVerified && (
           <div className="flex flex-wrap items-center gap-3 border-b border-amber-400/20 bg-amber-400/8 px-6 py-3 text-sm text-amber-200">
             <MailWarning className="size-4 shrink-0" />
-            Confirme seu e-mail ({me.data.email}) para ativar sua página de doação.
-            <button onClick={() => resend.mutate()} disabled={resend.isPending} className="font-semibold underline-offset-4 hover:underline">
-              Reenviar e-mail
-            </button>
+            <span>
+              Confirme seu e-mail (<strong className="font-semibold">{me.data.email}</strong>) para ligar a verificação em duas etapas e ativar sua página.
+            </span>
+            <span className="flex flex-wrap items-center gap-3">
+              {pathname !== "/painel/seguranca" && (
+                <Link href={EMAIL_CONFIRMATION_HREF} className="font-semibold underline-offset-4 hover:underline">
+                  Confirmar agora
+                </Link>
+              )}
+              <button
+                onClick={resend.resend}
+                disabled={resend.pending || resend.secondsLeft > 0}
+                className="font-semibold underline-offset-4 hover:underline disabled:opacity-60 disabled:hover:no-underline"
+              >
+                {resend.secondsLeft > 0 ? `Reenviar em ${resend.secondsLeft}s` : "Reenviar e-mail"}
+              </button>
+            </span>
           </div>
         )}
         <main className="mx-auto max-w-5xl px-5 py-8 md:px-8 md:py-10">{children}</main>

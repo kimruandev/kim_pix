@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll } from "vitest";
+import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { resetCsrf, setStepUpHandler } from "@/lib/api/client";
 import { server } from "@/test/server";
 
@@ -19,10 +19,14 @@ if (!window.matchMedia) {
     }) as MediaQueryList;
 }
 
+// jsdom does not implement scrolling.
+Element.prototype.scrollIntoView = vi.fn();
+
 // Every test talks to an MSW mock of the KimPix API; unknown requests fail the test.
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   server.resetHandlers();
   resetCsrf();
   setStepUpHandler(null);
