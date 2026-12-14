@@ -11,7 +11,7 @@ export const server = setupServer(
 /** RFC 9457 Problem Details response, as the KimPix backend sends it. */
 export function problem(status: number, code: string, extra: Record<string, unknown> = {}) {
   return HttpResponse.json(
-    { type: `https://kimpix.com.br/problems/${code}`, title: code, status, detail: `Erro ${code}`, ...extra },
+    { type: `urn:problem:${code}`, title: code, status, detail: `Erro ${code}`, ...extra },
     { status, headers: { "Content-Type": "application/problem+json" } },
   );
 }

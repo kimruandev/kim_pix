@@ -117,6 +117,34 @@ describe("Problem Details errors", () => {
     expect(isApiError(err, "other")).toBe(false);
   });
 
+  it.each([
+    ["the backend's URN", "urn:problem:step-up-required"],
+    ["a URL", "https://kimpix.com.br/problems/step-up-required"],
+    ["a URL with a fragment", "https://kimpix.com.br/problems#step-up-required"],
+  ])("reads the code from %s", async (_, type) => {
+    server.use(http.get("*/api/v1/me", () => HttpResponse.json({ type, status: 403 }, { status: 403 })));
+    await expect(api("/api/v1/me")).rejects.toMatchObject({ code: "step-up-required" });
+  });
+
+  it("opens the step-up handler for the backend's real 403 (urn:problem:step-up-required)", async () => {
+    let calls = 0;
+    server.use(
+      http.post("*/api/v1/me/mfa/email", () =>
+        calls++ === 0
+          ? HttpResponse.json(
+              { type: "urn:problem:step-up-required", title: "Forbidden", status: 403, method: "EMAIL_OTP" },
+              { status: 403, headers: { "Content-Type": "application/problem+json" } },
+            )
+          : HttpResponse.json({ method: "EMAIL_OTP", enabledAt: "2026-12-13T00:00:00Z", recoveryCodesRemaining: 0 }),
+      ),
+    );
+    const handler = vi.fn().mockResolvedValue(true);
+    setStepUpHandler(handler);
+    await expect(api("/api/v1/me/mfa/email", { method: "POST" })).resolves.toMatchObject({ method: "EMAIL_OTP" });
+    expect(handler).toHaveBeenCalledWith("EMAIL_OTP");
+    expect(calls).toBe(2);
+  });
+
   it("prefers an explicit `code` member", async () => {
     server.use(
       http.get("*/api/v1/me", () =>
