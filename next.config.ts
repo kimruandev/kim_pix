@@ -27,6 +27,9 @@ export default function config(phase: string): NextConfig {
   return {
     reactCompiler: true,
     poweredByHeader: false,
+    // Next's gzip buffers proxied event streams (SSE), so the overlay would never receive an alert.
+    // Compressing pages is left to the hosting's edge (Render).
+    compress: false,
     async rewrites() {
       return [
         { source: "/api/:path*", destination: `${apiUrl}/api/:path*` },

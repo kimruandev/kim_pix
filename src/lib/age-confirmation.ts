@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+// MOCK-KIMPIX: the backend has no endpoint that stores the age confirmation (see MOCKS.md)
 /**
  * TEMPORARY (dev feature): the API has no endpoint to confirm a person's age yet.
  * Until it does, the confirmation is kept in this browser's localStorage, per account,

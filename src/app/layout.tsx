@@ -17,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#07080d" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${geist.variable} ${geistMono.variable} ${display.variable}`}>
+    <html lang="pt-BR" data-scroll-behavior="smooth" className={`${geist.variable} ${geistMono.variable} ${display.variable}`}>
       <body className="min-h-dvh overflow-x-clip font-sans">
         <Providers>{children}</Providers>
       </body>

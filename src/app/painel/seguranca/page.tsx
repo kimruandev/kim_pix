@@ -248,9 +248,13 @@ function MfaCard() {
       {method && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/6 pt-5 text-sm text-ink-400">
           <span>Ligada desde {formatDate(s?.enabledAt)}.</span>
-          <Button variant="danger" size="sm" loading={disable.isPending} onClick={() => disable.mutate()}>
-            Desligar
-          </Button>
+          {s?.canDisable ? (
+            <Button variant="danger" size="sm" loading={disable.isPending} onClick={() => disable.mutate()}>
+              Desligar
+            </Button>
+          ) : (
+            <span>Criadores podem trocar de método, mas não desligar.</span>
+          )}
         </div>
       )}
 

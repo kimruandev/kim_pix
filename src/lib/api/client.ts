@@ -1,4 +1,4 @@
-import type { MfaMethod, ProblemDetails } from "./types";
+import type { MfaMethod, ProblemCode, ProblemDetails } from "./types";
 
 /** Error thrown for any non-2xx response. `code` is the problem's short id, e.g. "step-up-required". */
 export class ApiError extends Error {
@@ -16,10 +16,7 @@ export class ApiError extends Error {
 
   /** Field errors, keyed by field name, when the backend sends them. */
   get fieldErrors(): Record<string, string> {
-    const e = this.problem.errors;
-    if (!e) return {};
-    if (Array.isArray(e)) return Object.fromEntries(e.map((x) => [x.field, x.message]));
-    return e;
+    return (this.problem.fieldErrors as Record<string, string> | undefined) ?? {};
   }
 }
 
@@ -37,7 +34,7 @@ function problemCode(p: ProblemDetails): string | undefined {
   return undefined;
 }
 
-export function isApiError(e: unknown, code?: string): e is ApiError {
+export function isApiError(e: unknown, code?: ProblemCode): e is ApiError {
   return e instanceof ApiError && (code === undefined || e.code === code);
 }
 
@@ -79,6 +76,24 @@ export function setStepUpHandler(h: StepUpHandler | null) {
   stepUpHandler = h;
 }
 
+/* ---------------------------------------------------------- lost session */
+
+type SessionExpiredHandler = () => void;
+let sessionExpiredHandler: SessionExpiredHandler | null = null;
+
+/**
+ * Registered by <SessionWatcher>. Called when an account request answers 401, which means the
+ * session cookie is gone or expired. The /auth/* endpoints are left out: there a 401 is an
+ * ordinary answer (wrong password, MFA login window over), not a lost session.
+ */
+export function setSessionExpiredHandler(h: SessionExpiredHandler | null) {
+  sessionExpiredHandler = h;
+}
+
+function isAuthEndpoint(path: string) {
+  return path.startsWith("/api/v1/auth/");
+}
+
 /* --------------------------------------------------------------- request */
 
 export interface RequestOptions {
@@ -86,6 +101,8 @@ export interface RequestOptions {
   body?: unknown;
   query?: Record<string, string | undefined>;
   signal?: AbortSignal;
+  /** Extra headers. Kept when the request is repeated after a step-up (e.g. Idempotency-Key). */
+  headers?: Record<string, string>;
   /** Skip the automatic step-up dialog (used by the step-up endpoints themselves). */
   noStepUp?: boolean;
 }
@@ -97,7 +114,7 @@ export interface ApiResponse<T> {
 
 export async function request<T>(path: string, opts: RequestOptions = {}, attempt = 0): Promise<ApiResponse<T>> {
   const method = opts.method ?? "GET";
-  const headers: Record<string, string> = { Accept: "application/json, application/problem+json" };
+  const headers: Record<string, string> = { Accept: "application/json, application/problem+json", ...opts.headers };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET") {
     const [name, value] = await csrfHeader();
@@ -132,6 +149,8 @@ export async function request<T>(path: string, opts: RequestOptions = {}, attemp
   if (res.ok) return { status: res.status, data: data as T };
 
   const err = new ApiError(res.status, (data as ProblemDetails) ?? { status: res.status });
+
+  if (res.status === 401 && !isAuthEndpoint(path)) sessionExpiredHandler?.();
 
   // Stale CSRF token: fetch a new one and try once more.
   if (res.status === 403 && attempt === 0 && method !== "GET" && /csrf/i.test(err.code ?? err.message)) {

@@ -1,0 +1,59 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { Volume2 } from "lucide-react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { AlertCard } from "@/components/donation/alert-card";
+import { startOverlay, type OverlayView } from "@/components/overlay/overlay-player";
+import { cn } from "@/lib/utils";
+
+export default function OverlayPage() {
+  return (
+    <Suspense fallback={null}>
+      <Overlay />
+    </Suspense>
+  );
+}
+
+function Overlay() {
+  const secret = decodeURIComponent(useParams<{ segredo: string }>().segredo);
+  const preview = useSearchParams().get("preview") === "1";
+  const [view, setView] = useState<OverlayView>({ connected: false, alert: null, soundBlocked: false });
+  const [clicked, setClicked] = useState(false);
+
+  useEffect(() => startOverlay(secret, setView), [secret]);
+
+  const alert = view.alert;
+  return (
+    <div className="grid min-h-dvh place-items-center p-6" onClick={() => setClicked(true)}>
+      <AnimatePresence mode="wait">
+        {alert && (
+          <motion.div
+            key={alert.id}
+            initial={{ opacity: 0, scale: 0.8, y: 30 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.2 } }}
+            transition={{ type: "spring", bounce: 0.4 }}
+            className="w-full max-w-xl"
+          >
+            <AlertCard large name={alert.donorName} amount={alert.amount} message={alert.message} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {/* Only in the dashboard preview: on stream nothing but the alert may appear. */}
+      {preview && (
+        <div className="fixed inset-x-3 top-3 flex justify-between gap-2 text-xs font-semibold text-white">
+          <span className={cn("rounded-full px-2.5 py-1", view.connected ? "bg-emerald-700" : "bg-ink-700")}>
+            {view.connected ? "conectado" : "conectando…"}
+          </span>
+          {(!clicked || view.soundBlocked) && (
+            <span className="flex cursor-pointer items-center gap-1.5 rounded-full bg-amber-700 px-2.5 py-1">
+              <Volume2 className="size-3.5" /> clique para ativar o som
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

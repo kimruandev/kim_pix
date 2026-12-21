@@ -2,7 +2,8 @@ const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 
 export const toNumber = (v: string | number | null | undefined) => {
   if (v === null || v === undefined || v === "") return 0;
-  const n = typeof v === "number" ? v : Number(String(v).replace(",", "."));
+  // "20.00" from the API, or "1.234,56" as typed in Brazil: with a comma, dots separate thousands.
+  const n = typeof v === "number" ? v : Number(v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v);
   return Number.isFinite(n) ? n : 0;
 };
 
@@ -10,13 +11,6 @@ export const formatBRL = (v: string | number | null | undefined) => brl.format(t
 
 /** API money format: decimal string with 2 places. */
 export const toMoney = (v: number) => v.toFixed(2);
-
-/** Platform fee for a donation: percentage with a minimum. */
-export function computeFee(amount: number, percentage: string | number, minFee: string | number) {
-  const pct = toNumber(percentage);
-  const fee = amount <= 0 ? 0 : Math.max(Math.round(amount * pct) / 100, toNumber(minFee));
-  return { fee, net: Math.max(amount - fee, 0) };
-}
 
 export const formatDateTime = (iso: string | null | undefined) =>
   iso ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(iso)) : "—";
@@ -42,3 +36,9 @@ export function maskDocument(raw: string, type: "PF" | "PJ") {
     .replace(/\.(\w{3})(\w)/, ".$1/$2")
     .replace(/(\w{4})(\w)/, "$1-$2");
 }
+
+/** "Ana Live" -> "AL". Shown until creators can have an avatar. */
+export const initials = (name: string) => {
+  const parts = name.trim().split(/[\s_.-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+};

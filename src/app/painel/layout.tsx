@@ -1,14 +1,16 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Home, Loader2, LogOut, MailWarning, Receipt, Rocket, ShieldCheck, Store } from "lucide-react";
+import { AudioLines, BadgeCheck, Banknote, BellRing, Home, ListMusic, Loader2, LogOut, MailWarning, MonitorPlay, Receipt, Rocket, Scale, ShieldCheck, Store, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { EMAIL_CONFIRMATION_HREF, useResendConfirmationEmail } from "@/components/account/email-verification";
+import { VerificationReminder } from "@/components/account/verification-reminder";
 import { Logo } from "@/components/brand/logo";
 import { auth } from "@/lib/api/endpoints";
 import { useMe, useRecipientMe } from "@/lib/api/queries";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -18,9 +20,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const me = useMe();
   const recipient = useRecipientMe(!!me.data);
 
+  // No session (it expired, or the user signed out in another tab): back to the home page.
   useEffect(() => {
-    if (me.isSuccess && !me.data) router.replace(`/entrar?returnTo=${encodeURIComponent(pathname)}`);
-  }, [me.isSuccess, me.data, pathname, router]);
+    if (me.isSuccess && !me.data) router.replace("/");
+  }, [me.isSuccess, me.data, router]);
 
   const logout = useMutation({
     mutationFn: auth.logout,
@@ -46,13 +49,29 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     isRecipient
       ? { href: "/painel/pagina", label: "Minha página", icon: Store }
       : { href: "/painel/ativar", label: "Receber doações", icon: Rocket },
+    ...(isRecipient
+      ? [
+          { href: "/painel/alertas", label: "Fila de alertas", icon: BellRing },
+          { href: "/painel/overlay", label: "Overlay da live", icon: MonitorPlay },
+          { href: "/painel/vozes", label: "Vozes", icon: AudioLines },
+          { href: "/painel/saldo", label: "Saldo", icon: Wallet },
+          { href: "/painel/saques", label: "Saques e chave Pix", icon: Banknote },
+          { href: "/painel/verificacao", label: "Verificar identidade", icon: BadgeCheck },
+        ]
+      : []),
     { href: "/painel/seguranca", label: "Conta e segurança", icon: ShieldCheck },
-    ...(isRecipient ? [{ href: "/painel/regras", label: "Regras e taxas", icon: Receipt }] : []),
+    ...(isRecipient ? [{ href: "/painel/regras", label: "Regras e dúvidas", icon: Receipt }] : []),
+    ...(me.data.role === "ADMIN"
+      ? [
+          { href: "/painel/admin/financeiro", label: "Admin: livro-caixa", icon: Scale },
+          { href: "/painel/admin/vozes", label: "Admin: vozes", icon: ListMusic },
+        ]
+      : []),
   ];
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="sticky top-0 z-30 flex flex-col border-b border-white/6 bg-ink-900/90 backdrop-blur lg:h-dvh lg:border-r lg:border-b-0">
+      <aside className="sticky top-[var(--banner-h,0px)] z-30 flex flex-col border-b border-white/6 bg-ink-900/90 backdrop-blur lg:h-[calc(100dvh-var(--banner-h,0px))] lg:border-r lg:border-b-0">
         <div className="flex h-18 items-center justify-between px-5">
           <Logo />
           <button
@@ -63,7 +82,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <LogOut className="size-4" />
           </button>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:pb-0">
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 [scrollbar-width:none] lg:[scrollbar-width:thin] lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-3">
           {nav.map((n) => {
             const active = n.href === "/painel" ? pathname === n.href : pathname.startsWith(n.href);
             return (
@@ -84,7 +103,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <div className="mt-auto hidden border-t border-white/6 p-4 lg:block">
           <div className="flex items-center gap-3">
             <div className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-volt-500 text-sm font-bold text-ink-950">
-              {me.data.displayName.charAt(0).toUpperCase()}
+              {initials(me.data.displayName)}
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-white">{me.data.displayName}</p>
@@ -125,6 +144,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             </span>
           </div>
         )}
+        {recipient.data?.status === "ACTIVE" && <VerificationReminder />}
         <main className="mx-auto max-w-5xl px-5 py-8 md:px-8 md:py-10">{children}</main>
       </div>
     </div>
