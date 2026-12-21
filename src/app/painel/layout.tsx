@@ -18,9 +18,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const me = useMe();
   const recipient = useRecipientMe(!!me.data);
 
+  // No session (it expired, or the user signed out in another tab): back to the home page.
   useEffect(() => {
-    if (me.isSuccess && !me.data) router.replace(`/entrar?returnTo=${encodeURIComponent(pathname)}`);
-  }, [me.isSuccess, me.data, pathname, router]);
+    if (me.isSuccess && !me.data) router.replace("/");
+  }, [me.isSuccess, me.data, router]);
 
   const logout = useMutation({
     mutationFn: auth.logout,

@@ -79,6 +79,24 @@ export function setStepUpHandler(h: StepUpHandler | null) {
   stepUpHandler = h;
 }
 
+/* ---------------------------------------------------------- lost session */
+
+type SessionExpiredHandler = () => void;
+let sessionExpiredHandler: SessionExpiredHandler | null = null;
+
+/**
+ * Registered by <SessionWatcher>. Called when an account request answers 401, which means the
+ * session cookie is gone or expired. The /auth/* endpoints are left out: there a 401 is an
+ * ordinary answer (wrong password, MFA login window over), not a lost session.
+ */
+export function setSessionExpiredHandler(h: SessionExpiredHandler | null) {
+  sessionExpiredHandler = h;
+}
+
+function isAuthEndpoint(path: string) {
+  return path.startsWith("/api/v1/auth/");
+}
+
 /* --------------------------------------------------------------- request */
 
 export interface RequestOptions {
@@ -132,6 +150,8 @@ export async function request<T>(path: string, opts: RequestOptions = {}, attemp
   if (res.ok) return { status: res.status, data: data as T };
 
   const err = new ApiError(res.status, (data as ProblemDetails) ?? { status: res.status });
+
+  if (res.status === 401 && !isAuthEndpoint(path)) sessionExpiredHandler?.();
 
   // Stale CSRF token: fetch a new one and try once more.
   if (res.status === 403 && attempt === 0 && method !== "GET" && /csrf/i.test(err.code ?? err.message)) {

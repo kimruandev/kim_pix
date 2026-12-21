@@ -29,6 +29,8 @@ export function useMe() {
       }
     },
     staleTime: 60_000,
+    // Coming back to the tab re-checks the session, so an expired one is noticed right away.
+    refetchOnWindowFocus: true,
   });
 }
 
