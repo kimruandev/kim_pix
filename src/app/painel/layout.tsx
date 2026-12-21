@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BellRing, Home, Loader2, LogOut, MailWarning, MonitorPlay, Receipt, Rocket, ShieldCheck, Store } from "lucide-react";
+import { BadgeCheck, Banknote, BellRing, Home, Loader2, LogOut, MailWarning, MonitorPlay, Receipt, Rocket, ShieldCheck, Store, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -52,6 +52,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       ? [
           { href: "/painel/alertas", label: "Fila de alertas", icon: BellRing },
           { href: "/painel/overlay", label: "Overlay da live", icon: MonitorPlay },
+          { href: "/painel/saldo", label: "Saldo", icon: Wallet },
+          { href: "/painel/saques", label: "Saques e chave Pix", icon: Banknote },
+          { href: "/painel/verificacao", label: "Verificar identidade", icon: BadgeCheck },
         ]
       : []),
     { href: "/painel/seguranca", label: "Conta e segurança", icon: ShieldCheck },
@@ -71,7 +74,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <LogOut className="size-4" />
           </button>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:pb-0">
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-3">
           {nav.map((n) => {
             const active = n.href === "/painel" ? pathname === n.href : pathname.startsWith(n.href);
             return (

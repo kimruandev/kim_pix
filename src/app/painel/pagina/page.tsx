@@ -5,6 +5,7 @@ import { Link2, Plus, Store, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { BlockedTermsSettings, NotifySettings } from "@/components/account/creator-settings";
 import { CopyLink } from "@/components/dashboard/copy-link";
 import { PageTitle } from "@/components/dashboard/page-title";
 import { SlugStatus } from "@/components/dashboard/slug-status";
@@ -39,6 +40,8 @@ export default function PageSettings() {
           <CopyLink url={r.pageUrl} href={`/doar/${r.slug}`} />
         </Card>
         <ProfileForm key={r.id + r.bio + r.minDonationAmount + r.socialLinks.length} r={r} />
+        <BlockedTermsSettings />
+        <NotifySettings r={r} />
         <SlugForm r={r} />
       </div>
     </>
