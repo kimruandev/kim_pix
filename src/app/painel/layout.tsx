@@ -53,7 +53,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="sticky top-0 z-30 flex flex-col border-b border-white/6 bg-ink-900/90 backdrop-blur lg:h-dvh lg:border-r lg:border-b-0">
+      <aside className="sticky top-[var(--banner-h,0px)] z-30 flex flex-col border-b border-white/6 bg-ink-900/90 backdrop-blur lg:h-[calc(100dvh-var(--banner-h,0px))] lg:border-r lg:border-b-0">
         <div className="flex h-18 items-center justify-between px-5">
           <Logo />
           <button

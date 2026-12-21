@@ -114,7 +114,7 @@ describe("Problem Details errors", () => {
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({ status: 409, code: "slug-taken", message: "Erro slug-taken" });
     expect(isApiError(err, "slug-taken")).toBe(true);
-    expect(isApiError(err, "other")).toBe(false);
+    expect(isApiError(err, "slug-reserved")).toBe(false);
   });
 
   it.each([
@@ -161,19 +161,14 @@ describe("Problem Details errors", () => {
     await expect(api("/api/v1/me")).rejects.toMatchObject({ status: 401, code: undefined, message: "Unauthorized" });
   });
 
-  it("reads field errors given as an object or as a list", async () => {
+  it("reads field errors from fieldErrors", async () => {
     server.use(
       http.patch("*/api/v1/recipients/me", () =>
-        problem(400, "validation", { errors: { minDonationAmount: "Valor fora dos limites" } }),
-      ),
-      http.post("*/api/v1/auth/register", () =>
-        problem(400, "validation", { errors: [{ field: "displayName", message: "Nome em uso" }] }),
+        problem(400, "validation-error", { fieldErrors: { minDonationAmount: "Valor fora dos limites" } }),
       ),
     );
     const a = (await api("/api/v1/recipients/me", { method: "PATCH" }).catch((e) => e)) as ApiError;
-    const b = (await api("/api/v1/auth/register", { method: "POST" }).catch((e) => e)) as ApiError;
     expect(a.fieldErrors).toEqual({ minDonationAmount: "Valor fora dos limites" });
-    expect(b.fieldErrors).toEqual({ displayName: "Nome em uso" });
   });
 
   it("keeps a non-JSON error body as the message", async () => {

@@ -1,8 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useDebounced } from "@/lib/hooks";
 import { isApiError } from "./client";
-import { me, mfa, publicApi, recipients } from "./endpoints";
+import { admin, donations, me, mfa, overlay, publicApi, recipients, settings, wallet } from "./endpoints";
 
 export const qk = {
   me: ["me"] as const,
@@ -14,6 +15,20 @@ export const qk = {
   recipient: ["recipient", "me"] as const,
   activation: ["recipient", "activation"] as const,
   rules: ["recipient", "rules"] as const,
+  voices: (slug: string) => ["public-recipient", slug, "voices"] as const,
+  donation: (token: string) => ["donation", token] as const,
+  balance: ["recipient", "balance"] as const,
+  verification: ["recipient", "verification"] as const,
+  pixKey: ["recipient", "pix-key"] as const,
+  payouts: ["recipient", "payouts"] as const,
+  payout: (id: string) => ["recipient", "payouts", id] as const,
+  blockedTerms: ["recipient", "blocked-terms"] as const,
+  recipientVoices: ["recipient", "voices"] as const,
+  overlay: ["recipient", "overlay"] as const,
+  alerts: ["recipient", "alerts"] as const,
+  ledger: ["admin", "ledger"] as const,
+  reconciliations: ["admin", "ledger", "reconciliations"] as const,
+  adminVoices: ["admin", "voices"] as const,
 };
 
 /** Signed-in account, or null when there is no session (401). */
@@ -65,3 +80,52 @@ export function useActivationStatus() {
 export function useRecipientRules(enabled = true) {
   return useQuery({ queryKey: qk.rules, queryFn: recipients.rules, enabled });
 }
+
+/** Fee quote, always computed by the backend, 300 ms after the last change. Pass slug for a creator's page. */
+export function useQuote({ slug, amount, donorPaysFee = false, enabled = true }: { slug?: string; amount: string; donorPaysFee?: boolean; enabled?: boolean }) {
+  const debounced = useDebounced(amount, 300);
+  const q = useQuery({
+    queryKey: ["quote", slug ?? null, debounced, donorPaysFee],
+    queryFn: ({ signal }) => (slug ? publicApi.quote(slug, debounced, donorPaysFee, signal) : publicApi.feeQuote(debounced, signal)),
+    enabled,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+  /** The numbers on screen still belong to the previous amount. */
+  return { ...q, stale: debounced !== amount || q.isPlaceholderData };
+}
+
+/** A donation, asked again every 3 s while the Pix is pending. */
+export function useDonation(token: string) {
+  return useQuery({
+    queryKey: qk.donation(token),
+    queryFn: () => donations.get(token),
+    refetchInterval: (q) => (q.state.data?.status === "PENDING" ? 3000 : false),
+    refetchOnWindowFocus: (q) => q.state.data?.status === "PENDING",
+  });
+}
+
+export const useBalance = () => useQuery({ queryKey: qk.balance, queryFn: wallet.balance });
+export const usePixKey = () => useQuery({ queryKey: qk.pixKey, queryFn: wallet.pixKey });
+export const usePayouts = (enabled = true) => useQuery({ queryKey: qk.payouts, queryFn: wallet.payouts, enabled });
+export const useVerification = (refetchInterval: number | false = false) =>
+  useQuery({ queryKey: qk.verification, queryFn: wallet.verification, refetchInterval, refetchOnWindowFocus: true });
+
+const PAYOUT_OPEN = ["REQUESTED", "PROCESSING"];
+/** One payout, asked again every 3 s until it is paid, refused or canceled. */
+export function usePayout(id: string | null) {
+  return useQuery({
+    queryKey: qk.payout(id ?? ""),
+    queryFn: () => wallet.payout(id!),
+    enabled: !!id,
+    refetchInterval: (q) => (!q.state.data || PAYOUT_OPEN.includes(q.state.data.status) ? 3000 : false),
+  });
+}
+
+export const useBlockedTerms = () => useQuery({ queryKey: qk.blockedTerms, queryFn: settings.blockedTerms });
+export const useRecipientVoices = () => useQuery({ queryKey: qk.recipientVoices, queryFn: settings.voices });
+export const useOverlay = () => useQuery({ queryKey: qk.overlay, queryFn: overlay.get, refetchInterval: 10_000 });
+
+export const useLedger = () => useQuery({ queryKey: qk.ledger, queryFn: admin.ledger });
+export const useReconciliations = () => useQuery({ queryKey: qk.reconciliations, queryFn: admin.reconciliations });
+export const useAdminVoices = () => useQuery({ queryKey: qk.adminVoices, queryFn: admin.voices });

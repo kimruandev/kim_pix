@@ -10,6 +10,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { EMAIL_CONFIRMATION_HREF } from "@/components/account/email-verification";
+import { RecipientTermsLink } from "@/components/account/recipient-terms";
 import { PageTitle } from "@/components/dashboard/page-title";
 import { SlugStatus } from "@/components/dashboard/slug-status";
 import { useSlugCheck } from "@/components/dashboard/use-slug-check";
@@ -219,7 +220,8 @@ export default function ActivatePage() {
               <Checkbox
                 label={
                   <>
-                    Li e aceito os termos de uso para criadores (versão <span className="font-mono text-ink-100">{s.termsVersion}</span>).
+                    Li e aceito os <RecipientTermsLink version={s.termsVersion}>termos de uso para criadores</RecipientTermsLink> (versão{" "}
+                    <span className="font-mono text-ink-100">{s.termsVersion}</span>).
                   </>
                 }
                 {...form.register("terms")}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeFee, formatBRL, formatDate, formatDateTime, maskDocument, onlyDigits, toMoney, toNumber } from "./format";
+import { formatBRL, formatDate, formatDateTime, maskDocument, onlyDigits, toMoney, toNumber } from "./format";
 
 describe("toNumber", () => {
   it.each([
@@ -8,6 +8,7 @@ describe("toNumber", () => {
     ["", 0],
     ["20.00", 20],
     ["1,5", 1.5],
+    ["1.234,56", 1234.56],
     [3, 3],
     ["abc", 0],
     [Number.NaN, 0],
@@ -32,34 +33,6 @@ describe("toMoney", () => {
     expect(toMoney(2)).toBe("2.00");
     expect(toMoney(10.5)).toBe("10.50");
   });
-});
-
-describe("computeFee", () => {
-  it("applies the percentage", () => {
-    expect(computeFee(10, "3.00", "0.10")).toEqual({ fee: 0.3, net: 9.7 });
-  });
-
-  it("applies the minimum fee when the percentage is lower", () => {
-    const { fee, net } = computeFee(1, "3.00", "0.10");
-    expect(fee).toBe(0.1);
-    expect(net).toBeCloseTo(0.9, 10);
-  });
-
-  it("rounds half up to the cent", () => {
-    // 3% of R$ 11.50 = 0.345. The backend's rounding is not in the contract (see BE-01).
-    expect(computeFee(11.5, 3, 0.1).fee).toBe(0.35);
-  });
-
-  it("charges nothing for zero or negative amounts", () => {
-    expect(computeFee(0, 3, 0.1)).toEqual({ fee: 0, net: 0 });
-    expect(computeFee(-5, 3, 0.1)).toEqual({ fee: 0, net: 0 });
-  });
-
-  it("never returns a negative net amount", () => {
-    expect(computeFee(0.05, 3, 0.1).net).toBe(0);
-  });
-
-  it.todo("donor-pays-fee total comes from a backend quote, not from amount + fee (BE-02)");
 });
 
 describe("maskDocument", () => {

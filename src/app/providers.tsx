@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { SessionWatcher } from "@/components/auth/session-watcher";
 import { StepUpProvider } from "@/components/auth/step-up-provider";
+import { TestModeBanner } from "@/components/site/test-mode-banner";
 import { isApiError } from "@/lib/api/client";
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -23,6 +24,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <SessionWatcher />
+      <TestModeBanner />
       <StepUpProvider>{children}</StepUpProvider>
       <Toaster
         theme="dark"

@@ -152,7 +152,7 @@ function SlugForm({ r }: { r: RecipientResponse }) {
   const [slug, setSlug] = useState(r.slug);
   const changed = slug.trim().toLowerCase() !== r.slug;
   const check = useSlugCheck(slug, changed);
-  const locked = r.slugChangeAvailableAt && new Date(r.slugChangeAvailableAt) > new Date();
+  const locked = !r.canChangeSlug;
 
   const change = useMutation({
     mutationFn: () => recipients.changeSlug({ slug: slug.trim().toLowerCase() }),
@@ -189,14 +189,14 @@ function SlugForm({ r }: { r: RecipientResponse }) {
             <input
               className="h-11 flex-1 bg-transparent pr-4 text-sm text-white focus:outline-none disabled:opacity-60"
               value={slug}
-              disabled={!!locked}
+              disabled={locked}
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
             />
           </div>
           <SlugStatus data={check.data} checking={check.checking} show={changed && slug.length >= 3} />
         </div>
         <div className="flex justify-end">
-          <Button type="submit" variant="secondary" loading={change.isPending} disabled={!changed || !!locked || check.data?.available === false}>
+          <Button type="submit" variant="secondary" loading={change.isPending} disabled={!changed || locked || check.data?.available === false}>
             Trocar endereço
           </Button>
         </div>

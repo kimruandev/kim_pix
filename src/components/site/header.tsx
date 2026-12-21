@@ -31,7 +31,7 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-40 transition-all duration-300",
+        "fixed inset-x-0 top-[var(--banner-h,0px)] z-40 transition-all duration-300",
         scrolled ? "border-b border-white/6 bg-ink-950/75 backdrop-blur-xl" : "bg-transparent",
       )}
     >

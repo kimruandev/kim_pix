@@ -64,6 +64,19 @@ export const mfa = {
 export const publicApi = {
   platformInfo: () => api<T.PlatformInfoResponse>(`${V1}/public/platform-info`),
   recipient: (slug: string) => api<T.PublicRecipientResponse>(`${V1}/public/recipients/${encodeURIComponent(slug)}`),
+  voices: (slug: string) => api<T.PublicVoice[]>(`${V1}/public/recipients/${encodeURIComponent(slug)}/voices`),
+  quote: (slug: string, amount: string, donorPaysFee: boolean, signal?: AbortSignal) =>
+    api<T.FeeQuote>(`${V1}/public/recipients/${encodeURIComponent(slug)}/quote`, {
+      query: { amount, donorPaysFee: String(donorPaysFee) },
+      signal,
+    }),
+  feeQuote: (amount: string, signal?: AbortSignal) => api<T.FeeQuote>(`${V1}/public/fee-quote`, { query: { amount }, signal }),
+  recipientTerms: (version?: string) => api<T.TermsResponse>(`${V1}/public/terms/recipient`, { query: { version } }),
+};
+
+export const donations = {
+  create: (body: T.CreateDonation) => api<T.Donation>(`${V1}/public/donations`, { method: "POST", body }),
+  get: (token: string) => api<T.Donation>(`${V1}/public/donations/${encodeURIComponent(token)}`),
 };
 
 export const recipients = {
@@ -75,4 +88,69 @@ export const recipients = {
   changeSlug: (body: T.ChangeSlug) => api<T.RecipientResponse>(`${V1}/recipients/me/slug`, { method: "PUT", body }),
   slugAvailability: (slug: string, signal?: AbortSignal) =>
     api<T.SlugAvailabilityResponse>(`${V1}/recipients/slug-availability`, { query: { slug }, signal }),
+};
+
+const RM = `${V1}/recipients/me`;
+
+export const wallet = {
+  balance: () => api<T.RecipientBalance>(`${RM}/balance`),
+  verification: () => api<T.VerificationResponse>(`${RM}/verification`),
+  startVerification: () => api<T.VerificationResponse>(`${RM}/verification`, { method: "POST" }),
+  pixKey: () => api<T.PixKeyResponse>(`${RM}/pix-key`),
+  changePixKey: (body: T.ChangePixKey) => api<T.PixKeyResponse>(`${RM}/pix-key`, { method: "PUT", body }),
+  payouts: () => api<T.PayoutsResponse>(`${RM}/payouts`),
+  payout: (id: string) => api<T.PayoutView>(`${RM}/payouts/${id}`),
+  requestPayout: (amount: string, idempotencyKey: string) =>
+    api<T.PayoutView>(`${RM}/payouts`, { method: "POST", body: { amount }, headers: { "Idempotency-Key": idempotencyKey } }),
+};
+
+export const settings = {
+  blockedTerms: () => api<T.BlockedTerms>(`${RM}/blocked-terms`),
+  saveBlockedTerms: (terms: string[]) => api<T.BlockedTerms>(`${RM}/blocked-terms`, { method: "PUT", body: { terms } }),
+  voices: () => api<T.RecipientVoice[]>(`${RM}/voices`),
+  saveVoices: (enabledVoiceIds: string[]) => api<T.RecipientVoice[]>(`${RM}/voices`, { method: "PUT", body: { enabledVoiceIds } }),
+};
+
+export const overlay = {
+  get: () => api<T.OverlayResponse>(`${RM}/overlay`),
+  setDuration: (alertDurationSeconds: number | null) =>
+    api<T.OverlayResponse>(`${RM}/overlay`, { method: "PATCH", body: { alertDurationSeconds } }),
+  newSecret: () => api<T.OverlaySecretResponse>(`${RM}/overlay/secret`, { method: "POST" }),
+  testAlert: () => api<void>(`${RM}/overlay/test-alert`, { method: "POST" }),
+};
+
+export const ALERTS_STREAM = `${RM}/alerts/stream`;
+
+const alertAction = (path: string) => api<T.AlertQueueState>(`${RM}/alerts/${path}`, { method: "POST" });
+export const alerts = {
+  state: () => api<T.AlertQueueState>(`${RM}/alerts`),
+  pause: () => alertAction("pause"),
+  resume: () => alertAction("resume"),
+  clear: () => alertAction("clear"),
+  muteVoice: () => alertAction("mute-voice"),
+  unmuteVoice: () => alertAction("unmute-voice"),
+  skip: (id: string) => alertAction(`${id}/skip`),
+  replay: (id: string) => alertAction(`${id}/replay`),
+};
+
+export const admin = {
+  ledger: () => api<T.LedgerOverview>(`${V1}/admin/ledger`),
+  reconciliations: () => api<T.LedgerReconciliation[]>(`${V1}/admin/ledger/reconciliations`),
+  reconcile: () => api<T.LedgerReconciliation>(`${V1}/admin/ledger/reconciliations`, { method: "POST" }),
+  voices: () => api<T.AdminVoice[]>(`${V1}/admin/voices`),
+  createVoice: (body: T.AdminVoiceCreate) => api<T.AdminVoice>(`${V1}/admin/voices`, { method: "POST", body }),
+  updateVoice: (id: string, body: T.AdminVoiceUpdate) => api<T.AdminVoice>(`${V1}/admin/voices/${id}`, { method: "PATCH", body }),
+  voiceSampleUrl: (id: string) => `${V1}/admin/voices/${id}/sample`,
+};
+
+/** Backend simulators. They only exist when platform-info says testMode: true. */
+export const simulator = {
+  payCharge: (txid: string, amount?: string) =>
+    api<unknown>(`${V1}/dev/pix/charges/${encodeURIComponent(txid)}/pay`, { method: "POST", body: amount ? { amount } : undefined }),
+  med: (txid: string, amount?: string) =>
+    api<T.SimulatedRefund>(`${V1}/dev/pix/charges/${encodeURIComponent(txid)}/med`, { method: "POST", body: amount ? { amount } : undefined }),
+  registerKey: (body: T.KeyRegistrationRequest) => api<T.RegisteredKey>(`${V1}/dev/pix/keys`, { method: "POST", body }),
+  failTransfer: (id: string) => api<unknown>(`${V1}/dev/pix/transfers/${id}/complete`, { method: "POST", body: { result: "FAILED" } }),
+  completeKyc: (reference: string, result: T.SimulatedKycResult) =>
+    api<unknown>(`${V1}/dev/kyc/verifications/${encodeURIComponent(reference)}/complete`, { method: "POST", body: { result } }),
 };

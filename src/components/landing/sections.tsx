@@ -15,8 +15,8 @@ import {
 import { useState, type ReactNode } from "react";
 import { LinkButton } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/card";
-import { usePlatformInfo } from "@/lib/api/queries";
-import { computeFee, formatBRL, toNumber } from "@/lib/format";
+import { usePlatformInfo, useQuote } from "@/lib/api/queries";
+import { formatBRL, toMoney, toNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 function SectionTitle({ eyebrow, title, children }: { eyebrow: string; title: ReactNode; children?: ReactNode }) {
@@ -142,7 +142,7 @@ export function Features() {
               <span className="ml-auto h-5 w-0.5 animate-pulse bg-brand-300" />
             </div>
           </Bento>
-          <Bento title="Mensagens de voz" text="Quem doa a partir de um valor mínimo pode gravar um áudio que toca na live." />
+          <Bento title="Vozes que leem a mensagem" text="Quem doa escolhe a voz, inclusive de personagens. Em breve: áudio gravado pelo próprio doador." />
           <Bento title="Segurança em duas etapas" text="Aplicativo autenticador ou código por e-mail, com códigos de recuperação." />
           <Bento className="md:col-span-2" title="Valores sob seu controle" text="Defina o valor mínimo de doação e veja todas as regras e taxas vigentes no seu painel.">
             <div className="mt-6 flex flex-wrap gap-2">
@@ -181,7 +181,7 @@ function Bento({ className, title, text, children }: { className?: string; title
 export function Fees() {
   const { data: info, isLoading, isError } = usePlatformInfo();
   const [amount, setAmount] = useState(20);
-  const { fee, net } = info ? computeFee(amount, info.feePercentage, info.feeMinAmount) : { fee: 0, net: 0 };
+  const quote = useQuote({ amount: toMoney(amount), enabled: !!info });
   const max = info ? Math.min(toNumber(info.donationMaxAmount), 500) : 500;
 
   return (
@@ -199,7 +199,6 @@ export function Fees() {
           <ul className="mt-6 space-y-2 text-sm text-ink-300">
             <li>• Doação mínima: {info ? formatBRL(info.donationMinAmountFloor) : "—"}</li>
             <li>• Doação máxima: {info ? formatBRL(info.donationMaxAmount) : "—"}</li>
-            <li>• Mensagem de voz a partir de {info ? formatBRL(info.audioMessageMinAmountFloor) : "—"}</li>
           </ul>
         </motion.div>
 
@@ -227,10 +226,10 @@ export function Fees() {
                 className="mt-6 w-full accent-brand-400"
                 aria-label="Valor da doação"
               />
-              <div className="mt-6 space-y-3 rounded-2xl bg-ink-950 p-5 text-sm">
-                <Row label={`Taxa KimPix (${toNumber(info.feePercentage).toLocaleString("pt-BR")}%, mín. ${formatBRL(info.feeMinAmount)})`} value={`− ${formatBRL(fee)}`} />
+              <div className={cn("mt-6 space-y-3 rounded-2xl bg-ink-950 p-5 text-sm transition-opacity", quote.stale && "opacity-60")}>
+                <Row label={`Taxa KimPix (${toNumber(info.feePercentage).toLocaleString("pt-BR")}%, mín. ${formatBRL(info.feeMinAmount)})`} value={quote.data ? `− ${formatBRL(quote.data.fee)}` : "—"} />
                 <div className="h-px bg-white/8" />
-                <Row label="Você recebe" value={formatBRL(net)} strong />
+                <Row label="Você recebe" value={quote.data ? formatBRL(quote.data.net) : "—"} strong />
               </div>
               <LinkButton href="/cadastro" className="mt-6 w-full">
                 Quero receber <ArrowRight className="size-4" />

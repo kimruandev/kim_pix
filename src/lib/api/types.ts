@@ -1,234 +1,115 @@
 /**
- * Types for the KimPix API v1, transcribed from docs/api/openapi.json (OpenAPI 3.1).
+ * Names for the KimPix API v1 types. The shapes come from openapi.d.ts, generated from
+ * openapi.json (`npm run gen:api`): change the contract there, not here.
  * Money values are decimal strings with 2 places ("20.00"); dates are ISO-8601 UTC.
  */
+import type { components } from "./openapi";
 
-export type MfaMethod = "APP_TOTP" | "EMAIL_OTP";
-export type PersonType = "PF" | "PJ";
-export type SocialNetwork = "TWITCH" | "KICK" | "YOUTUBE" | "INSTAGRAM" | "TIKTOK" | "X";
-export type RecipientStatus = "ACTIVE" | "VERIFIED" | "SUSPENDED" | "REJECTED" | (string & {});
+type S = components["schemas"];
 
-export interface CsrfResponse {
-  headerName?: string;
-  token?: string;
-}
+/**
+ * The contract does not list response fields as required, but the backend always sends them
+ * (null when empty). Resp<> makes them required, at every level.
+ */
+type Resp<T> = T extends (infer U)[] ? Resp<U>[] : T extends object ? { [K in keyof T]-?: Resp<Exclude<T[K], undefined>> } : T;
 
-export interface ProvidersResponse {
-  google?: boolean;
-  googleLoginUrl?: string;
-}
+/** Fields that can be null but whose schema ($ref or enum) can't say so in the contract. */
+type Nullable<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
 
-export interface Login {
-  email: string;
-  password: string;
-}
+export type MfaMethod = NonNullable<S["MfaChallengeResponse"]["method"]>;
+export type PersonType = S["ActivateRecipient"]["personType"];
+export type SocialNetwork = NonNullable<S["SocialLinkResponse"]["network"]>;
+export type RecipientStatus = NonNullable<S["RecipientResponse"]["status"]>;
 
-export interface Register {
-  displayName: string;
-  email: string;
-  password: string;
-}
+/* ------------------------------------------------------------ account */
 
-export interface MeResponse {
-  id: string;
-  createdAt: string;
-  displayName: string;
-  email: string;
-  emailVerified: boolean;
-  hasPassword: boolean;
-  mfaMethod: MfaMethod | null;
-  role: string;
-}
+export type ProvidersResponse = Resp<S["ProvidersResponse"]>;
+export type Login = S["Login"];
+export type Register = S["Register"];
+export type MeResponse = Nullable<Resp<S["MeResponse"]>, "mfaMethod">;
+export type MessageResponse = Resp<S["MessageResponse"]>;
+export type MfaChallengeResponse = Resp<S["MfaChallengeResponse"]>;
+export type MfaCode = S["MfaCode"];
+export type Token = S["Token"];
+export type PasswordResetRequest = S["PasswordResetRequest"];
+export type PasswordResetConfirm = S["PasswordResetConfirm"];
+export type NewPassword = S["NewPassword"];
+export type UpdateMe = S["UpdateMe"];
+export type MfaStatusResponse = Nullable<Resp<S["MfaStatusResponse"]>, "method">;
+export type TotpSetupResponse = Resp<S["TotpSetupResponse"]>;
+export type RecoveryCodesResponse = Resp<S["RecoveryCodesResponse"]>;
+export type StepUpStatus = Resp<S["StepUpStatus"]>;
 
-export interface MessageResponse {
-  message?: string;
-}
+/* ------------------------------------------------------------ public */
 
-export interface MfaChallengeResponse {
-  message?: string;
-  method: MfaMethod;
-  mfaRequired?: boolean;
-}
+export type PlatformInfoResponse = Resp<S["PlatformInfoResponse"]>;
+export type FeeQuote = Resp<S["FeeQuote"]>;
+export type TermsResponse = Resp<S["TermsResponse"]>;
+export type PublicRecipientResponse = Resp<S["PublicRecipientResponse"]>;
+export type SocialLinkRequest = Required<S["SocialLinkRequest"]>;
+export type SocialLinkResponse = Resp<S["SocialLinkResponse"]>;
+/**
+ * A voice on the donation page. The contract points this endpoint at the wrong schema: two backend
+ * classes are called "Voice" and the one from the creator's rules won. The fields are the same as
+ * RecipientVoice's, without `enabled`.
+ */
+export type PublicVoice = Omit<RecipientVoice, "enabled">;
 
-export interface MfaCode {
-  code: string;
-}
+export type CreateDonation = S["CreateDonation"];
+export type Donation = Nullable<Resp<S["Donation"]>, "pix">;
+export type DonationStatus = Donation["status"];
 
-export interface Token {
-  token: string;
-}
+/* ------------------------------------------------------------ creator */
 
-export interface PasswordResetRequest {
-  email: string;
-}
+export type ActivateRecipient = S["ActivateRecipient"];
+export type ActivationStatusResponse = Resp<S["ActivationStatusResponse"]>;
+export type RecipientResponse = Resp<S["RecipientResponse"]>;
+export type UpdateRecipient = S["UpdateRecipient"];
+export type ChangeSlug = S["ChangeSlug"];
+export type SlugAvailabilityResponse = Nullable<Resp<S["SlugAvailabilityResponse"]>, "reason">;
+export type RecipientRules = Resp<S["RecipientRules"]>;
+export type RecipientBalance = Resp<S["RecipientBalance"]>;
+export type BlockedTerms = S["BlockedTerms"];
 
-export interface PasswordResetConfirm {
-  newPassword: string;
-  token: string;
-}
+export type VerificationAttempt = Resp<S["VerificationAttempt"]>;
+export type VerificationResponse = Nullable<Resp<S["VerificationResponse"]>, "latest">;
 
-export interface NewPassword {
-  newPassword: string;
-}
+export type PixKeyType = S["ChangePixKey"]["type"];
+export type ChangePixKey = S["ChangePixKey"];
+export type PixKeyView = Resp<S["PixKeyView"]>;
+export type PixKeyResponse = Nullable<Resp<S["PixKeyResponse"]>, "current">;
 
-export interface UpdateMe {
-  displayName: string;
-}
+export type PayoutView = Resp<S["PayoutView"]>;
+export type PayoutsResponse = Nullable<Resp<S["PayoutsResponse"]>, "pixKey">;
+export type PayoutBlocker = PayoutsResponse["blockers"][number];
 
-export interface MfaStatusResponse {
-  enabledAt: string | null;
-  method: MfaMethod | null;
-  recoveryCodesRemaining?: number;
-}
+export type RecipientVoice = Resp<S["RecipientVoice"]>;
 
-export interface TotpSetupResponse {
-  expiresAt: string;
-  otpauthUri: string;
-  qrCode: string;
-  secret: string;
-}
+export type OverlayResponse = Resp<S["OverlayResponse"]>;
+export type OverlaySecretResponse = Resp<S["OverlaySecretResponse"]>;
+export type OverlayAlert = Resp<S["OverlayAlert"]>;
+export type AlertView = Resp<S["AlertView"]>;
+export type AlertQueueState = Nullable<Resp<S["AlertQueueState"]>, "showing">;
 
-export interface RecoveryCodesResponse {
-  recoveryCodes: string[];
-}
+/* ------------------------------------------------------------ admin */
 
-export interface StepUpStatus {
-  method: MfaMethod;
-  verifiedUntil: string | null;
-}
+export type LedgerReconciliation = Resp<S["LedgerReconciliation"]>;
+export type LedgerOverview = Nullable<Resp<S["LedgerOverview"]>, "lastReconciliation">;
+export type AdminVoice = Resp<S["AdminVoice"]>;
+export type AdminVoiceCreate = S["AdminVoiceCreate"];
+export type AdminVoiceUpdate = S["AdminVoiceUpdate"];
 
-export interface PlatformInfoResponse {
-  audioMessageMaxSeconds: number;
-  audioMessageMinAmountFloor: string;
-  donationMaxAmount: string;
-  donationMinAmountFloor: string;
-  feeMinAmount: string;
-  feePercentage: string;
-  messageMaxChars: number;
-  payoutMinAmount: string;
-}
+/* ------------------------------------------------------------ test mode (simulators) */
 
-export interface SocialLinkRequest {
-  handle: string;
-  network: SocialNetwork;
-}
+export type KeyRegistrationRequest = S["KeyRegistrationRequest"];
+export type RegisteredKey = Resp<S["RegisteredKey"]>;
+export type SimulatedKycResult = S["SimulatedResultRequest"]["result"];
+export type SimulatedRefund = Resp<S["SimulatedRefund"]>;
 
-export interface SocialLinkResponse {
-  handle: string;
-  network: SocialNetwork;
-  url: string;
-}
+/* ------------------------------------------------------------ errors */
 
-export interface PublicRecipientResponse {
-  bio: string | null;
-  displayName: string;
-  maxDonationAmount: string;
-  minDonationAmount: string;
-  slug: string;
-  socialLinks: SocialLinkResponse[];
-  verified: boolean;
-}
+/** Every stable error code in the contract. */
+export type ProblemCode = S["Problem"]["code"];
 
-export interface ActivateRecipient {
-  acceptedTermsVersion: string;
-  adult: boolean;
-  document: string;
-  personType: PersonType;
-  slug: string;
-}
-
-export interface ActivationStatusResponse {
-  alreadyRecipient: boolean;
-  canActivate: boolean;
-  emailVerified: boolean;
-  mfaEnabled: boolean;
-  termsVersion: string;
-}
-
-export interface RecipientResponse {
-  id: string;
-  bio: string | null;
-  createdAt: string;
-  documentMasked: string;
-  minDonationAmount: string;
-  pageUrl: string;
-  personType: PersonType;
-  slug: string;
-  slugChangeAvailableAt: string | null;
-  socialLinks: SocialLinkResponse[];
-  status: RecipientStatus;
-  termsAcceptedAt: string;
-  termsVersion: string;
-}
-
-export interface UpdateRecipient {
-  bio?: string | null;
-  minDonationAmount?: string | null;
-  socialLinks?: SocialLinkRequest[] | null;
-}
-
-export interface ChangeSlug {
-  slug: string;
-}
-
-export interface SlugAvailabilityResponse {
-  available: boolean;
-  message: string | null;
-  reason: "INVALID" | "RESERVED" | "TAKEN" | null;
-  slug: string;
-}
-
-export interface Split {
-  fee: string;
-  gross: string;
-  net: string;
-}
-
-export interface RecipientRules {
-  fee: {
-    donorPaysFeeExample: Split;
-    examples: Split[];
-    minAmount: string;
-    percentage: string;
-  };
-  hold: {
-    currentHours: number;
-    medLookbackDays: number;
-    newRecipientHours: number;
-    trustAfterDays: number;
-    trusted: boolean;
-    trustedRecipientHours: number;
-  };
-  minimums: {
-    audioMessageDefault: string;
-    audioMessageFloor: string;
-    donationFloor: string;
-    donationMax: string;
-    minDonationAmount: string;
-  };
-  payout: {
-    feeAmount: string;
-    freePerMonth: number;
-    holderDocument: string;
-    minAmount: string;
-    verificationPending: boolean;
-  };
-  pixKeyChange: { cooldownHours: number };
-  terms: { acceptedAt: string; acceptedVersion: string; currentVersion: string };
-  voice: { fullLengthMinAmount: string; messageMaxChars: number; reducedMaxChars: number };
-}
-
-/** RFC 9457 Problem Details, plus the extra members the backend adds. */
-export interface ProblemDetails {
-  type?: string;
-  title?: string;
-  status?: number;
-  detail?: string;
-  instance?: string;
-  code?: string;
-  method?: MfaMethod;
-  currentVersion?: string;
-  availableAt?: string;
-  errors?: Record<string, string> | { field: string; message: string }[];
-  [key: string]: unknown;
-}
+/** RFC 9457 Problem Details, plus the extra members the backend adds. All optional: a proxy error has none. */
+export type ProblemDetails = Partial<Omit<S["Problem"], "code">> & { code?: string };
