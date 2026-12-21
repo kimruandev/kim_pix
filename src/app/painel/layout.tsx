@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AudioLines, BadgeCheck, Banknote, BellRing, Home, Loader2, LogOut, MailWarning, MonitorPlay, Receipt, Rocket, ShieldCheck, Store, Wallet } from "lucide-react";
+import { AudioLines, BadgeCheck, Banknote, BellRing, Home, ListMusic, Loader2, LogOut, MailWarning, MonitorPlay, Receipt, Rocket, Scale, ShieldCheck, Store, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -60,7 +60,13 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         ]
       : []),
     { href: "/painel/seguranca", label: "Conta e segurança", icon: ShieldCheck },
-    ...(isRecipient ? [{ href: "/painel/regras", label: "Regras e taxas", icon: Receipt }] : []),
+    ...(isRecipient ? [{ href: "/painel/regras", label: "Regras e dúvidas", icon: Receipt }] : []),
+    ...(me.data.role === "ADMIN"
+      ? [
+          { href: "/painel/admin/financeiro", label: "Admin: livro-caixa", icon: Scale },
+          { href: "/painel/admin/vozes", label: "Admin: vozes", icon: ListMusic },
+        ]
+      : []),
   ];
 
   return (

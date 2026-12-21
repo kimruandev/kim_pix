@@ -1,0 +1,102 @@
+import { screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import TestToolsPage from "@/app/dev/ferramentas/page";
+import DevLayout from "@/app/dev/layout";
+import type { AdminVoice } from "@/lib/api/types";
+import { account, platform } from "@/test/fixtures";
+import { renderWithClient } from "@/test/render";
+import { problem, server } from "@/test/server";
+import AdminLayout from "./layout";
+import AdminVoicesPage from "./vozes/page";
+
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+const robot: AdminVoice = {
+  id: "v1",
+  name: "Robô",
+  active: false,
+  category: "CHARACTER",
+  gender: "NEUTRAL",
+  language: "pt-BR",
+  minAmount: "15.00",
+  provider: "ELEVENLABS",
+  providerReady: false,
+  providerVoiceId: "abc",
+  sortOrder: 10,
+  tier: "PREMIUM",
+};
+
+beforeEach(() => {
+  document.cookie = "XSRF-TOKEN=t";
+  router.replace.mockReset();
+});
+
+describe("AdminLayout", () => {
+  it("sends anyone who is not an admin back to the dashboard", async () => {
+    server.use(http.get("*/api/v1/me", () => HttpResponse.json(account)));
+    renderWithClient(<AdminLayout>segredo</AdminLayout>);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/painel"));
+    expect(screen.queryByText("segredo")).not.toBeInTheDocument();
+  });
+});
+
+describe("AdminVoicesPage", () => {
+  it("warns about a provider without configuration and activates a voice", async () => {
+    let body: unknown;
+    server.use(
+      http.get("*/api/v1/admin/voices", () => HttpResponse.json([robot])),
+      http.patch("*/api/v1/admin/voices/v1", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...robot, active: true });
+      }),
+    );
+    const { user } = renderWithClient(<AdminVoicesPage />);
+    expect(await screen.findByText(/ElevenLabs não está configurado/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ativar" }));
+    await waitFor(() => expect(body).toEqual({ active: true }));
+  });
+
+  it("shows when the voice already exists", async () => {
+    server.use(
+      http.get("*/api/v1/admin/voices", () => HttpResponse.json([])),
+      http.post("*/api/v1/admin/voices", () => problem(409, "voice-already-exists", { detail: "Esta voz já está no catálogo." })),
+    );
+    const { user } = renderWithClient(<AdminVoicesPage />);
+    await user.click(screen.getByRole("button", { name: "Nova voz" }));
+    await user.type(screen.getByLabelText("Nome"), "Robô");
+    await user.type(screen.getByLabelText("Código no provedor"), "abc");
+    await user.click(screen.getByRole("button", { name: "Criar voz" }));
+    expect(await screen.findByText("Esta voz já está no catálogo.")).toBeInTheDocument();
+  });
+});
+
+describe("test tools", () => {
+  it("do not exist outside test mode", async () => {
+    server.use(http.get("*/api/v1/public/platform-info", () => HttpResponse.json(platform)));
+    renderWithClient(
+      <DevLayout>
+        <TestToolsPage />
+      </DevLayout>,
+    );
+    expect(await screen.findByText("Página não encontrada")).toBeInTheDocument();
+    expect(screen.queryByText("Ferramentas de teste")).not.toBeInTheDocument();
+  });
+
+  it("simulates a MED of part of the amount", async () => {
+    let body: unknown;
+    server.use(
+      http.post("*/api/v1/dev/pix/charges/tx1/med", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ amount: "5.50", endToEndId: "E1", notified: true, refundId: "D1" });
+      }),
+    );
+    const { user } = renderWithClient(<TestToolsPage />);
+    await user.type(screen.getByLabelText("txid da cobrança"), "tx1");
+    await user.type(screen.getByLabelText("Valor (opcional)"), "5,5");
+    await user.click(screen.getByRole("button", { name: "Simular MED" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(/5,50/);
+    expect(body).toEqual({ amount: "5.50" });
+  });
+});
