@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Home, Loader2, LogOut, MailWarning, Receipt, Rocket, ShieldCheck, Store } from "lucide-react";
+import { BellRing, Home, Loader2, LogOut, MailWarning, MonitorPlay, Receipt, Rocket, ShieldCheck, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { EMAIL_CONFIRMATION_HREF, useResendConfirmationEmail } from "@/component
 import { Logo } from "@/components/brand/logo";
 import { auth } from "@/lib/api/endpoints";
 import { useMe, useRecipientMe } from "@/lib/api/queries";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -47,6 +48,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     isRecipient
       ? { href: "/painel/pagina", label: "Minha página", icon: Store }
       : { href: "/painel/ativar", label: "Receber doações", icon: Rocket },
+    ...(isRecipient
+      ? [
+          { href: "/painel/alertas", label: "Fila de alertas", icon: BellRing },
+          { href: "/painel/overlay", label: "Overlay da live", icon: MonitorPlay },
+        ]
+      : []),
     { href: "/painel/seguranca", label: "Conta e segurança", icon: ShieldCheck },
     ...(isRecipient ? [{ href: "/painel/regras", label: "Regras e taxas", icon: Receipt }] : []),
   ];
@@ -85,7 +92,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         <div className="mt-auto hidden border-t border-white/6 p-4 lg:block">
           <div className="flex items-center gap-3">
             <div className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-volt-500 text-sm font-bold text-ink-950">
-              {me.data.displayName.charAt(0).toUpperCase()}
+              {initials(me.data.displayName)}
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-white">{me.data.displayName}</p>
