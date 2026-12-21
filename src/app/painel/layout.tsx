@@ -1,11 +1,12 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Banknote, BellRing, Home, Loader2, LogOut, MailWarning, MonitorPlay, Receipt, Rocket, ShieldCheck, Store, Wallet } from "lucide-react";
+import { AudioLines, BadgeCheck, Banknote, BellRing, Home, Loader2, LogOut, MailWarning, MonitorPlay, Receipt, Rocket, ShieldCheck, Store, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { EMAIL_CONFIRMATION_HREF, useResendConfirmationEmail } from "@/components/account/email-verification";
+import { VerificationReminder } from "@/components/account/verification-reminder";
 import { Logo } from "@/components/brand/logo";
 import { auth } from "@/lib/api/endpoints";
 import { useMe, useRecipientMe } from "@/lib/api/queries";
@@ -52,6 +53,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       ? [
           { href: "/painel/alertas", label: "Fila de alertas", icon: BellRing },
           { href: "/painel/overlay", label: "Overlay da live", icon: MonitorPlay },
+          { href: "/painel/vozes", label: "Vozes", icon: AudioLines },
           { href: "/painel/saldo", label: "Saldo", icon: Wallet },
           { href: "/painel/saques", label: "Saques e chave Pix", icon: Banknote },
           { href: "/painel/verificacao", label: "Verificar identidade", icon: BadgeCheck },
@@ -136,6 +138,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             </span>
           </div>
         )}
+        {recipient.data?.status === "ACTIVE" && <VerificationReminder />}
         <main className="mx-auto max-w-5xl px-5 py-8 md:px-8 md:py-10">{children}</main>
       </div>
     </div>

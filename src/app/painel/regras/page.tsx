@@ -1,6 +1,7 @@
 "use client";
 
 import { Clock, FileText, KeyRound, Mic, Percent, Wallet } from "lucide-react";
+import { CreatorFaq } from "@/components/account/creator-faq";
 import { PageTitle } from "@/components/dashboard/page-title";
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form";
@@ -85,7 +86,9 @@ export default function RulesPage() {
             <Row label="Titular" value={r.payout.holderDocument} />
           </ul>
           {r.payout.verificationPending && (
-            <p className="mt-4 text-xs text-ink-400">A verificação de identidade é pedida no seu primeiro saque.</p>
+            <p className="mt-4 text-xs text-ink-400">
+              A verificação de identidade é necessária antes do seu primeiro saque, em até {r.payout.verificationDeadlineDays} dias.
+            </p>
           )}
         </Card>
 
@@ -95,8 +98,6 @@ export default function RulesPage() {
             <Row label="Sua doação mínima" value={formatBRL(r.minimums.minDonationAmount)} />
             <Row label="Piso da plataforma" value={formatBRL(r.minimums.donationFloor)} />
             <Row label="Doação máxima" value={formatBRL(r.minimums.donationMax)} />
-            <Row label="Mensagem de áudio (padrão)" value={formatBRL(r.minimums.audioMessageDefault)} />
-            <Row label="Mensagem de áudio (piso)" value={formatBRL(r.minimums.audioMessageFloor)} />
           </ul>
         </Card>
 
@@ -117,6 +118,8 @@ export default function RulesPage() {
             {r.terms.currentVersion !== r.terms.acceptedVersion && <Row label="Versão atual dos termos" value={r.terms.currentVersion} />}
           </ul>
         </Card>
+
+        <CreatorFaq rules={r} />
       </div>
     </>
   );

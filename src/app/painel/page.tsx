@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Circle, MonitorPlay, Receipt, ShieldCheck, Sparkles, Store } from "lucide-react";
+import { ArrowRight, AudioLines, CheckCircle2, Circle, MonitorPlay, Receipt, ShieldCheck, Sparkles, Store, Wallet } from "lucide-react";
 import Link from "next/link";
 import { AGE_CONFIRMATION_HREF } from "@/components/account/age-confirmation";
 import { EMAIL_CONFIRMATION_HREF } from "@/components/account/email-verification";
@@ -78,14 +78,17 @@ export default function DashboardHome() {
         <QuickLink href="/painel/seguranca" icon={<ShieldCheck />} title="Segurança" text={me?.mfaMethod ? "Verificação em duas etapas ligada" : "Ligue a verificação em duas etapas"} />
         {r ? (
           <>
+            <QuickLink href="/painel/overlay" icon={<MonitorPlay />} title="Alertas no OBS" text="Gere a URL do overlay e teste" />
+            <QuickLink href="/painel/saldo" icon={<Wallet />} title="Saldo" text="Disponível, retenção e saques" />
             <QuickLink href="/painel/pagina" icon={<Store />} title="Personalizar página" text="Bio, redes sociais e valor mínimo" />
-            <QuickLink href="/painel/regras" icon={<Receipt />} title="Regras e taxas" text="Retenção, saque e exemplos de taxa" />
+            <QuickLink href="/painel/vozes" icon={<AudioLines />} title="Vozes" text="Quem pode ler as mensagens na live" />
+            <QuickLink href="/painel/regras" icon={<Receipt />} title="Regras e taxas" text="Prazos, exemplos de taxa e dúvidas" />
           </>
         ) : (
           <div className="rounded-2xl border border-dashed border-white/10 p-6 md:col-span-2">
             <MonitorPlay className="size-6 text-ink-400" />
             <p className="mt-3 font-semibold text-white">Alertas no OBS</p>
-            <p className="mt-1 text-sm text-ink-400">Os widgets de alerta aparecem aqui assim que a API liberar as doações.</p>
+            <p className="mt-1 text-sm text-ink-400">Ative sua página para gerar o endereço dos alertas e colocar na sua live.</p>
           </div>
         )}
       </div>
