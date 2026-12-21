@@ -53,7 +53,7 @@ export function VoicePicker({
           <p className="mb-2.5 flex items-center gap-1.5 text-xs font-bold tracking-wide text-volt-400 uppercase">
             <Sparkles className="size-3.5" /> Personagens
           </p>
-          <div className="grid gap-2 sm:grid-cols-2">{characters.map(option)}</div>
+          <div className="grid gap-2">{characters.map(option)}</div>
         </div>
       )}
       {standard.length > 0 && <div className="grid gap-2 sm:grid-cols-2">{standard.map(option)}</div>}

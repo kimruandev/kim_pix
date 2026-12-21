@@ -101,7 +101,7 @@ function Queue() {
         <p>
           {s.voiceMuted
             ? "Voz silenciada: os alertas continuam aparecendo, só com texto."
-            : "Silenciar a voz para a leitura na hora. Os alertas continuam aparecendo, só com texto."}
+            : "Silenciar interrompe a leitura na hora. Os alertas continuam aparecendo, só com texto."}
         </p>
       </div>
 

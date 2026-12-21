@@ -82,7 +82,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <LogOut className="size-4" />
           </button>
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-3">
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 [scrollbar-width:none] lg:[scrollbar-width:thin] lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-3">
           {nav.map((n) => {
             const active = n.href === "/painel" ? pathname === n.href : pathname.startsWith(n.href);
             return (

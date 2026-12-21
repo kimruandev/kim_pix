@@ -20,7 +20,7 @@ function Banner() {
   if (!info?.testMode) return null;
   return (
     <>
-      <style>{":root{--banner-h:2rem}"}</style>
+      <style>{":root{--banner-h:2rem;scroll-padding-top:2rem}"}</style>
       <div
         role="note"
         className="sticky top-0 z-45 flex h-8 items-center justify-center gap-2 overflow-hidden border-b border-amber-400/25 bg-[#1d180c] px-4 text-xs whitespace-nowrap text-amber-200"

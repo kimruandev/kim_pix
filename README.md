@@ -70,8 +70,10 @@ Smoke test after a deploy: `https://<frontend>/api/v1/public/platform-info` must
   - Fetches `GET /api/v1/auth/csrf` before the first POST and sends `X-XSRF-TOKEN` (read from the cookie, which the server rotates on login).
   - Parses errors as RFC 9457 Problem Details into `ApiError` (`status`, `code`, `fieldErrors`).
   - On **403 `step-up-required`** it opens the "Confirme que é você" dialog (`StepUpProvider`), and after the code is verified **repeats the original request automatically**. Pages never deal with step-up.
-- `src/lib/api/types.ts` mirrors the OpenAPI schemas; `endpoints.ts` has one function per operation; `queries.ts` has the TanStack Query hooks.
-- To generate types from the spec instead, copy `openapi.json` here and run `npm run gen:api`.
+- `src/lib/api/openapi.d.ts` is generated from `openapi.json`; `types.ts` gives the schemas shorter names; `endpoints.ts` has one function per operation; `queries.ts` has the TanStack Query hooks.
+- To update the contract, replace `openapi.json` with the backend's `docs/api/openapi.json` and run `npm run gen:api`.
+- Live alerts use Server-Sent Events through the Next proxy. Keep `compress: false` in `next.config.ts`: gzip would hold the events back.
+- When the backend answers `testMode: true`, a strip and the test tools appear. Anything simulated in the frontend is listed in [MOCKS.md](MOCKS.md).
 
 ## Routes
 
@@ -87,7 +89,17 @@ Smoke test after a deploy: `https://<frontend>/api/v1/public/platform-info` must
 | `/painel/ativar` | Become a creator (requirements checklist, CPF/CNPJ, slug availability, terms) |
 | `/painel/pagina` | Bio, minimum donation, social links, change slug |
 | `/painel/seguranca` | Display name, MFA (TOTP with QR + recovery codes, or e-mail), password |
-| `/painel/regras` | Fees, hold, payout, minimums, voice and terms |
+| `/painel/regras` | Fees, hold, payout, minimums, voice, terms and creator FAQ |
+| `/painel/alertas` | Live alert queue: pause, skip, replay, clear, mute voice |
+| `/painel/overlay` | Overlay URL, preview, test alert, alert duration |
+| `/painel/vozes` | Voices the donors can use |
+| `/painel/saldo` | Balance and upcoming releases |
+| `/painel/saques` | Payouts and Pix key |
+| `/painel/verificacao` | Identity verification |
+| `/painel/admin/financeiro`, `/painel/admin/vozes` | Ledger and voice catalog (ADMIN role) |
+| `/doacao/[token]` | Pix payment and receipt |
+| `/overlay/[segredo]` | Transparent page for OBS |
+| `/dev/kyc`, `/dev/ferramentas` | Simulated identity check and test tools (only in test mode) |
 
 ## Not in the API yet
 
