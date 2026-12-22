@@ -90,6 +90,7 @@ export default function ActivatePage() {
   });
   const personType = form.watch("personType");
   const slug = form.watch("slug");
+  const allChecked = form.watch(["adult", "terms"]).every(Boolean);
   const slugCheck = useSlugCheck(slug);
 
   useEffect(() => {
@@ -261,7 +262,7 @@ export default function ActivatePage() {
               {e.terms && <p className="text-xs text-red-300">{e.terms.message}</p>}
             </div>
 
-            <Button type="submit" className="w-full" loading={activate.isPending} disabled={!s.canActivate}>
+            <Button type="submit" className="w-full" loading={activate.isPending} disabled={!s.canActivate || !allChecked}>
               {t("painel.ativar.ativar-minha-pagina")}{" "}<ArrowRight className="size-4" />
             </Button>
             <p className="text-center text-xs text-ink-400">{t("painel.ativar.vamos-pedir-um-codigo-para-confirmar")}</p>

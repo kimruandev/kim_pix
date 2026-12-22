@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { donation, platform, publicRecipient as ana, voice } from "@/test/fixtures";
+import { account, donation, platform, publicRecipient as ana, voice } from "@/test/fixtures";
 import { problem, server } from "@/test/server";
 import { renderWithClient } from "@/test/render";
 import DonatePage from "./page";
@@ -23,6 +23,7 @@ beforeEach(() => {
   nav.push.mockReset();
   sent = null;
   server.use(
+    http.get("*/api/v1/me", () => problem(401, "unauthenticated")),
     http.get("*/api/v1/public/platform-info", () => HttpResponse.json(platform)),
     http.get("*/api/v1/public/recipients/:slug", ({ params }) =>
       params.slug === "ana-live" || params.slug === "ana-antiga" ? HttpResponse.json(ana) : problem(404, "recipient-not-found"),
@@ -188,6 +189,32 @@ describe("DonatePage", () => {
     await user.click(accept);
     await user.click(screen.getByRole("button", { name: /Gerar Pix/ }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/doacao/tok-1"));
+  });
+
+  it("fills the receipt e-mail with the account's one when a signed-in donor asks for it", async () => {
+    server.use(http.get("*/api/v1/me", () => HttpResponse.json(account)));
+    const { user } = await open();
+    const box = await screen.findByRole("checkbox", { name: account.email });
+    const receipt = screen.getByLabelText(/E-mail para o recibo/);
+    expect(receipt).toHaveValue("");
+
+    await user.click(box);
+    expect(receipt).toHaveValue(account.email);
+    await user.type(receipt, "x"); // typing another address takes the choice back
+    expect(box).not.toBeChecked();
+    await user.click(box);
+    await user.click(box);
+    expect(receipt).toHaveValue("");
+
+    await user.click(box);
+    await user.click(screen.getByRole("checkbox", { name: /aceito os termos/ }));
+    await user.click(screen.getByRole("button", { name: /Gerar Pix/ }));
+    await waitFor(() => expect(sent).toMatchObject({ receiptEmail: account.email }));
+  });
+
+  it("does not offer an account e-mail to a visitor", async () => {
+    await open();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
 
   it("updates the live alert preview", async () => {

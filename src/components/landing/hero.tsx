@@ -4,11 +4,13 @@ import { motion } from "motion/react";
 import { ArrowRight, Heart, Mic, Sparkles, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LinkButton } from "@/components/ui/button";
+import { useMe } from "@/lib/api/queries";
 import { formatBRL } from "@/lib/format";
 import { useT } from "@/lib/texts/provider";
 
 export function Hero() {
   const t = useT();
+  const { data: me } = useMe();
   const demoAlerts = [
     { name: t("components.landing.hero.lu-games"), amount: formatBRL(25), msg: t("components.landing.hero.bora-que-hoje-sai-o-boss") },
     { name: t("components.landing.hero.pedrotv"), amount: formatBRL(10), msg: t("components.landing.hero.primeira-vez-aqui-que-live-boa") },
@@ -68,9 +70,11 @@ export function Hero() {
             transition={{ delay: 0.65 }}
             className="mt-9 flex flex-wrap gap-3"
           >
-            <LinkButton href="/cadastro" size="lg">
-              {t("components.landing.hero.comecar-gratis")}{" "}<ArrowRight className="size-4" />
-            </LinkButton>
+            {!me && (
+              <LinkButton href="/cadastro" size="lg">
+                {t("components.landing.hero.comecar-gratis")}{" "}<ArrowRight className="size-4" />
+              </LinkButton>
+            )}
             <LinkButton href="/#como-funciona" size="lg" variant="outline">
               {t("components.landing.hero.saiba-mais")}
             </LinkButton>

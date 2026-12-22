@@ -1,4 +1,5 @@
-import type { ComponentProps, ReactNode } from "react";
+import { Check } from "lucide-react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const fieldBase =
@@ -52,17 +53,26 @@ export function Field({
   );
 }
 
+/** Only the box toggles it: the text names the checkbox for screen readers but is not clickable. */
 export function Checkbox({ className, label, ...props }: ComponentProps<"input"> & { label: ReactNode }) {
+  const labelId = useId();
   return (
-    <label className={cn("flex cursor-pointer items-start gap-3 text-sm text-ink-300", className)}>
-      <input
-        type="checkbox"
-        className="mt-0.5 size-4.5 shrink-0 cursor-pointer appearance-none rounded-md border border-white/20 bg-ink-850 transition
-          checked:border-brand-400 checked:bg-brand-400 checked:bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%2307080d%22 stroke-width=%224%22><path d=%22M5 12l5 5L20 7%22/></svg>')] bg-center bg-no-repeat"
-        {...props}
-      />
-      <span>{label}</span>
-    </label>
+    <div className={cn("flex items-start gap-3 text-sm text-ink-300", className)}>
+      <span className="relative mt-px grid size-4.5 shrink-0 place-items-center">
+        <input
+          type="checkbox"
+          aria-labelledby={labelId}
+          className="peer absolute inset-0 cursor-pointer appearance-none rounded-[5px] border border-white/25 bg-ink-850 transition-colors
+            checked:border-brand-400 checked:bg-brand-400 hover:border-brand-400/70 focus-visible:outline-2 focus-visible:outline-offset-2
+            focus-visible:outline-brand-400 disabled:cursor-not-allowed disabled:opacity-50"
+          {...props}
+        />
+        <Check aria-hidden strokeWidth={4} className="pointer-events-none relative size-3 text-ink-950 opacity-0 peer-checked:opacity-100" />
+      </span>
+      <span id={labelId} className="min-w-0">
+        {label}
+      </span>
+    </div>
   );
 }
 
