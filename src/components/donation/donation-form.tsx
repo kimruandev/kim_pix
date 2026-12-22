@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Field, FormError, Input, Textarea } from "@/components/ui/form";
 import { errorText, isApiError } from "@/lib/api/client";
 import { donations } from "@/lib/api/endpoints";
-import { qk, usePublicVoices, useQuote, useTerms } from "@/lib/api/queries";
+import { qk, useMe, usePublicVoices, useQuote, useTerms } from "@/lib/api/queries";
 import type { PlatformInfoResponse, PublicRecipientResponse } from "@/lib/api/types";
 import { formatBRL, toMoney, toNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
   const t = useT();
   const router = useRouter();
   const qc = useQueryClient();
+  const { data: me } = useMe();
   const [amount, setAmount] = useState(() => r.defaultAmount.replace(".", ","));
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
@@ -161,6 +162,9 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
 
           <Field label={t("components.donation.donation-form.e-mail-para-o-recibo-opcional")} htmlFor="receipt" error={fields.receiptEmail} hint={t("components.donation.donation-form.usado-so-para-enviar-o-recibo")}>
             <Input id="receipt" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("components.donation.donation-form.voce-exemplo-com")} />
+            {me && (
+              <Checkbox className="mt-2.5" checked={email === me.email} onChange={(e) => setEmail(e.target.checked ? me.email : "")} label={<span className="break-all">{me.email}</span>} />
+            )}
           </Field>
 
           <div className="space-y-3 rounded-2xl border border-white/8 bg-ink-950/70 p-4 text-sm">

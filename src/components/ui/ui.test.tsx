@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SlugStatus } from "@/components/dashboard/slug-status";
 import { Button } from "./button";
 import { CodeInput } from "./code-input";
+import { Checkbox } from "./form";
 
 function ControlledCode({ allowRecovery = false }: { allowRecovery?: boolean }) {
   const [v, setV] = useState("");
@@ -52,6 +53,17 @@ describe("Button", () => {
     render(<Button onClick={onClick}>Salvar</Button>);
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
     expect(onClick).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Checkbox", () => {
+  it("toggles from the box, not from its text", async () => {
+    render(<Checkbox label="Aceito" />);
+    const box = screen.getByRole("checkbox", { name: "Aceito" });
+    await userEvent.click(screen.getByText("Aceito"));
+    expect(box).not.toBeChecked();
+    await userEvent.click(box);
+    expect(box).toBeChecked();
   });
 });
 
