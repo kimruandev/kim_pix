@@ -39,7 +39,7 @@ function backend(method: "APP_TOTP" | "EMAIL_OTP") {
     http.post("*/api/v1/me/step-up", async ({ request }) => {
       const { code } = (await request.json()) as { code: string };
       calls.verify.push(code);
-      if (code !== "123456") return problem(400, "invalid-code");
+      if (code !== "123456") return problem(400, "invalid-mfa-code", { detail: "Código inválido ou expirado." });
       verified = true;
       return HttpResponse.json({ method, verifiedUntil: "2026-12-13T21:00:00Z" });
     }),
@@ -86,7 +86,7 @@ describe("StepUpProvider", () => {
     await user.type(within(dialog).getByRole("textbox"), "000000");
     await user.click(within(dialog).getByRole("button", { name: "Confirmar" }));
 
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Código inválido.");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Código inválido ou expirado.");
     expect(screen.getByText("state: idle")).toBeInTheDocument();
   });
 
@@ -104,6 +104,20 @@ describe("StepUpProvider", () => {
 
     expect(await screen.findByText("state: saved")).toBeInTheDocument();
     expect(calls.emailCode).toBe(1);
+  });
+
+  it("shows the backend's message when it is too soon for another e-mail code", async () => {
+    backend("EMAIL_OTP");
+    server.use(
+      http.post("*/api/v1/me/step-up/email-code", () =>
+        problem(429, "too-many-requests", { detail: "Aguarde um minuto antes de pedir outro código." }),
+      ),
+    );
+    const { user } = setup();
+    await user.click(screen.getByRole("button", { name: "Salvar senha" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Enviar código por e-mail" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Aguarde um minuto antes de pedir outro código.");
   });
 
   it("fails the operation with step-up-required when the user closes the dialog", async () => {

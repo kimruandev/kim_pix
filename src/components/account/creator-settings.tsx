@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Skeleton } from "@/components/ui/card";
 import { Checkbox, Field, FormError, Textarea } from "@/components/ui/form";
+import { errorText } from "@/lib/api/client";
 import { recipients, settings } from "@/lib/api/endpoints";
 import { qk, useBlockedTerms } from "@/lib/api/queries";
 import type { RecipientResponse } from "@/lib/api/types";
@@ -82,7 +83,7 @@ function TermsForm({ terms: saved }: { terms: string[] }) {
       <Field label="Uma por linha" htmlFor="blocked-terms" error={problem} hint={`${terms.length}/${MAX_TERMS}`}>
         <Textarea id="blocked-terms" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!!problem} />
       </Field>
-      <FormError>{save.error?.message}</FormError>
+      <FormError>{save.error && errorText(save.error)}</FormError>
       <Button type="submit" disabled={!!problem || terms.join("\n") === saved.join("\n")} loading={save.isPending}>
         Salvar palavras
       </Button>

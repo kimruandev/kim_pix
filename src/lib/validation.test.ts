@@ -24,7 +24,7 @@ describe("slugSchema (3-30, a-z 0-9 -)", () => {
     expect(slugSchema.safeParse(slug).success).toBe(true);
   });
 
-  it.each(["ab", "x".repeat(31), "ana_live", "ana live", "ana.live", "ção"])("rejects %j", (slug) => {
+  it.each(["ab", "x".repeat(31), "ana_live", "ana live", "ana.live", "ção", "-ana", "ana-", "ana--live"])("rejects %j", (slug) => {
     expect(slugSchema.safeParse(slug).success).toBe(false);
   });
 });

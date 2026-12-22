@@ -2,16 +2,13 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MailCheck, MailWarning, RotateCw } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { isApiError, type ApiError } from "@/lib/api/client";
+import { errorText, isApiError } from "@/lib/api/client";
 import { auth, me as meApi } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/queries";
-import type { MeResponse } from "@/lib/api/types";
-import { cn } from "@/lib/utils";
 
 /** Where the "confirm your e-mail" card lives. Every "go to the pending step" link points here. */
 export const EMAIL_CONFIRMATION_PATH = "/painel/seguranca";
@@ -20,17 +17,6 @@ export const EMAIL_CONFIRMATION_HREF = `${EMAIL_CONFIRMATION_PATH}#${EMAIL_CONFI
 
 /** The backend allows one resend per minute. */
 export const RESEND_COOLDOWN_MS = 60_000;
-
-/**
- * True when an error means "confirm your e-mail first". The contract names the code
- * `email-not-verified`; any 409 for an account we know is unconfirmed counts too, so the
- * user always gets the way out even if the backend words it differently.
- */
-export function isEmailNotVerifiedError(error: unknown, me?: MeResponse | null): error is ApiError {
-  if (!isApiError(error)) return false;
-  if (error.code === "email-not-verified") return true;
-  return me?.emailVerified === false && error.status === 409;
-}
 
 /* ---------------------------------------------------------- shared cooldown */
 
@@ -73,10 +59,8 @@ export function useResendConfirmationEmail() {
       toast.success("Enviamos um novo link de confirmação. Confira também a caixa de spam.");
     },
     onError: (e) => {
-      if (isApiError(e) && e.status === 429) {
-        startCooldown();
-        toast.error("Aguarde um minuto para pedir outro e-mail.");
-      } else toast.error(e.message);
+      if (isApiError(e) && e.status === 429) startCooldown();
+      toast.error(errorText(e));
     },
   });
 
@@ -104,23 +88,6 @@ export function useRecheckEmailVerified() {
         : toast.error("Seu e-mail ainda não foi confirmado. Abra o link que enviamos."),
     onError: (e) => toast.error(e.message),
   });
-}
-
-/** Takes the user to the "confirm your e-mail" card, from anywhere in the dashboard. */
-export function useGoToEmailConfirmation() {
-  const router = useRouter();
-  const pathname = usePathname();
-  return () => {
-    if (pathname === EMAIL_CONFIRMATION_PATH) {
-      const el = document.getElementById(EMAIL_CONFIRMATION_ID);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        el.focus({ preventScroll: true });
-        return;
-      }
-    }
-    router.push(EMAIL_CONFIRMATION_HREF);
-  };
 }
 
 /* ---------------------------------------------------------- UI */
@@ -176,8 +143,8 @@ export function EmailConfirmationCard({ email }: { email: string }) {
             Confirme seu e-mail
           </h2>
           <p className="mt-1 text-sm text-ink-300">
-            Enviamos um link de confirmação para <strong className="text-white">{email}</strong>. Você precisa confirmar o e-mail antes de ligar a
-            verificação em duas etapas e de ativar sua página de doação.
+            Enviamos um link de confirmação para <strong className="text-white">{email}</strong>. Você precisa confirmar o e-mail antes de
+            ativar sua página de doação.
           </p>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-400">
             <li>Não chegou? Confira a caixa de spam e as abas de promoções.</li>
@@ -192,28 +159,5 @@ export function EmailConfirmationCard({ email }: { email: string }) {
         </div>
       </div>
     </Card>
-  );
-}
-
-/** Inline explanation + shortcut, shown where an action failed because the e-mail is not confirmed. */
-export function EmailNotVerifiedAlert({ action, className, onNavigate }: { action: string; className?: string; onNavigate?: () => void }) {
-  const goToCard = useGoToEmailConfirmation();
-  const goTo = () => {
-    onNavigate?.();
-    goToCard();
-  };
-  return (
-    <div role="alert" className={cn("rounded-xl border border-amber-400/25 bg-amber-400/8 p-4 text-sm text-amber-100", className)}>
-      <p className="flex items-start gap-2">
-        <MailWarning className="mt-0.5 size-4 shrink-0 text-amber-300" />
-        <span>Antes de {action}, confirme seu e-mail. É rápido: abra o link que enviamos ou peça outro.</span>
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" size="sm" onClick={goTo}>
-          Confirmar e-mail agora
-        </Button>
-        <ResendConfirmationButton />
-      </div>
-    </div>
   );
 }

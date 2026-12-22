@@ -83,7 +83,7 @@ export default function ActivatePage() {
       if (e.code === "terms-outdated") {
         qc.invalidateQueries({ queryKey: qk.activation });
         form.setValue("terms", false);
-        form.setError("terms", { message: "Os termos foram atualizados. Leia e aceite a nova versão." });
+        form.setError("terms", { message: e.message });
       } else if (e.code && errorField[e.code]) {
         form.setError(errorField[e.code], { message: e.message });
       }

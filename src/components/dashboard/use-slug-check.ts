@@ -21,9 +21,3 @@ export function useSlugCheck(slug: string, enabled = true) {
 
   return { ...q, checking: q.isFetching || debounced !== slug.trim().toLowerCase() };
 }
-
-export const slugReasons: Record<string, string> = {
-  INVALID: "Endereço inválido. Use 3 a 30 caracteres: a-z, 0-9 e -.",
-  RESERVED: "Este endereço é reservado.",
-  TAKEN: "Este endereço já está em uso.",
-};

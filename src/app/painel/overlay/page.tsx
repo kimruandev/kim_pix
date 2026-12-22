@@ -11,7 +11,7 @@ import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Field, FormError, Input } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
-import { isApiError } from "@/lib/api/client";
+import { errorText } from "@/lib/api/client";
 import { overlay } from "@/lib/api/endpoints";
 import { qk, useOverlay } from "@/lib/api/queries";
 import type { OverlayResponse } from "@/lib/api/types";
@@ -34,7 +34,7 @@ function Content() {
   const test = useMutation({
     mutationFn: overlay.testAlert,
     onSuccess: () => toast.success("Alerta de teste na fila."),
-    onError: (e) => toast.error(isApiError(e, "overlay-offline") ? "Nenhum overlay conectado: abra o overlay no OBS e tente de novo." : e.message),
+    onError: (e) => toast.error(errorText(e)),
   });
 
   if (!o) return error ? <FormError>{error.message}</FormError> : <Skeleton className="h-96 rounded-2xl" />;
@@ -216,7 +216,7 @@ function DurationCard({ o }: { o: OverlayResponse }) {
       </form>
       {save.error && (
         <div className="mt-4">
-          <FormError>{save.error.message}</FormError>
+          <FormError>{errorText(save.error)}</FormError>
         </div>
       )}
     </Card>

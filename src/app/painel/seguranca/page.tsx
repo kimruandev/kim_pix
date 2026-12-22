@@ -8,19 +8,14 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { AgeConfirmationCard } from "@/components/account/age-confirmation";
-import {
-  EmailConfirmationCard,
-  EmailNotVerifiedAlert,
-  isEmailNotVerifiedError,
-  useGoToEmailConfirmation,
-} from "@/components/account/email-verification";
+import { EmailConfirmationCard } from "@/components/account/email-verification";
 import { PageTitle } from "@/components/dashboard/page-title";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/card";
 import { CodeInput } from "@/components/ui/code-input";
 import { Field, FormError, Input } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
-import { isApiError } from "@/lib/api/client";
+import { errorText, isApiError } from "@/lib/api/client";
 import { me as meApi, mfa } from "@/lib/api/endpoints";
 import { qk, useMe, useMfaStatus } from "@/lib/api/queries";
 import type { TotpSetupResponse } from "@/lib/api/types";
@@ -58,9 +53,7 @@ function ProfileCard() {
       qc.setQueryData(qk.me, data);
       toast.success("Nome atualizado.");
     },
-    onError: (e) => {
-      if (isApiError(e) && e.status === 409) form.setError("displayName", { message: "Este nome já está em uso." });
-    },
+    onError: (e) => form.setError("displayName", { message: errorText(e) }),
   });
 
   return (
@@ -107,7 +100,7 @@ function PasswordCard() {
       />
       <form onSubmit={form.handleSubmit((v) => change.mutate(v))} className="grid gap-4 sm:grid-cols-2" noValidate>
         <div className="sm:col-span-2">
-          <FormError>{change.error?.message}</FormError>
+          <FormError>{change.error && errorText(change.error)}</FormError>
         </div>
         <Field label="Nova senha" htmlFor="np" error={form.formState.errors.newPassword?.message}>
           <Input id="np" type="password" autoComplete="new-password" {...form.register("newPassword")} />
@@ -130,29 +123,18 @@ function PasswordCard() {
 function MfaCard() {
   const qc = useQueryClient();
   const status = useMfaStatus();
-  const { data: me } = useMe();
-  const goToEmailConfirmation = useGoToEmailConfirmation();
   const [setup, setSetup] = useState<TotpSetupResponse | null>(null);
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
-  const [blockedByEmail, setBlockedByEmail] = useState(false);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: qk.me });
     qc.invalidateQueries({ queryKey: qk.activation });
   };
 
-  /** Turning a method on failed. If the e-mail is not confirmed, say so and point to that step. */
-  const onEnableError = (e: Error) => {
-    if (isEmailNotVerifiedError(e, me)) {
-      setBlockedByEmail(true);
-      toast.error("Confirme seu e-mail para ligar a verificação em duas etapas.", {
-        action: { label: "Confirmar e-mail", onClick: goToEmailConfirmation },
-      });
-      return;
-    }
+  const onError = (e: Error) => {
     if (isApiError(e, "step-up-required")) return; // the user closed the "confirm it's you" dialog
-    toast.error(e.message);
+    toast.error(errorText(e));
   };
 
   const startTotp = useMutation({
@@ -161,7 +143,7 @@ function MfaCard() {
       setCode("");
       setSetup(s);
     },
-    onError: onEnableError,
+    onError,
   });
   const confirmTotp = useMutation({
     mutationFn: () => mfa.confirmTotp({ code }),
@@ -178,7 +160,7 @@ function MfaCard() {
       refresh();
       toast.success("Verificação por e-mail ligada.");
     },
-    onError: onEnableError,
+    onError,
   });
   const disable = useMutation({
     mutationFn: mfa.disable,
@@ -186,8 +168,7 @@ function MfaCard() {
       refresh();
       toast.success("Verificação em duas etapas desligada.");
     },
-    onError: (e) =>
-      toast.error(isApiError(e, "mfa-required") ? "Criadores não podem desligar a verificação, só trocar de método." : e.message),
+    onError,
     onSettled: () => qc.invalidateQueries({ queryKey: qk.mfa }),
   });
   const regen = useMutation({
@@ -196,7 +177,7 @@ function MfaCard() {
       setCodes(r.recoveryCodes);
       qc.invalidateQueries({ queryKey: qk.mfa });
     },
-    onError: (e) => toast.error(e.message),
+    onError,
   });
 
   if (status.isLoading) return <Skeleton className="h-56 rounded-2xl" />;
@@ -211,10 +192,6 @@ function MfaCard() {
         description="Cada login pede um código além da senha. Obrigatório para criadores."
         action={method ? <Badge tone="brand">Ligada</Badge> : <Badge tone="warn">Desligada</Badge>}
       />
-
-      {blockedByEmail && me?.emailVerified === false && (
-        <EmailNotVerifiedAlert action="ligar a verificação em duas etapas" className="mb-5" />
-      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <MethodOption
@@ -277,10 +254,7 @@ function MfaCard() {
               <p className="mt-2 font-mono text-sm break-all text-ink-100 select-all">{setup.secret}</p>
             </details>
             <CodeInput value={code} onChange={setCode} autoFocus />
-            <FormError>
-              {confirmTotp.error &&
-                (isApiError(confirmTotp.error, "totp-setup-expired") ? "A configuração expirou. Comece de novo." : "Código inválido.")}
-            </FormError>
+            <FormError>{confirmTotp.error && errorText(confirmTotp.error)}</FormError>
             <Button type="submit" className="w-full" loading={confirmTotp.isPending} disabled={code.length !== 6}>
               Ativar
             </Button>

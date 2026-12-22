@@ -10,7 +10,7 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
-import { isApiError } from "@/lib/api/client";
+import { errorText } from "@/lib/api/client";
 import { alerts, ALERTS_STREAM } from "@/lib/api/endpoints";
 import { openEventStream } from "@/lib/api/event-stream";
 import { qk } from "@/lib/api/queries";
@@ -49,7 +49,7 @@ function Queue() {
     mutationFn: (action: () => Promise<AlertQueueState>) => action(),
     onSuccess: (s) => qc.setQueryData(qk.alerts, s),
     onError: (e) => {
-      toast.error(isApiError(e, "overlay-offline") ? "Nenhum overlay conectado: abra o overlay no OBS e tente de novo." : e.message);
+      toast.error(errorText(e));
       qc.invalidateQueries({ queryKey: qk.alerts });
     },
   });

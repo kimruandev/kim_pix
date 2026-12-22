@@ -11,7 +11,7 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/card";
 import { CodeInput } from "@/components/ui/code-input";
 import { FormError } from "@/components/ui/form";
-import { isApiError } from "@/lib/api/client";
+import { errorText } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/queries";
 import { safeReturnTo } from "@/lib/utils";
@@ -36,7 +36,7 @@ export function MfaForm() {
   const resend = useMutation({
     mutationFn: auth.resendMfaEmailCode,
     onSuccess: () => toast.success("Enviamos um novo código."),
-    onError: (e) => toast.error(isApiError(e) && e.status === 429 ? "Aguarde um minuto para pedir outro código." : e.message),
+    onError: (e) => toast.error(errorText(e)),
   });
 
   if (pending.isLoading) {
@@ -52,7 +52,7 @@ export function MfaForm() {
     return (
       <>
         <AuthHeading title="Sessão expirada">
-          Não há login aguardando código, ou o tempo de 10 minutos acabou. Entre novamente.
+          {errorText(pending.error)}
         </AuthHeading>
         <LinkButton href="/entrar" className="w-full">
           Voltar para o login
@@ -62,15 +62,7 @@ export function MfaForm() {
   }
 
   const isApp = pending.data?.method === "APP_TOTP";
-  const err = verify.error
-    ? isApiError(verify.error) && verify.error.status === 429
-      ? "Muitas tentativas. Aguarde alguns minutos."
-      : isApiError(verify.error) && verify.error.status === 401
-        ? "O tempo acabou. Entre novamente."
-        : isApiError(verify.error) && verify.error.status === 400
-          ? "Código inválido. Confira e tente de novo."
-          : verify.error.message
-    : null;
+  const err = verify.error && errorText(verify.error);
 
   return (
     <>

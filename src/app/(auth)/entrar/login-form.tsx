@@ -11,7 +11,7 @@ import { z } from "zod";
 import { AuthHeading, GoogleIcon } from "@/components/auth/auth-heading";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
-import { isApiError } from "@/lib/api/client";
+import { errorText } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/queries";
 import { safeReturnTo } from "@/lib/utils";
@@ -51,11 +51,7 @@ export function LoginForm() {
   });
 
   const errorMsg = login.error
-    ? isApiError(login.error) && login.error.status === 429
-      ? "Muitas tentativas. Aguarde alguns minutos e tente de novo."
-      : isApiError(login.error) && login.error.status === 401
-        ? "E-mail ou senha incorretos."
-        : login.error.message
+    ? errorText(login.error)
     : oauthError
       ? (oauthErrors[oauthError] ?? "Não foi possível entrar. Tente novamente.")
       : null;
