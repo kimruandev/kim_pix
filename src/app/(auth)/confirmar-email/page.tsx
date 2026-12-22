@@ -9,8 +9,11 @@ import { AuthHeading } from "@/components/auth/auth-heading";
 import { LinkButton } from "@/components/ui/button";
 import { auth } from "@/lib/api/endpoints";
 import { qk, useMe } from "@/lib/api/queries";
+import { errorText } from "@/lib/api/client";
+import { useT } from "@/lib/texts/provider";
 
 function Confirm() {
+  const t = useT();
   const token = useSearchParams().get("token") ?? "";
   const qc = useQueryClient();
   const me = useMe();
@@ -31,20 +34,20 @@ function Confirm() {
     return (
       <>
         <XCircle className="mb-6 size-12 text-red-400" />
-        <AuthHeading title="Não foi possível confirmar">
-          {confirm.error?.message ?? "O link está incompleto."}{" "}
-          {me.data ? `Peça um novo link para ${me.data.email}.` : "Entre na sua conta para pedir um novo link de confirmação."}
+        <AuthHeading title={t("confirmar-email.nao-foi-possivel-confirmar")}>
+          {(confirm.error && errorText(confirm.error)) ?? t("confirmar-email.o-link-esta-incompleto")}{" "}
+          {me.data ? t("confirmar-email.peca-um-novo-link-para", { email: me.data.email }) : t("confirmar-email.entre-na-sua-conta-para-pedir")}
         </AuthHeading>
         {me.data ? (
           <div className="space-y-3">
             <ResendConfirmationButton size="md" variant="primary" className="w-full" />
             <LinkButton href={EMAIL_CONFIRMATION_HREF} variant="outline" className="w-full">
-              Ir para o painel
+              {t("confirmar-email.ir-para-o-painel")}
             </LinkButton>
           </div>
         ) : (
           <LinkButton href={`/entrar?returnTo=${encodeURIComponent(EMAIL_CONFIRMATION_HREF)}`} className="w-full">
-            Entrar e pedir um novo link
+            {t("confirmar-email.entrar-e-pedir-um-novo-link")}
           </LinkButton>
         )}
       </>
@@ -55,9 +58,9 @@ function Confirm() {
     return (
       <>
         <CheckCircle2 className="mb-6 size-12 text-brand-300" />
-        <AuthHeading title="E-mail confirmado!">Tudo certo. Agora você já pode ativar sua página de doação.</AuthHeading>
+        <AuthHeading title={t("confirmar-email.e-mail-confirmado")}>{t("confirmar-email.tudo-certo-agora-voce-ja-pode")}</AuthHeading>
         <LinkButton href="/painel" className="w-full">
-          Ir para o painel
+          {t("confirmar-email.ir-para-o-painel")}
         </LinkButton>
       </>
     );
@@ -65,7 +68,7 @@ function Confirm() {
 
   return (
     <div className="flex items-center gap-3 text-ink-300">
-      <Loader2 className="size-5 animate-spin text-brand-300" /> Confirmando seu e-mail…
+      <Loader2 className="size-5 animate-spin text-brand-300" />{" "}{t("confirmar-email.confirmando-seu-e-mail")}
     </div>
   );
 }

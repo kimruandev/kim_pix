@@ -2,9 +2,10 @@ import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VerificationReminder } from "@/components/account/verification-reminder";
+import type { PayoutsResponse } from "@/lib/api/types";
 import { creator, voice } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
-import { server } from "@/test/server";
+import { problem, server } from "@/test/server";
 import VoicesPage from "./page";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
@@ -34,31 +35,35 @@ describe("VoicesPage", () => {
     await waitFor(() => expect(sent).toEqual({ enabledVoiceIds: ["v-ana", "v-robo"] }));
   });
 
-  it("does not let every voice be turned off", async () => {
+  it("shows the backend's refusal when every voice is turned off", async () => {
+    server.use(
+      http.put("*/api/v1/recipients/me/voices", () =>
+        problem(400, "validation-error", { fieldErrors: { enabledVoiceIds: "Deixe pelo menos uma voz na sua página." } }),
+      ),
+    );
     const { user } = renderWithClient(<VoicesPage />);
     await user.click(await screen.findByRole("checkbox", { name: /Ana/ }));
-    expect(screen.getByText(/pelo menos uma voz ligada/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Salvar vozes" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Salvar vozes" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Deixe pelo menos uma voz na sua página.");
   });
 });
 
 describe("VerificationReminder", () => {
-  const inDays = (n: number) => new Date(Date.now() + n * 86_400_000 - 60_000).toISOString();
-  const withDeadline = (verificationDeadline: string | null) =>
-    server.use(http.get("*/api/v1/recipients/me/payouts", () => HttpResponse.json({ verificationDeadline })));
+  const withReminder = (verificationReminder: PayoutsResponse["verificationReminder"]) =>
+    server.use(http.get("*/api/v1/recipients/me/payouts", () => HttpResponse.json({ verificationReminder })));
 
-  it("is a note while there is time and an alert near the deadline", async () => {
-    withDeadline(inDays(40));
+  it("is a note or an alert, as the backend says", async () => {
+    withReminder({ deadline: "2027-02-01T12:00:00Z", daysLeft: 40, level: "NORMAL" });
     const { unmount } = renderWithClient(<VerificationReminder />);
     expect(await screen.findByRole("note")).toHaveTextContent("as doações voltam aos doadores");
     unmount();
-    withDeadline(inDays(3));
+    withReminder({ deadline: "2027-01-01T12:00:00Z", daysLeft: 3, level: "URGENT" });
     renderWithClient(<VerificationReminder />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Faltam 3 dias.");
   });
 
-  it("shows nothing without a deadline", async () => {
-    withDeadline(null);
+  it("shows nothing when the backend sends no reminder", async () => {
+    withReminder(null);
     const { client, container } = renderWithClient(<VerificationReminder />);
     await waitFor(() => expect(client.isFetching()).toBe(0));
     expect(container).toBeEmptyDOMElement();

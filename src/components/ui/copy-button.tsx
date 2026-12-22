@@ -4,8 +4,10 @@ import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "./button";
+import { useT } from "@/lib/texts/provider";
 
-export function CopyButton({ text, children = "Copiar", ...props }: { text: string } & Omit<React.ComponentProps<typeof Button>, "onClick">) {
+export function CopyButton({ text, children, ...props }: { text: string } & Omit<React.ComponentProps<typeof Button>, "onClick">) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <Button
@@ -17,12 +19,12 @@ export function CopyButton({ text, children = "Copiar", ...props }: { text: stri
           setCopied(true);
           setTimeout(() => setCopied(false), 1800);
         } catch {
-          toast.error("Não deu para copiar. Selecione o texto e copie manualmente.");
+          toast.error(t("components.ui.copy-button.nao-deu-para-copiar-selecione-o"));
         }
       }}
     >
       {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-      {copied ? "Copiado" : children}
+      {copied ? t("components.ui.copy-button.copiado") : (children ?? t("components.ui.copy-button.copiar"))}
     </Button>
   );
 }

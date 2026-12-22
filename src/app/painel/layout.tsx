@@ -12,8 +12,10 @@ import { auth } from "@/lib/api/endpoints";
 import { useMe, useRecipientMe } from "@/lib/api/queries";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/texts/provider";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const qc = useQueryClient();
@@ -45,26 +47,26 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   const isRecipient = !!recipient.data;
   const nav = [
-    { href: "/painel", label: "Visão geral", icon: Home },
+    { href: "/painel", label: t("painel.layout.visao-geral"), icon: Home },
     isRecipient
-      ? { href: "/painel/pagina", label: "Minha página", icon: Store }
-      : { href: "/painel/ativar", label: "Receber doações", icon: Rocket },
+      ? { href: "/painel/pagina", label: t("painel.layout.minha-pagina"), icon: Store }
+      : { href: "/painel/ativar", label: t("painel.layout.receber-doacoes"), icon: Rocket },
     ...(isRecipient
       ? [
-          { href: "/painel/alertas", label: "Fila de alertas", icon: BellRing },
-          { href: "/painel/overlay", label: "Overlay da live", icon: MonitorPlay },
-          { href: "/painel/vozes", label: "Vozes", icon: AudioLines },
-          { href: "/painel/saldo", label: "Saldo", icon: Wallet },
-          { href: "/painel/saques", label: "Saques e chave Pix", icon: Banknote },
-          { href: "/painel/verificacao", label: "Verificar identidade", icon: BadgeCheck },
+          { href: "/painel/alertas", label: t("painel.layout.fila-de-alertas"), icon: BellRing },
+          { href: "/painel/overlay", label: t("painel.layout.overlay-da-live"), icon: MonitorPlay },
+          { href: "/painel/vozes", label: t("painel.layout.vozes"), icon: AudioLines },
+          { href: "/painel/saldo", label: t("painel.layout.saldo"), icon: Wallet },
+          { href: "/painel/saques", label: t("painel.layout.saques-e-chave-pix"), icon: Banknote },
+          { href: "/painel/verificacao", label: t("painel.layout.verificar-identidade"), icon: BadgeCheck },
         ]
       : []),
-    { href: "/painel/seguranca", label: "Conta e segurança", icon: ShieldCheck },
-    ...(isRecipient ? [{ href: "/painel/regras", label: "Regras e dúvidas", icon: Receipt }] : []),
+    { href: "/painel/seguranca", label: t("painel.layout.conta-e-seguranca"), icon: ShieldCheck },
+    ...(isRecipient ? [{ href: "/painel/regras", label: t("painel.layout.regras-e-duvidas"), icon: Receipt }] : []),
     ...(me.data.role === "ADMIN"
       ? [
-          { href: "/painel/admin/financeiro", label: "Admin: livro-caixa", icon: Scale },
-          { href: "/painel/admin/vozes", label: "Admin: vozes", icon: ListMusic },
+          { href: "/painel/admin/financeiro", label: t("painel.layout.admin-livro-caixa"), icon: Scale },
+          { href: "/painel/admin/vozes", label: t("painel.layout.admin-vozes"), icon: ListMusic },
         ]
       : []),
   ];
@@ -77,7 +79,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <button
             onClick={() => logout.mutate()}
             className="rounded-lg p-2 text-ink-400 hover:bg-white/5 hover:text-white lg:hidden"
-            aria-label="Sair"
+            aria-label={t("painel.layout.sair")}
           >
             <LogOut className="size-4" />
           </button>
@@ -112,8 +114,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <button
               onClick={() => logout.mutate()}
               className="rounded-lg p-2 text-ink-400 hover:bg-white/5 hover:text-white"
-              aria-label="Sair"
-              title="Sair"
+              aria-label={t("painel.layout.sair")}
+              title={t("painel.layout.sair")}
             >
               <LogOut className="size-4" />
             </button>
@@ -126,12 +128,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <div className="flex flex-wrap items-center gap-3 border-b border-amber-400/20 bg-amber-400/8 px-6 py-3 text-sm text-amber-200">
             <MailWarning className="size-4 shrink-0" />
             <span>
-              Confirme seu e-mail (<strong className="font-semibold">{me.data.email}</strong>) para ativar sua página de doação.
+              {t.rich("painel.layout.confirme-seu-e-mail-para-ativar", { email: me.data.email, strong: (c) => <strong className="font-semibold">{c}</strong> })}
             </span>
             <span className="flex flex-wrap items-center gap-3">
               {pathname !== "/painel/seguranca" && (
                 <Link href={EMAIL_CONFIRMATION_HREF} className="font-semibold underline-offset-4 hover:underline">
-                  Confirmar agora
+                  {t("painel.layout.confirmar-agora")}
                 </Link>
               )}
               <button
@@ -139,12 +141,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 disabled={resend.pending || resend.secondsLeft > 0}
                 className="font-semibold underline-offset-4 hover:underline disabled:opacity-60 disabled:hover:no-underline"
               >
-                {resend.secondsLeft > 0 ? `Reenviar em ${resend.secondsLeft}s` : "Reenviar e-mail"}
+                {resend.secondsLeft > 0 ? t("painel.layout.reenviar-em-s", { secondsLeft: resend.secondsLeft }) : t("painel.layout.reenviar-e-mail")}
               </button>
             </span>
           </div>
         )}
-        {recipient.data?.status === "ACTIVE" && <VerificationReminder />}
+        {recipient.data && <VerificationReminder />}
         <main className="mx-auto max-w-5xl px-5 py-8 md:px-8 md:py-10">{children}</main>
       </div>
     </div>

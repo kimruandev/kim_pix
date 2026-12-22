@@ -1,6 +1,11 @@
-import type { PublicVoice } from "@/lib/api/types";
+import type { AdminVoice } from "@/lib/api/types";
 import { formatBRL } from "@/lib/format";
+import type { T } from "@/lib/texts/t";
 
-export const genderLabels: Record<PublicVoice["gender"], string> = { FEMALE: "Feminina", MALE: "Masculina", NEUTRAL: "Neutra" };
-export const tierLabels: Record<PublicVoice["tier"], string> = { BASIC: "Básica", INTERMEDIATE: "Intermediária", PREMIUM: "Premium" };
-export const fromAmount = (min: string | null) => (min ? `a partir de ${formatBRL(min)}` : "qualquer valor");
+export const GENDERS: AdminVoice["gender"][] = ["FEMALE", "MALE", "NEUTRAL"];
+export const TIERS: AdminVoice["tier"][] = ["BASIC", "INTERMEDIATE", "PREMIUM"];
+export const PROVIDERS: AdminVoice["provider"][] = ["GOOGLE", "AZURE", "ELEVENLABS"];
+export const CATEGORIES: AdminVoice["category"][] = ["STANDARD", "CHARACTER"];
+
+export const fromAmount = (t: T, min: string | null) =>
+  min ? t("components.voices.labels.a-partir-de", { min: formatBRL(min) }) : t("components.voices.labels.qualquer-valor");

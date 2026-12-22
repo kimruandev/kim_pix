@@ -1,3 +1,4 @@
+import { currentT } from "@/lib/texts/t";
 import type { MfaMethod, ProblemCode, ProblemDetails } from "./types";
 
 /** Error thrown for any non-2xx response. `code` is the problem's short id, e.g. "step-up-required". */
@@ -7,7 +8,7 @@ export class ApiError extends Error {
   readonly problem: ProblemDetails;
 
   constructor(status: number, problem: ProblemDetails) {
-    super(problem.detail ?? problem.title ?? `Erro ${status}`);
+    super(problem.detail ?? problem.title ?? currentT()("lib.api.client.erro", { status }));
     this.name = "ApiError";
     this.status = status;
     this.problem = problem;
@@ -43,7 +44,7 @@ export function isApiError(e: unknown, code?: ProblemCode): e is ApiError {
  * (the general `detail` only says that the data is invalid), otherwise `detail`.
  */
 export function errorText(e: Error): string {
-  if (!(e instanceof ApiError)) return "Não foi possível falar com o servidor. Tente de novo.";
+  if (!(e instanceof ApiError)) return currentT()("lib.api.client.nao-foi-possivel-falar-com-o");
   return Object.values(e.fieldErrors).join(" ") || e.message;
 }
 
@@ -119,6 +120,8 @@ export interface RequestOptions {
 export interface ApiResponse<T> {
   status: number;
   data: T;
+  /** Seconds until the same request may be repeated (Retry-After header). */
+  retryAfter: number | null;
 }
 
 export async function request<T>(path: string, opts: RequestOptions = {}, attempt = 0): Promise<ApiResponse<T>> {
@@ -155,7 +158,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}, attemp
     }
   }
 
-  if (res.ok) return { status: res.status, data: data as T };
+  if (res.ok) return { status: res.status, data: data as T, retryAfter: Number(res.headers.get("Retry-After")) || null };
 
   const err = new ApiError(res.status, (data as ProblemDetails) ?? { status: res.status });
 

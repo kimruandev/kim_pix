@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/texts/provider";
 
 export function LogoMark({ className }: { className?: string }) {
   return (
@@ -18,11 +21,12 @@ export function LogoMark({ className }: { className?: string }) {
 }
 
 export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
+  const t = useT();
   return (
-    <Link href={href} className={cn("group inline-flex items-center gap-2.5", className)} aria-label="KimPix, início">
+    <Link href={href} className={cn("group inline-flex items-center gap-2.5", className)} aria-label={t("components.brand.logo.kimpix-inicio")}>
       <LogoMark className="transition-transform duration-500 group-hover:rotate-90" />
       <span className="font-display text-2xl font-extrabold tracking-tight text-white">
-        kim<span className="text-gradient">pix</span>
+        {t.rich("components.brand.logo.kim-pix", { span: (c) => <span className="text-gradient">{c}</span> })}
       </span>
     </Link>
   );

@@ -9,11 +9,13 @@ import DonatePage from "./page";
 const nav = vi.hoisted(() => ({ slug: "ana-live", push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ slug: nav.slug }), useRouter: () => ({ push: nav.push }) }));
 
-const voices = [
-  voice("v-ana", { name: "Ana" }),
-  voice("v-robo", { name: "Robô", category: "CHARACTER", tier: "PREMIUM", minAmount: "15.00" }),
-  voice("v-leo", { name: "Léo", gender: "MALE", tier: "INTERMEDIATE", minAmount: "5.00" }),
+/** The backend says which voices the amount unlocks and which one is the default. */
+const voices = (amount: string) => [
+  voice("v-ana", { name: "Ana", isDefault: true }),
+  voice("v-robo", { name: "Robô", category: "CHARACTER", tier: "PREMIUM", minAmount: "15.00", available: Number(amount) >= 15 }),
+  voice("v-leo", { name: "Léo", gender: "MALE", tier: "INTERMEDIATE", minAmount: "5.00", available: Number(amount) >= 5 }),
 ];
+const terms = (document: string, version: string) => ({ version, content: `# ${document}\n\nTexto ${version}` });
 
 let sent: Record<string, unknown> | null;
 beforeEach(() => {
@@ -25,14 +27,16 @@ beforeEach(() => {
     http.get("*/api/v1/public/recipients/:slug", ({ params }) =>
       params.slug === "ana-live" || params.slug === "ana-antiga" ? HttpResponse.json(ana) : problem(404, "recipient-not-found"),
     ),
-    http.get("*/api/v1/public/recipients/:slug/voices", () => HttpResponse.json(voices)),
+    http.get("*/api/v1/public/recipients/:slug/voices", ({ request }) => HttpResponse.json(voices(new URL(request.url).searchParams.get("amount")!))),
+    http.get("*/api/v1/public/terms/donor", () => HttpResponse.json(terms("Termos de Uso do Doador", "d1"))),
+    http.get("*/api/v1/public/terms/privacy", () => HttpResponse.json(terms("Política de Privacidade", "p1"))),
     // Numbers no local formula would produce, to prove the page only shows what the backend says.
     http.get("*/api/v1/public/recipients/:slug/quote", ({ request }) => {
       const q = new URL(request.url).searchParams;
       return HttpResponse.json(
         q.get("donorPaysFee") === "true"
-          ? { amount: q.get("amount"), donorPaysFee: true, fee: "7.77", net: q.get("amount"), total: "88.88" }
-          : { amount: q.get("amount"), donorPaysFee: false, fee: "1.23", net: "45.67", total: q.get("amount") },
+          ? { amount: q.get("amount"), donorPaysFee: true, fee: "7.77", net: q.get("amount"), total: "88.88", voiceMaxChars: null }
+          : { amount: q.get("amount"), donorPaysFee: false, fee: "1.23", net: "45.67", total: q.get("amount"), voiceMaxChars: q.get("amount") === "5.00" ? 20 : null },
       );
     }),
     http.post("*/api/v1/public/donations", async ({ request }) => {
@@ -66,7 +70,7 @@ describe("DonatePage", () => {
     const { unmount } = await open();
     expect(screen.getAllByRole("button", { name: /^R\$/ }).map((b) => b.textContent?.replace(/\s/, " "))).toEqual(["R$ 10", "R$ 20", "R$ 50"]);
     unmount();
-    server.use(http.get("*/api/v1/public/recipients/:slug", () => HttpResponse.json({ ...ana, suggestedAmounts: [] })));
+    server.use(http.get("*/api/v1/public/recipients/:slug", () => HttpResponse.json({ ...ana, suggestedAmounts: [], defaultAmount: "2.00" })));
     await open();
     expect(screen.queryByRole("button", { name: /^R\$/ })).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Valor" })).toHaveValue("2,00");
@@ -102,12 +106,13 @@ describe("DonatePage", () => {
     expect(robot.closest("label")).toHaveTextContent(brl("15,00"));
 
     await user.click(screen.getByRole("button", { name: /R\$\s20/ }));
+    await waitFor(() => expect(robot).toBeEnabled());
     await user.click(robot);
     expect(robot).toBeChecked();
 
     await user.click(screen.getByRole("button", { name: /R\$\s10/ }));
-    expect(robot).not.toBeChecked();
-    expect(screen.getByRole("status")).toHaveTextContent("Trocamos para Ana.");
+    await waitFor(() => expect(robot).not.toBeChecked());
+    expect(screen.getByRole("status")).toHaveTextContent(/Trocamos para Ana/);
   });
 
   it("warns that a small donation is read only in part", async () => {
@@ -135,16 +140,18 @@ describe("DonatePage", () => {
       donorPaysFee: false,
       donorName: "Marina",
       message: "Bora!",
-      voiceId: "v-ana",
+      voiceId: null,
       receiptEmail: null,
       acceptTerms: true,
+      acceptedTermsVersion: "d1",
+      acceptedPrivacyVersion: "p1",
     });
   });
 
   it("explains a voice that needs a larger amount and reloads the voices", async () => {
     let voiceCalls = 0;
     server.use(
-      http.get("*/api/v1/public/recipients/:slug/voices", () => (voiceCalls++, HttpResponse.json(voices))),
+      http.get("*/api/v1/public/recipients/:slug/voices", () => (voiceCalls++, HttpResponse.json(voices("10.00")))),
       http.post("*/api/v1/public/donations", () => problem(400, "voice-amount-too-low", { detail: "A voz Rex está disponível a partir de R$ 15,00.", minAmount: "15.00" })),
     );
     const { user } = await open();
@@ -152,6 +159,35 @@ describe("DonatePage", () => {
     await user.click(screen.getByRole("button", { name: /Gerar Pix/ }));
     expect(await screen.findByText("A voz Rex está disponível a partir de R$ 15,00.")).toBeInTheDocument();
     await waitFor(() => expect(voiceCalls).toBe(2));
+  });
+
+  it("lets the donor read both documents before accepting", async () => {
+    const { user } = await open();
+    await user.click(await screen.findByRole("button", { name: "Política de Privacidade" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Texto p1");
+  });
+
+  it("loads the new text and asks again when the terms changed meanwhile", async () => {
+    let version = "d1";
+    server.use(
+      http.get("*/api/v1/public/terms/donor", () => HttpResponse.json(terms("Termos de Uso do Doador", version))),
+      http.post("*/api/v1/public/donations", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        if (sent.acceptedTermsVersion === "d2") return HttpResponse.json(donation(), { status: 201 });
+        version = "d2";
+        return problem(409, "terms-outdated", { detail: "Os termos mudaram.", outdatedDocument: "DONOR", currentVersion: "d2" });
+      }),
+    );
+    const { user } = await open();
+    const accept = screen.getByRole("checkbox", { name: /aceito os termos/ });
+    await user.click(accept);
+    await user.click(screen.getByRole("button", { name: /Gerar Pix/ }));
+    expect(await screen.findByText("Os termos mudaram.")).toBeInTheDocument();
+    expect(accept).not.toBeChecked();
+
+    await user.click(accept);
+    await user.click(screen.getByRole("button", { name: /Gerar Pix/ }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/doacao/tok-1"));
   });
 
   it("updates the live alert preview", async () => {

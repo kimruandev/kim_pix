@@ -163,7 +163,7 @@ export interface paths {
         put?: never;
         /**
          * Reenviar e-mail de confirmacao
-         * @description Exige login. No maximo um envio por minuto.
+         * @description Exige login. No maximo um envio por minuto: Retry-After diz quanto esperar ate o proximo.
          */
         post: operations["resendEmailVerification"];
         delete?: never;
@@ -243,7 +243,7 @@ export interface paths {
         put?: never;
         /**
          * Reenviar o codigo do login por e-mail
-         * @description So para login pendente com EMAIL_OTP. No maximo um envio por minuto.
+         * @description So para login pendente com EMAIL_OTP. No maximo um envio por minuto: Retry-After diz quanto esperar ate o proximo.
          */
         post: operations["resendMfaEmailCode"];
         delete?: never;
@@ -516,6 +516,26 @@ export interface paths {
         patch: operations["update"];
         trace?: never;
     };
+    "/api/v1/me/age-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar que tem 18 anos ou mais
+         * @description Sem corpo. Grava a data na conta e na auditoria e devolve a conta. Repetir mantem a primeira data. Nao ha como desfazer.
+         */
+        post: operations["confirmAge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/mfa": {
         parameters: {
             query?: never;
@@ -675,7 +695,7 @@ export interface paths {
         put?: never;
         /**
          * Enviar codigo por e-mail
-         * @description Para quem confirma por e-mail (MFA por e-mail ou MFA desligado). Vale 10 minutos. No maximo um envio por minuto (429). Quem usa aplicativo recebe 409.
+         * @description Para quem confirma por e-mail (MFA por e-mail ou MFA desligado). Vale 10 minutos. No maximo um envio por minuto (429): Retry-After diz quanto esperar ate o proximo. Quem usa aplicativo recebe 409.
          */
         post: operations["sendEmailCode"];
         delete?: never;
@@ -804,6 +824,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/form-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Limites dos formularios
+         * @description Nao exige login. Tamanhos, formatos e valores que a API aceita, para o site avisar enquanto a pessoa digita. Sao as mesmas constantes e parametros da validacao, e a API continua conferindo tudo. Vem com ETag: mande If-None-Match e receba 304 se nada mudou.
+         */
+        get: operations["formRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/platform-info": {
         parameters: {
             query?: never;
@@ -873,9 +913,49 @@ export interface paths {
         };
         /**
          * Vozes da pagina de doacao
-         * @description As vozes que o doador pode escolher para a mensagem, na ordem de exibicao. Vozes com minAmount so valem para doacoes a partir desse valor: mostre-as bloqueadas abaixo dele. Envie a escolhida em voiceId ao criar a doacao (sem voiceId, usamos a primeira que vale para o valor). A voz le o nome e a mensagem; doacao sem mensagem nao tem voz. Pode vir vazia.
+         * @description As vozes que o doador pode escolher para a mensagem, na ordem de exibicao. Vozes com minAmount so valem para doacoes a partir desse valor: mostre-as bloqueadas abaixo dele. Com amount, a resposta ja diz quais valem (available) e qual e a padrao (isDefault). Envie a escolhida em voiceId ao criar a doacao (sem voiceId, usamos a primeira que vale para o valor). A voz le o nome e a mensagem; doacao sem mensagem nao tem voz. Pode vir vazia.
          */
         get: operations["publicRecipientVoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/terms/donor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Termos de uso para doadores
+         * @description Nao exige login. O texto que o doador aceita em acceptTerms (POST /api/v1/public/donations); envie la, em acceptedTermsVersion, o version desta resposta. Com version, devolve uma versao antiga. O texto vem em Markdown. 404 (terms-not-found) se a versao nao existir.
+         */
+        get: operations["donorTerms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/terms/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Politica de privacidade
+         * @description Nao exige login. Vale para doadores, criadores e visitantes. Na doacao (POST /api/v1/public/donations), envie em acceptedPrivacyVersion o version desta resposta. Com version, devolve uma versao antiga. O texto vem em Markdown. 404 (terms-not-found) se a versao nao existir.
+         */
+        get: operations["privacyPolicy"];
         put?: never;
         post?: never;
         delete?: never;
@@ -896,6 +976,26 @@ export interface paths {
          * @description Nao exige login. Sem o parametro version, devolve a versao vigente: e ela que a ativacao (POST /api/v1/recipients) exige em acceptedTermsVersion. Com version, devolve uma versao especifica, por exemplo a que o criador aceitou (terms.acceptedVersion em GET /api/v1/recipients/me/rules). O texto vem em Markdown. 404 (terms-not-found) se a versao nao existir.
          */
         get: operations["recipientTerms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/texts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Textos do site
+         * @description Nao exige login. Todos os textos numa resposta so, no formato ICU MessageFormat: {amount} e um valor que o site formata e preenche. As tags possiveis sao <strong>, <span>, <p>, <link> e <termsLink>. O rotulo de um codigo da API fica em enum.<Nome>.<VALOR> (ex.: enum.PayoutStatus.PAID). Vem com ETag: mande If-None-Match e receba 304 se nada mudou.
+         */
+        get: operations["texts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -953,7 +1053,7 @@ export interface paths {
         };
         /**
          * O que falta para ativar
-         * @description Usado na tela "quero receber doacoes": diz se o e-mail esta confirmado, se o MFA esta ligado e qual versao dos termos precisa ser aceita.
+         * @description Usado na tela "quero receber doacoes": diz se o e-mail esta confirmado, se o MFA esta ligado, se a idade foi confirmada e qual versao dos termos precisa ser aceita. requirements traz os mesmos passos em ordem, prontos para a lista da tela.
          */
         get: operations["recipientActivationStatus"];
         put?: never;
@@ -1483,7 +1583,7 @@ export interface components {
              */
             acceptedTermsVersion: string;
             /**
-             * @description Declaracao de ter 18 anos ou mais
+             * @description Declaracao de ter 18 anos ou mais. Fica gravada na conta (ageConfirmedAt em GET /api/v1/me).
              * @example true
              */
             adult: boolean;
@@ -1504,7 +1604,17 @@ export interface components {
              */
             slug: string;
         };
+        ActivationRequirement: {
+            /**
+             * @description EMAIL_VERIFIED, AGE_CONFIRMED (POST /api/v1/me/age-confirmation), MFA_ENABLED ou PROFILE_DATA (o formulario de POST /api/v1/recipients)
+             * @enum {string}
+             */
+            code?: "EMAIL_VERIFIED" | "AGE_CONFIRMED" | "MFA_ENABLED" | "PROFILE_DATA";
+            done?: boolean;
+        };
         ActivationStatusResponse: {
+            /** @description A conta ja confirmou ter 18 anos ou mais (POST /api/v1/me/age-confirmation). Por enquanto nao bloqueia canActivate: basta enviar adult na ativacao. */
+            ageConfirmed?: boolean;
             /** @description A conta ja e de criador */
             alreadyRecipient?: boolean;
             /** @description Tudo pronto: so falta preencher o formulario (e o step-up) */
@@ -1512,6 +1622,8 @@ export interface components {
             emailVerified?: boolean;
             /** @description MFA ligado (aplicativo ou e-mail) */
             mfaEnabled?: boolean;
+            /** @description Os passos da ativacao, na ordem em que a tela deve mostrar */
+            requirements?: components["schemas"]["ActivationRequirement"][];
             /**
              * @description Versao dos termos a aceitar. O texto vem de GET /api/v1/public/terms/recipient
              * @example rascunho-2026-12
@@ -1668,6 +1780,25 @@ export interface components {
             /** @description A doacao tinha voz, mas o audio nao ficou pronto a tempo (TTS falhou ou demorou) e o alerta saiu so com texto. Mostrar "voz falhou" com um botao "tentar de novo", que chama o reexibir (POST /api/v1/recipients/me/alerts/{id}/replay): ele gera o audio de novo e poe a doacao no fim da fila. Se falhar outra vez, o alerta novo tambem vem com voiceFailed. */
             voiceFailed?: boolean;
         };
+        AmountRule: {
+            /**
+             * Format: int32
+             * @description Casas decimais aceitas
+             * @example 2
+             */
+            decimals?: number;
+            /**
+             * Format: decimal
+             * @description Ausente = sem maximo fixo
+             * @example 5000.00
+             */
+            max?: string;
+            /**
+             * Format: decimal
+             * @example 1.00
+             */
+            min?: string;
+        };
         BankBalance: {
             /**
              * Format: decimal
@@ -1701,6 +1832,16 @@ export interface components {
              * @example true
              */
             acceptTerms: boolean;
+            /**
+             * @description O version de GET /api/v1/public/terms/privacy que o doador leu. Opcional por enquanto; se vier e nao for a vigente, 409 terms-outdated.
+             * @example rascunho-2026-12
+             */
+            acceptedPrivacyVersion?: string | null;
+            /**
+             * @description O version de GET /api/v1/public/terms/donor que o doador leu. Opcional por enquanto; se vier e nao for a vigente, 409 terms-outdated.
+             * @example rascunho-2026-12
+             */
+            acceptedTermsVersion?: string | null;
             /**
              * Format: decimal
              * @description Valor em R$, com ate 2 casas. Com donorPaysFee, e o que o criador deve receber, e o doador paga o total da cotacao.
@@ -1841,6 +1982,30 @@ export interface components {
              */
             percentage?: string;
         };
+        FeeCalculator: {
+            /**
+             * Format: decimal
+             * @description Valor com que ela abre
+             * @example 20.00
+             */
+            defaultAmount?: string;
+            /**
+             * Format: decimal
+             * @example 500.00
+             */
+            max?: string;
+            /**
+             * Format: decimal
+             * @example 1.00
+             */
+            min?: string;
+            /**
+             * Format: decimal
+             * @description De quanto em quanto o valor anda
+             * @example 1.00
+             */
+            step?: string;
+        };
         /** @description Cotacao de uma doacao, com o mesmo calculo da cobranca */
         FeeQuote: {
             /**
@@ -1868,6 +2033,111 @@ export interface components {
              * @example 10.31
              */
             total?: string;
+            /**
+             * Format: int32
+             * @description Quantos caracteres da mensagem a voz le neste valor. null = a mensagem inteira. O texto na tela aparece sempre completo.
+             * @example 150
+             */
+            voiceMaxChars?: number | null;
+        };
+        /** @description Limites de um campo de formulario. Campos ausentes = sem esse limite */
+        FormRule: {
+            /**
+             * Format: int32
+             * @description Maior numero aceito
+             * @example 60
+             */
+            max?: number;
+            /**
+             * Format: int32
+             * @description Maximo de bytes em UTF-8: acentos e emojis ocupam mais de um
+             * @example 72
+             */
+            maxBytes?: number;
+            /**
+             * Format: int32
+             * @description Maximo de itens da lista
+             * @example 500
+             */
+            maxItems?: number;
+            /**
+             * Format: int32
+             * @description Maximo de caracteres (como o length do JavaScript)
+             * @example 30
+             */
+            maxLength?: number;
+            /**
+             * Format: int32
+             * @description Menor numero aceito
+             * @example 3
+             */
+            min?: number;
+            /**
+             * Format: int32
+             * @description Minimo de caracteres
+             * @example 3
+             */
+            minLength?: number;
+            /**
+             * @description Expressao regular para o valor inteiro. No JavaScript, use a flag u
+             * @example ^[a-z0-9]+(-[a-z0-9]+)*$
+             */
+            pattern?: string;
+        };
+        FormRules: {
+            /** @description E-mail da conta */
+            accountEmail?: components["schemas"]["FormRule"];
+            /** @description Duracao do alerta no overlay, em segundos */
+            alertDurationSeconds?: components["schemas"]["FormRule"];
+            bio?: components["schemas"]["FormRule"];
+            /** @description Cada palavra bloqueada. O minimo conta so letras e numeros, depois de tirar separadores e letras repetidas. */
+            blockedTerm?: components["schemas"]["FormRule"];
+            /** @description Quantas palavras bloqueadas */
+            blockedTerms?: components["schemas"]["FormRule"];
+            /** @description CNPJ sem pontuacao e em maiusculas, no formato novo (com letras) ou antigo. A API ainda confere os digitos verificadores. */
+            cnpj?: components["schemas"]["FormRule"];
+            /** @description CPF sem pontuacao. A API ainda confere os digitos verificadores */
+            cpf?: components["schemas"]["FormRule"];
+            /** @description Nome de exibicao da conta */
+            displayName?: components["schemas"]["FormRule"];
+            /** @description Valor da doacao na plataforma. A pagina de um criador usa o minimo dele (GET /api/v1/public/recipients/{slug}). */
+            donationAmount?: components["schemas"]["AmountRule"];
+            /** @description Mensagem da doacao */
+            donationMessage?: components["schemas"]["FormRule"];
+            /** @description Nome do doador no alerta */
+            donorName?: components["schemas"]["FormRule"];
+            /** @description Quantas vozes na pagina do criador */
+            enabledVoices?: components["schemas"]["FormRule"];
+            /** @description Menor doacao que o criador pode escolher aceitar */
+            minDonationAmount?: components["schemas"]["AmountRule"];
+            /** @description Codigo do aplicativo ou do e-mail */
+            oneTimeCode?: components["schemas"]["FormRule"];
+            /** @description Senha nova. No login nao ha limite: senhas antigas continuam valendo */
+            password?: components["schemas"]["FormRule"];
+            /** @description Valor do saque. O maximo e o saldo disponivel */
+            payoutAmount?: components["schemas"]["AmountRule"];
+            /** @description Chave Pix, como a pessoa digita. O formato de cada tipo e conferido na API */
+            pixKey?: components["schemas"]["FormRule"];
+            /** @description Chave Pix do tipo EMAIL (limite do proprio Pix) */
+            pixKeyEmail?: components["schemas"]["FormRule"];
+            /** @description E-mail para o recibo da doacao */
+            receiptEmail?: components["schemas"]["FormRule"];
+            /** @description Codigo de recuperacao (xxxxx-xxxxx), com folga para hifen e espacos */
+            recoveryCode?: components["schemas"]["FormRule"];
+            /** @description Endereco da pagina, ja em minusculas e sem espacos nas pontas. Alguns nomes sao reservados: confira em GET /api/v1/recipients/slug-availability. */
+            slug?: components["schemas"]["FormRule"];
+            /** @description Nome de usuario em cada rede (codigo de SocialNetwork), sem o @ */
+            socialHandles?: {
+                [key: string]: components["schemas"]["FormRule"];
+            };
+            /** @description Quantas redes sociais, no maximo uma de cada */
+            socialLinks?: components["schemas"]["FormRule"];
+            /** @description Admin: nome da voz */
+            voiceName?: components["schemas"]["FormRule"];
+            /** @description Admin: codigo da voz no provedor */
+            voiceProviderCode?: components["schemas"]["FormRule"];
+            /** @description Admin: posicao da voz na lista */
+            voiceSortOrder?: components["schemas"]["FormRule"];
         };
         Hold: {
             /** Format: int32 */
@@ -1939,6 +2209,11 @@ export interface components {
             password: string;
         };
         MeResponse: {
+            /**
+             * Format: date-time
+             * @description Quando a pessoa confirmou ter 18 anos ou mais (POST /api/v1/me/age-confirmation, ou adult ao ativar o perfil de criador). null se ainda nao confirmou.
+             */
+            ageConfirmedAt?: string | null;
             /** Format: date-time */
             createdAt?: string;
             displayName?: string;
@@ -1963,6 +2238,11 @@ export interface components {
             message?: string;
         };
         MfaChallengeResponse: {
+            /**
+             * Format: date-time
+             * @description Ate quando o codigo pode ser enviado. Depois, o login recomeca do inicio.
+             */
+            expiresAt?: string;
             message?: string;
             /** @enum {string} */
             method?: "APP_TOTP" | "EMAIL_OTP";
@@ -2092,6 +2372,18 @@ export interface components {
              */
             platformAlertDurationSeconds?: number;
             /**
+             * Format: int32
+             * @description Altura da fonte de navegador no OBS, em pixels
+             * @example 600
+             */
+            recommendedHeight?: number;
+            /**
+             * Format: int32
+             * @description Largura da fonte de navegador no OBS, em pixels
+             * @example 800
+             */
+            recommendedWidth?: number;
+            /**
              * Format: date-time
              * @description Quando a URL atual foi gerada
              */
@@ -2172,7 +2464,7 @@ export interface components {
             /** @description Identificador do Pix no Banco Central (comprovante) */
             endToEndId?: string | null;
             /**
-             * @description So em FAILED e CANCELED: pix-key-not-found, bank-rejected, pix-key-changed, recipient-not-eligible ou outro codigo do banco (mostre uma mensagem generica se nao reconhecer)
+             * @description So em FAILED e CANCELED: pix-key-not-found, bank-rejected, pix-key-changed, recipient-not-eligible ou outro codigo do banco. A frase esta em enum.PayoutFailureReason.<codigo> de GET /public/texts; para um codigo sem frase, use enum.PayoutFailureReason.UNKNOWN.
              * @example bank-rejected
              */
             failureReason?: string | null;
@@ -2182,6 +2474,8 @@ export interface components {
              * @example 0.00
              */
             fee?: string;
+            /** @description O saque terminou (PAID, FAILED ou CANCELED) e nao muda mais: pare de consultar */
+            finished?: boolean;
             /** Format: uuid */
             id?: string;
             pixKey?: components["schemas"]["DestinationKey"];
@@ -2261,6 +2555,8 @@ export interface components {
              * @description Prazo para verificar a identidade: depois dele, as doacoes recebidas voltam aos doadores.                     Conta da doacao mais antiga ainda no saldo (kyc.deadline_days, 60 dias). null se o criador ja                     verificou ou nao tem doacao em jogo. Mostrar com destaque junto do bloqueio                     RECIPIENT_NOT_VERIFIED.
              */
             verificationDeadline?: string | null;
+            /** @description O lembrete de verificacao pronto para mostrar: prazo, dias que faltam e se e urgente. null = nao mostrar. */
+            verificationReminder?: components["schemas"]["VerificationReminder"];
         };
         PixKeyChange: {
             /** Format: int32 */
@@ -2275,6 +2571,12 @@ export interface components {
             changeCooldownHours?: number;
             /** @description Chave ativa; null se ainda nao cadastrou */
             current?: components["schemas"]["PixKeyView"];
+            /**
+             * @description Tipo que o formulario ja deixa escolhido: CPF (PF) ou CNPJ (PJ)
+             * @example CPF
+             * @enum {string}
+             */
+            defaultType?: "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "RANDOM";
             /** @description Todas as chaves, da mais recente para a mais antiga */
             history?: components["schemas"]["PixKeyView"][];
             /**
@@ -2282,6 +2584,8 @@ export interface components {
              * @example ***.982.247-**
              */
             holderDocument?: string;
+            /** @description A ultima chave cadastrada foi bloqueada (o banco informou outro titular): peca outra */
+            lastKeyBlocked?: boolean;
             /**
              * Format: date-time
              * @description Saques bloqueados ate esta hora por uma troca recente
@@ -2391,6 +2695,8 @@ export interface components {
              * @example 10
              */
             autopilotDelaySeconds?: number | null;
+            /** @description A calculadora de taxa da pagina inicial, dentro dos limites de uma doacao */
+            calculator?: components["schemas"]["FeeCalculator"];
             /**
              * @description Maior valor de doacao permitido, em R$
              * @example 5000.00
@@ -2401,6 +2707,11 @@ export interface components {
              * @example 1.00
              */
             donationMinAmountFloor?: string;
+            /**
+             * @description Comeco do link das paginas de doacao: junte o slug. Para mostrar sem o "https://", tire-o na tela.
+             * @example https://kimpix.com.br/doar/
+             */
+            donationPageBaseUrl?: string;
             /**
              * Format: int32
              * @description Tamanho maximo do nome do doador
@@ -2448,7 +2759,7 @@ export interface components {
         Problem: {
             /**
              * Format: date-time
-             * @description Em slug-change-too-soon: quando a proxima troca fica liberada.
+             * @description Em slug-change-too-soon, pix-key-cooldown e too-many-verification-attempts: quando fica liberado.
              */
             availableAt?: string;
             /**
@@ -2456,8 +2767,8 @@ export interface components {
              * @example slug-taken
              * @enum {string}
              */
-            code: "account-suspended" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "forbidden" | "idempotency-key-reused" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable";
-            /** @description Em terms-outdated: a versao dos termos que precisa ser aceita. */
+            code: "account-suspended" | "age-not-confirmed" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "forbidden" | "idempotency-key-reused" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable";
+            /** @description Em terms-outdated: a versao que precisa ser aceita. */
             currentVersion?: string;
             /**
              * @description Mensagem em portugues para mostrar ao usuario
@@ -2496,6 +2807,17 @@ export interface components {
              */
             minAmount?: string;
             /**
+             * @description Em terms-outdated: qual texto mudou (termos do criador, termos do doador ou politica de privacidade).
+             * @enum {string}
+             */
+            outdatedDocument?: "RECIPIENT" | "DONOR" | "PRIVACY";
+            /**
+             * Format: int32
+             * @description Em todo 429: segundos ate poder tentar de novo. O mesmo valor vai no cabecalho Retry-After.
+             * @example 720
+             */
+            retryAfterSeconds?: number;
+            /**
              * Format: int32
              * @example 409
              */
@@ -2517,6 +2839,12 @@ export interface components {
         };
         PublicRecipientResponse: {
             bio?: string | null;
+            /**
+             * Format: decimal
+             * @description Valor com que o formulario comeca, em R$: o primeiro sugerido ou, sem nenhum, o minimo do criador.
+             * @example 5.00
+             */
+            defaultAmount?: string;
             /** @example Ana Live */
             displayName?: string;
             /**
@@ -2542,6 +2870,44 @@ export interface components {
             /** @description O criador ja passou pela verificacao de identidade (KYC) */
             verified?: boolean;
         };
+        PublicVoice: {
+            /** @description Vale para o amount enviado na consulta. null sem amount. */
+            available?: boolean | null;
+            /**
+             * @description CHARACTER = voz de personagem: vale destacar na pagina (ex.: selo "personagem").
+             * @example CHARACTER
+             * @enum {string}
+             */
+            category?: "STANDARD" | "CHARACTER";
+            /**
+             * @example FEMALE
+             * @enum {string}
+             */
+            gender?: "FEMALE" | "MALE" | "NEUTRAL";
+            /** Format: uuid */
+            id?: string;
+            /** @description E a voz usada quando a doacao desse amount vem sem voiceId. No maximo uma. null sem amount. */
+            isDefault?: boolean | null;
+            /**
+             * Format: decimal
+             * @description Valor minimo da doacao (o valor digitado) para escolher esta voz, em R$. null = qualquer valor. Abaixo dele, mostre a voz bloqueada ("a partir de R$ 3,00").
+             * @example 3.00
+             */
+            minAmount?: string | null;
+            /** @example Ana */
+            name?: string;
+            /**
+             * @description Amostra para o botao "ouvir": a voz se apresenta pelo nome. Sem login; da para usar direto no src de um <audio>.
+             * @example /api/v1/public/voices/3f2b.../sample
+             */
+            sampleUrl?: string;
+            /**
+             * @description Nivel de preco. BASIC vale para qualquer valor; INTERMEDIATE e PREMIUM so a partir de minAmount.
+             * @example BASIC
+             * @enum {string}
+             */
+            tier?: "BASIC" | "INTERMEDIATE" | "PREMIUM";
+        };
         /** @description Saldos do criador, calculados a partir do livro-caixa */
         RecipientBalance: {
             /**
@@ -2556,6 +2922,8 @@ export interface components {
              * @example 48.50
              */
             held?: string;
+            /** @description O disponivel esta negativo: os saques ficam bloqueados ate as doacoes cobrirem */
+            negative?: boolean;
             /**
              * Format: decimal
              * @description Reservado para saques em andamento (valor + taxa)
@@ -2624,7 +2992,7 @@ export interface components {
             payout?: components["schemas"]["Payout"];
             pixKeyChange?: components["schemas"]["PixKeyChange"];
             terms?: components["schemas"]["Terms"];
-            voice?: components["schemas"]["Voice"];
+            voice?: components["schemas"]["VoiceRules"];
         };
         RecipientTotals: {
             /**
@@ -2909,11 +3277,13 @@ export interface components {
             acceptedAt?: string;
             acceptedVersion?: string;
             currentVersion?: string;
+            /** @description Os termos mudaram depois do aceite: peca para reler */
+            outdated?: boolean;
         };
         TermsResponse: {
-            /** @description Texto completo dos termos */
+            /** @description Texto completo */
             content?: string;
-            /** @description E a versao que hoje precisa ser aceita para ativar o perfil de criador */
+            /** @description E a versao vigente, a que hoje precisa ser aceita */
             current?: boolean;
             /**
              * @description Formato de content
@@ -2921,6 +3291,27 @@ export interface components {
              */
             format?: string;
             /** @example rascunho-2026-12 */
+            version?: string;
+        };
+        Texts: {
+            /**
+             * @description O idioma dos textos devolvidos
+             * @example pt-BR
+             */
+            locale?: string;
+            /**
+             * @description Chave e texto
+             * @example {
+             *       "components.wallet.payout-form.sacar-tudo": "Sacar tudo"
+             *     }
+             */
+            texts?: {
+                [key: string]: string;
+            };
+            /**
+             * @description Muda quando qualquer texto muda
+             * @example 9f86d081884c7d659a2feaa0
+             */
             version?: string;
         };
         Token: {
@@ -2988,7 +3379,7 @@ export interface components {
              */
             expiresAt?: string;
             /**
-             * @description Motivo de RETRY ou REJECTED, como o provedor informou. Mostre uma mensagem generica se nao reconhecer o codigo.
+             * @description Motivo de RETRY ou REJECTED: liveness-failed, document-irregular ou outro codigo do provedor. A frase esta em enum.VerificationFailureReason.<codigo> de GET /public/texts; para um codigo sem frase, use enum.VerificationFailureReason.UNKNOWN.
              * @example liveness-failed
              */
             failureReason?: string | null;
@@ -3002,6 +3393,24 @@ export interface components {
             status?: "PENDING" | "APPROVED" | "RETRY" | "REJECTED" | "EXPIRED";
             /** @description Pagina do provedor; so enquanto PENDING */
             verificationUrl?: string | null;
+        };
+        VerificationReminder: {
+            /**
+             * Format: int32
+             * @description Dias que faltam, arredondados para cima (0 = o prazo acabou)
+             * @example 12
+             */
+            daysLeft?: number;
+            /**
+             * Format: date-time
+             * @description Ate quando verificar
+             */
+            deadline?: string;
+            /**
+             * @description URGENT = faltam poucos dias (kyc.reminder_urgent_days): dar destaque
+             * @enum {string}
+             */
+            level?: "NORMAL" | "URGENT";
         };
         VerificationResponse: {
             /**
@@ -3030,7 +3439,7 @@ export interface components {
              */
             recipientStatus?: "ACTIVE" | "VERIFIED" | "SUSPENDED" | "REJECTED";
         };
-        Voice: {
+        VoiceRules: {
             /**
              * Format: decimal
              * @example 20.00
@@ -3548,9 +3957,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No Content */
+            /** @description Enviado */
             204: {
                 headers: {
+                    /** @description Segundos ate poder pedir outro */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -3591,9 +4002,11 @@ export interface operations {
                     };
                 };
             };
-            /** @description Too Many Requests. Codigos: too-many-requests. Um envio por minuto. */
+            /** @description Too Many Requests. Codigos: too-many-requests. Espere retryAfterSeconds. */
             429: {
                 headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3672,9 +4085,11 @@ export interface operations {
                     };
                 };
             };
-            /** @description Too Many Requests. Codigos: too-many-login-attempts. Espere 15 minutos. */
+            /** @description Too Many Requests. Codigos: too-many-login-attempts. Espere retryAfterSeconds. */
             429: {
                 headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3757,9 +4172,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No Content */
+            /** @description Enviado */
             204: {
                 headers: {
+                    /** @description Segundos ate poder pedir outro */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -3800,9 +4217,11 @@ export interface operations {
                     };
                 };
             };
-            /** @description Too Many Requests. Codigos: too-many-requests. Um envio por minuto. */
+            /** @description Too Many Requests. Codigos: too-many-requests. Espere retryAfterSeconds. */
             429: {
                 headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3872,9 +4291,11 @@ export interface operations {
                     };
                 };
             };
-            /** @description Too Many Requests. Codigos: too-many-mfa-attempts. Espere 15 minutos. */
+            /** @description Too Many Requests. Codigos: too-many-mfa-attempts. Espere retryAfterSeconds. */
             429: {
                 headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -4645,6 +5066,50 @@ export interface operations {
             };
         };
     };
+    confirmAge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+        };
+    };
     status_1: {
         parameters: {
             query?: never;
@@ -5095,9 +5560,11 @@ export interface operations {
                     };
                 };
             };
-            /** @description Too Many Requests. Codigos: too-many-mfa-attempts. Espere 15 minutos. */
+            /** @description Too Many Requests. Codigos: too-many-mfa-attempts. Espere retryAfterSeconds. */
             429: {
                 headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5118,9 +5585,11 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No Content */
+            /** @description Enviado */
             204: {
                 headers: {
+                    /** @description Segundos ate poder pedir outro */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -5161,9 +5630,11 @@ export interface operations {
                     };
                 };
             };
-            /** @description Too Many Requests. Codigos: too-many-requests. Um envio por minuto. */
+            /** @description Too Many Requests. Codigos: too-many-requests. Espere retryAfterSeconds. */
             429: {
                 headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5390,6 +5861,18 @@ export interface operations {
                     };
                 };
             };
+            /** @description Conflict. Codigos: terms-outdated. Traz outdatedDocument e currentVersion. Recarregue os dois textos e peca o aceite de novo. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "terms-outdated";
+                    };
+                };
+            };
             /** @description Service Unavailable. Codigos: pix-unavailable. O banco nao respondeu. Tente de novo. */
             503: {
                 headers: {
@@ -5473,6 +5956,26 @@ export interface operations {
                         /** @enum {string} */
                         code?: "bad-request" | "invalid-amount";
                     };
+                };
+            };
+        };
+    };
+    formRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormRules"];
                 };
             };
         };
@@ -5586,7 +6089,13 @@ export interface operations {
     };
     publicRecipientVoices: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Valor digitado pelo doador, em R$. Com ele, cada voz diz se vale (available) e se e a padrao (isDefault).
+                 * @example 5
+                 */
+                amount?: string;
+            };
             header?: never;
             path: {
                 slug: string;
@@ -5601,7 +6110,19 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Voice"][];
+                    "application/json": components["schemas"]["PublicVoice"][];
+                };
+            };
+            /** @description Bad Request. Codigos: bad-request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "bad-request";
+                    };
                 };
             };
             /** @description Not Found. Codigos: recipient-not-found. */
@@ -5613,6 +6134,106 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "recipient-not-found";
+                    };
+                };
+            };
+        };
+    };
+    donorTerms: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Versao desejada. Omita para a vigente.
+                 * @example rascunho-2026-12
+                 */
+                version?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermsResponse"];
+                };
+            };
+            /** @description Bad Request. Codigos: bad-request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "bad-request";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: terms-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "terms-not-found";
+                    };
+                };
+            };
+        };
+    };
+    privacyPolicy: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Versao desejada. Omita para a vigente.
+                 * @example rascunho-2026-12
+                 */
+                version?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermsResponse"];
+                };
+            };
+            /** @description Bad Request. Codigos: bad-request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "bad-request";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: terms-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "terms-not-found";
                     };
                 };
             };
@@ -5663,6 +6284,41 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "terms-not-found";
+                    };
+                };
+            };
+        };
+    };
+    texts: {
+        parameters: {
+            query?: {
+                /** @description So existe pt-BR: qualquer outro idioma recebe pt-BR, e locale diz isso. */
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Texts"];
+                };
+            };
+            /** @description Bad Request. Codigos: bad-request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "bad-request";
                     };
                 };
             };
@@ -5773,7 +6429,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Conflict. Codigos: already-recipient, email-not-verified, mfa-not-enabled, terms-outdated, document-in-use, slug-taken. terms-outdated traz currentVersion. */
+            /** @description Conflict. Codigos: already-recipient, email-not-verified, age-not-confirmed, mfa-not-enabled, terms-outdated, document-in-use, slug-taken. terms-outdated traz currentVersion. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5781,7 +6437,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "already-recipient" | "email-not-verified" | "mfa-not-enabled" | "terms-outdated" | "document-in-use" | "slug-taken";
+                        code?: "already-recipient" | "email-not-verified" | "age-not-confirmed" | "mfa-not-enabled" | "terms-outdated" | "document-in-use" | "slug-taken";
                     };
                 };
             };
@@ -7402,6 +8058,8 @@ export interface operations {
             /** @description Too Many Requests. Codigos: too-many-verification-attempts. Traz availableAt. */
             429: {
                 headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

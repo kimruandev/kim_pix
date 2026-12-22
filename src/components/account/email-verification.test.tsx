@@ -18,35 +18,35 @@ afterEach(() => {
 });
 
 describe("ResendConfirmationButton", () => {
-  it("asks the API for a new link and then waits a minute", async () => {
+  it("asks the API for a new link and then waits as long as it says", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let calls = 0;
     server.use(
       http.post("*/api/v1/auth/email-verification/resend", () => {
         calls++;
-        return new HttpResponse(null, { status: 204 });
+        return new HttpResponse(null, { status: 204, headers: { "Retry-After": "45" } });
       }),
     );
     const { user } = renderWithClient(<ResendConfirmationButton />);
 
     await user.click(screen.getByRole("button", { name: "Reenviar e-mail de confirmação" }));
-    const waiting = await screen.findByRole("button", { name: /Reenviar em 60s/ });
+    const waiting = await screen.findByRole("button", { name: /Reenviar em 45s/ });
     expect(waiting).toBeDisabled();
     expect(calls).toBe(1);
 
-    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    await act(() => vi.advanceTimersByTimeAsync(45_000));
     expect(screen.getByRole("button", { name: "Reenviar e-mail de confirmação" })).toBeEnabled();
   });
 
   it("starts the wait when the backend says it is too soon (429)", async () => {
-    server.use(http.post("*/api/v1/auth/email-verification/resend", () => problem(429, "too-many-requests")));
+    server.use(http.post("*/api/v1/auth/email-verification/resend", () => problem(429, "too-many-requests", { retryAfterSeconds: 30 })));
     const { user } = renderWithClient(<ResendConfirmationButton />);
     await user.click(screen.getByRole("button", { name: "Reenviar e-mail de confirmação" }));
-    expect(await screen.findByRole("button", { name: /Reenviar em \d+s/ })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: /Reenviar em (30|29)s/ })).toBeDisabled();
   });
 
   it("shares the wait between every resend button on the page", async () => {
-    server.use(http.post("*/api/v1/auth/email-verification/resend", () => new HttpResponse(null, { status: 204 })));
+    server.use(http.post("*/api/v1/auth/email-verification/resend", () => new HttpResponse(null, { status: 204, headers: { "Retry-After": "45" } })));
     const { user } = renderWithClient(
       <>
         <ResendConfirmationButton />

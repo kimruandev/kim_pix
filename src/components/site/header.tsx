@@ -8,15 +8,16 @@ import { Logo } from "@/components/brand/logo";
 import { LinkButton } from "@/components/ui/button";
 import { useMe } from "@/lib/api/queries";
 import { cn } from "@/lib/utils";
-
-const nav = [
-  { href: "/#como-funciona", label: "Como funciona" },
-  { href: "/#recursos", label: "Recursos" },
-  { href: "/#taxas", label: "Taxas" },
-  { href: "/#faq", label: "Dúvidas" },
-];
+import { useT } from "@/lib/texts/provider";
 
 export function SiteHeader() {
+  const t = useT();
+  const nav = [
+    { href: "/#como-funciona", label: t("components.site.header.como-funciona") },
+    { href: "/#recursos", label: t("components.site.header.recursos") },
+    { href: "/#taxas", label: t("components.site.header.taxas") },
+    { href: "/#faq", label: t("components.site.header.duvidas") },
+  ];
   const { data: me } = useMe();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -40,7 +41,7 @@ export function SiteHeader() {
           <button
             className="rounded-lg p-2 text-ink-300 hover:bg-white/5 lg:hidden"
             onClick={() => setOpen((v) => !v)}
-            aria-label="Menu"
+            aria-label={t("components.site.header.menu")}
           >
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
@@ -58,15 +59,15 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           {me ? (
             <LinkButton href="/painel" size="sm">
-              <LayoutDashboard className="size-4" /> Meu painel
+              <LayoutDashboard className="size-4" />{" "}{t("components.site.header.meu-painel")}
             </LinkButton>
           ) : (
             <>
               <LinkButton href="/entrar" variant="outline" size="sm" className="hidden sm:inline-flex">
-                Entrar <LogIn className="size-4" />
+                {t("components.site.header.entrar")}{" "}<LogIn className="size-4" />
               </LinkButton>
               <LinkButton href="/cadastro" size="sm">
-                Criar conta
+                {t("components.site.header.criar-conta")}
               </LinkButton>
             </>
           )}
@@ -89,7 +90,7 @@ export function SiteHeader() {
               ))}
               {!me && (
                 <Link href="/entrar" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-brand-300 hover:bg-white/5">
-                  Entrar
+                  {t("components.site.header.entrar")}
                 </Link>
               )}
             </div>

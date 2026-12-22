@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "next dev",
+    "content": "node scripts/fetch-content.mjs",
+    "prebuild": "npm run content",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
@@ -20,6 +22,7 @@
     "@hookform/resolvers": "^5.2.0",
     "@tanstack/react-query": "^5.90.0",
     "clsx": "^2.1.1",
+    "intl-messageformat": "^11.2.15",
     "lucide-react": "^0.545.0",
     "motion": "^12.23.0",
     "next": "^16.0.0",

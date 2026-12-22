@@ -1,20 +1,27 @@
 import { screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
-import { confirmAge } from "@/lib/age-confirmation";
 import { problem, server } from "@/test/server";
 import { renderWithClient } from "@/test/render";
 import DashboardHome from "./page";
 
+const requirements = (ageConfirmed: boolean) => [
+  { code: "EMAIL_VERIFIED", done: true },
+  { code: "AGE_CONFIRMED", done: ageConfirmed },
+  { code: "MFA_ENABLED", done: false },
+  { code: "PROFILE_DATA", done: false },
+];
+const activation = (ageConfirmed = false) =>
+  http.get("*/api/v1/recipients/activation", () =>
+    HttpResponse.json({ alreadyRecipient: false, canActivate: false, emailVerified: true, ageConfirmed, mfaEnabled: false, termsVersion: "v1", requirements: requirements(ageConfirmed) }),
+  );
 const me = { id: "u1", displayName: "Ana", email: "ana@example.com", emailVerified: true, mfaMethod: null };
 
 beforeEach(() => {
   server.use(
     http.get("*/api/v1/me", () => HttpResponse.json(me)),
     http.get("*/api/v1/recipients/me", () => problem(404, "not-a-recipient")),
-    http.get("*/api/v1/recipients/activation", () =>
-      HttpResponse.json({ alreadyRecipient: false, canActivate: false, emailVerified: true, mfaEnabled: false, termsVersion: "v1" }),
-    ),
+    activation(),
     http.get("*/api/v1/public/platform-info", () => HttpResponse.json({ feePercentage: "3.00", payoutMinAmount: "1.00" })),
   );
 });
@@ -27,11 +34,20 @@ describe("Visão geral · Comece a receber doações", () => {
   });
 
   it("marks it done once confirmed", async () => {
-    confirmAge("u1");
+    server.use(activation(true));
     renderWithClient(<DashboardHome />);
     const label = await screen.findByText("Confirmar que tem 18 anos ou mais");
     expect(label).toHaveClass("line-through");
     expect(label.closest("a")).toBeNull();
+  });
+
+  it("skips a requirement this version of the site does not know", async () => {
+    server.use(
+      http.get("*/api/v1/recipients/activation", () => HttpResponse.json({ termsVersion: "v1", requirements: [{ code: "SOMETHING_NEW", done: false }, ...requirements(false)] })),
+    );
+    renderWithClient(<DashboardHome />);
+    expect(await screen.findByText("Confirmar e-mail")).toBeInTheDocument();
+    expect(screen.queryByText(/SOMETHING_NEW/)).not.toBeInTheDocument();
   });
 
   it("keeps the other steps", async () => {

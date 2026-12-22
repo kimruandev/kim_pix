@@ -6,7 +6,7 @@ import { api } from "@/lib/api/client";
 import { qk } from "@/lib/api/queries";
 import { problem, server } from "@/test/server";
 import { renderWithClient } from "@/test/render";
-import { SESSION_EXPIRED_MESSAGE, SessionWatcher } from "./session-watcher";
+import { SessionWatcher } from "./session-watcher";
 
 const nav = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: nav.replace, push: vi.fn() }) }));
@@ -43,7 +43,7 @@ describe("SessionWatcher", () => {
     await call("/api/v1/recipients/me");
 
     expect(nav.replace).toHaveBeenCalledWith("/");
-    expect(await screen.findByText(SESSION_EXPIRED_MESSAGE)).toBeInTheDocument();
+    expect(await screen.findByText(/Sua sessão expirou/)).toBeInTheDocument();
     expect(client.getQueryData(qk.me)).toBeNull();
     expect(client.getQueryData(qk.recipient)).toBeUndefined();
   });

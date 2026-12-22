@@ -20,8 +20,7 @@ npm run dev                     # http://localhost:3000
 ```
 
 The app always talks to the real KimPix backend: there is no mock API. Every business rule (fees, limits,
-codes, cooldowns) comes from the backend; see [docs/Pendencias_backend.pdf](docs/Pendencias_backend.pdf) for
-the ones that still need a backend change.
+codes, cooldowns) and every text on screen comes from the backend.
 
 ## Testing
 
@@ -73,6 +72,9 @@ Smoke test after a deploy: `https://<frontend>/api/v1/public/platform-info` must
 - `src/lib/api/openapi.d.ts` is generated from `openapi.json`; `types.ts` gives the schemas shorter names; `endpoints.ts` has one function per operation; `queries.ts` has the TanStack Query hooks.
 - To update the contract, replace `openapi.json` with the backend's `docs/api/openapi.json` and run `npm run gen:api`.
 - Live alerts use Server-Sent Events through the Next proxy. Keep `compress: false` in `next.config.ts`: gzip would hold the events back.
+- **Texts** come from `GET /public/texts`. Use `const t = useT()` and `t("some.key", { param })`, `t.rich` when the text has tags, and `t.code("PayoutStatus", status)` for the label of a code. In server components use `await getT()`. To change or add a text, do it in the backend, then run `npm run content`; a key that does not exist fails the type-check.
+- **Form limits** come from `GET /public/form-rules` through `useFormRules()`. The backend validates everything again.
+- `src/lib/texts/copy.json` is a downloaded copy of both, refreshed by every build. The site opens with it when the API is down and updates itself when the API answers. Never edit it by hand.
 - When the backend answers `testMode: true`, a strip and the test tools appear. Anything simulated in the frontend is listed in [MOCKS.md](MOCKS.md).
 
 ## Routes

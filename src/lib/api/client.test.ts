@@ -18,7 +18,7 @@ function countCsrf() {
 describe("request", () => {
   it("returns parsed JSON and the status", async () => {
     server.use(http.get("*/api/v1/me", () => HttpResponse.json({ displayName: "Ana" })));
-    await expect(request("/api/v1/me")).resolves.toEqual({ status: 200, data: { displayName: "Ana" } });
+    await expect(request("/api/v1/me")).resolves.toEqual({ status: 200, data: { displayName: "Ana" }, retryAfter: null });
   });
 
   it("returns undefined for 204 No Content", async () => {

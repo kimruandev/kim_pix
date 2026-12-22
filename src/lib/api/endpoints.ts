@@ -33,7 +33,8 @@ export const auth = {
   resendMfaEmailCode: () => api<void>(`${V1}/auth/mfa/email-code`, { method: "POST" }),
 
   confirmEmail: (body: T.Token) => api<void>(`${V1}/auth/email-verification/confirm`, { method: "POST", body }),
-  resendEmailVerification: () => api<void>(`${V1}/auth/email-verification/resend`, { method: "POST" }),
+  /** Answers how many seconds to wait before asking for another e-mail. */
+  resendEmailVerification: async () => (await request<void>(`${V1}/auth/email-verification/resend`, { method: "POST" })).retryAfter,
 
   requestPasswordReset: (body: T.PasswordResetRequest) =>
     api<T.MessageResponse>(`${V1}/auth/password-reset`, { method: "POST", body }),
@@ -44,6 +45,7 @@ export const auth = {
 export const me = {
   get: () => api<T.MeResponse>(`${V1}/me`),
   update: (body: T.UpdateMe) => api<T.MeResponse>(`${V1}/me`, { method: "PATCH", body }),
+  confirmAge: () => api<T.MeResponse>(`${V1}/me/age-confirmation`, { method: "POST" }),
   changePassword: (body: T.NewPassword) => api<void>(`${V1}/me/password`, { method: "PUT", body }),
 
   stepUpStatus: () => api<T.StepUpStatus>(`${V1}/me/step-up`),
@@ -62,16 +64,21 @@ export const mfa = {
 };
 
 export const publicApi = {
+  texts: () => api<T.Texts>(`${V1}/public/texts`, { query: { locale: "pt-BR" } }),
+  formRules: () => api<T.FormRules>(`${V1}/public/form-rules`),
   platformInfo: () => api<T.PlatformInfoResponse>(`${V1}/public/platform-info`),
   recipient: (slug: string) => api<T.PublicRecipientResponse>(`${V1}/public/recipients/${encodeURIComponent(slug)}`),
-  voices: (slug: string) => api<T.PublicVoice[]>(`${V1}/public/recipients/${encodeURIComponent(slug)}/voices`),
+  /** With the amount, the backend says which voices it unlocks and which one reads by default. */
+  voices: (slug: string, amount: string, signal?: AbortSignal) =>
+    api<T.PublicVoice[]>(`${V1}/public/recipients/${encodeURIComponent(slug)}/voices`, { query: { amount }, signal }),
   quote: (slug: string, amount: string, donorPaysFee: boolean, signal?: AbortSignal) =>
     api<T.FeeQuote>(`${V1}/public/recipients/${encodeURIComponent(slug)}/quote`, {
       query: { amount, donorPaysFee: String(donorPaysFee) },
       signal,
     }),
   feeQuote: (amount: string, signal?: AbortSignal) => api<T.FeeQuote>(`${V1}/public/fee-quote`, { query: { amount }, signal }),
-  recipientTerms: (version?: string) => api<T.TermsResponse>(`${V1}/public/terms/recipient`, { query: { version } }),
+  /** Without a version, the current one. */
+  terms: (document: T.TermsDocument, version?: string) => api<T.TermsResponse>(`${V1}/public/terms/${document}`, { query: { version } }),
 };
 
 export const donations = {

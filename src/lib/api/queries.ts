@@ -3,6 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDebounced } from "@/lib/hooks";
 import { isApiError } from "./client";
+import type { TermsDocument } from "./types";
 import { admin, donations, me, mfa, overlay, publicApi, recipients, settings, wallet } from "./endpoints";
 
 export const qk = {
@@ -15,7 +16,8 @@ export const qk = {
   recipient: ["recipient", "me"] as const,
   activation: ["recipient", "activation"] as const,
   rules: ["recipient", "rules"] as const,
-  voices: (slug: string) => ["public-recipient", slug, "voices"] as const,
+  voices: (slug: string, amount?: string) => (amount ? (["public-recipient", slug, "voices", amount] as const) : (["public-recipient", slug, "voices"] as const)),
+  terms: (document: TermsDocument, version?: string) => ["terms", document, version ?? "current"] as const,
   donation: (token: string) => ["donation", token] as const,
   balance: ["recipient", "balance"] as const,
   verification: ["recipient", "verification"] as const,
@@ -57,6 +59,17 @@ export function usePlatformInfo() {
   return useQuery({ queryKey: qk.platform, queryFn: publicApi.platformInfo, staleTime: 10 * 60_000 });
 }
 
+/** The public address of a creator's page, without https://, to show on screen. */
+export function usePageAddress() {
+  const base = usePlatformInfo().data?.donationPageBaseUrl ?? "";
+  return (slug: string) => base.replace(/^https?:\/\//, "") + slug;
+}
+
+/** Terms text. Without a version, the current one. */
+export function useTerms(document: TermsDocument, version?: string, enabled = true) {
+  return useQuery({ queryKey: qk.terms(document, version), queryFn: () => publicApi.terms(document, version), enabled, staleTime: 5 * 60_000 });
+}
+
 /** Creator profile, or null when the account is not a creator (404 not-a-recipient). */
 export function useRecipientMe(enabled = true) {
   return useQuery({
@@ -87,12 +100,24 @@ export function useQuote({ slug, amount, donorPaysFee = false, enabled = true }:
   const q = useQuery({
     queryKey: ["quote", slug ?? null, debounced, donorPaysFee],
     queryFn: ({ signal }) => (slug ? publicApi.quote(slug, debounced, donorPaysFee, signal) : publicApi.feeQuote(debounced, signal)),
-    enabled,
+    enabled: enabled && debounced !== "", // the amount may still be loading
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
   });
   /** The numbers on screen still belong to the previous amount. */
   return { ...q, stale: debounced !== amount || q.isPlaceholderData };
+}
+
+/** The creator's voices for an amount, 300 ms after the last change. */
+export function usePublicVoices(slug: string, amount: string, enabled = true) {
+  const debounced = useDebounced(amount, 300);
+  return useQuery({
+    queryKey: qk.voices(slug, debounced),
+    queryFn: ({ signal }) => publicApi.voices(slug, debounced, signal),
+    enabled,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** A donation, asked again every 3 s while the Pix is pending. */
@@ -111,14 +136,13 @@ export const usePayouts = (enabled = true) => useQuery({ queryKey: qk.payouts, q
 export const useVerification = (refetchInterval: number | false = false) =>
   useQuery({ queryKey: qk.verification, queryFn: wallet.verification, refetchInterval, refetchOnWindowFocus: true });
 
-const PAYOUT_OPEN = ["REQUESTED", "PROCESSING"];
-/** One payout, asked again every 3 s until it is paid, refused or canceled. */
+/** One payout, asked again every 3 s until the backend says it is finished. */
 export function usePayout(id: string | null) {
   return useQuery({
     queryKey: qk.payout(id ?? ""),
     queryFn: () => wallet.payout(id!),
     enabled: !!id,
-    refetchInterval: (q) => (!q.state.data || PAYOUT_OPEN.includes(q.state.data.status) ? 3000 : false),
+    refetchInterval: (q) => (q.state.data?.finished ? false : 3000),
   });
 }
 

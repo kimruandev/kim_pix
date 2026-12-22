@@ -4,25 +4,20 @@ import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { usePayouts } from "@/lib/api/queries";
 import { formatDate } from "@/lib/format";
-import { useNow } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
-
-const DAY = 24 * 60 * 60 * 1000;
-/** From here on the reminder gets stronger. */
-const URGENT_DAYS = 7;
+import { useT } from "@/lib/texts/provider";
 
 /**
  * Reminder on every dashboard page while the creator has donations at stake and no verified identity.
- * The backend decides: verificationDeadline is null when there is nothing to remind about.
+ * The backend decides when it shows, how many days are left and when it becomes urgent.
  */
 export function VerificationReminder() {
+  const t = useT();
   const { data } = usePayouts();
-  const now = useNow(60_000);
-  const deadline = data?.verificationDeadline;
-  if (!deadline) return null;
-
-  const daysLeft = Math.max(0, Math.ceil((new Date(deadline).getTime() - now) / DAY));
-  const urgent = daysLeft <= URGENT_DAYS;
+  const reminder = data?.verificationReminder;
+  if (!reminder) return null;
+  const { deadline, daysLeft, level } = reminder;
+  const urgent = level === "URGENT";
 
   return (
     <div
@@ -34,14 +29,13 @@ export function VerificationReminder() {
     >
       <AlertTriangle className="size-4 shrink-0" />
       {urgent && (
-        <strong className="font-bold">{daysLeft === 0 ? "O prazo acaba hoje." : daysLeft === 1 ? "Falta 1 dia." : `Faltam ${daysLeft} dias.`}</strong>
+        <strong className="font-bold">{t("components.account.verification-reminder.faltam-dias", { daysLeft })}</strong>
       )}
       <span>
-        Verifique sua identidade até <strong className="font-semibold">{formatDate(deadline)}</strong> para poder sacar. Depois disso, ou se a
-        verificação for reprovada, as doações voltam aos doadores.
+        {t.rich("components.account.verification-reminder.verifique-sua-identidade-ate-para-poder", { deadline: formatDate(deadline), strong: (c) => <strong className="font-semibold">{c}</strong> })}
       </span>
       <Link href="/painel/verificacao" className="font-semibold underline-offset-4 hover:underline">
-        Verificar agora
+        {t("components.account.verification-reminder.verificar-agora")}
       </Link>
     </div>
   );

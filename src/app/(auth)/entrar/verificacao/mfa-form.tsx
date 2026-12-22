@@ -15,8 +15,11 @@ import { errorText } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/queries";
 import { safeReturnTo } from "@/lib/utils";
+import { useFormRules, useT } from "@/lib/texts/provider";
 
 export function MfaForm() {
+  const t = useT();
+  const { minLength: codeLength = 0 } = useFormRules().oneTimeCode;
   const router = useRouter();
   const qc = useQueryClient();
   const returnTo = safeReturnTo(useSearchParams().get("returnTo"));
@@ -35,7 +38,7 @@ export function MfaForm() {
 
   const resend = useMutation({
     mutationFn: auth.resendMfaEmailCode,
-    onSuccess: () => toast.success("Enviamos um novo código."),
+    onSuccess: () => toast.success(t("entrar.verificacao.mfa-form.enviamos-um-novo-codigo")),
     onError: (e) => toast.error(errorText(e)),
   });
 
@@ -51,11 +54,11 @@ export function MfaForm() {
   if (pending.isError) {
     return (
       <>
-        <AuthHeading title="Sessão expirada">
+        <AuthHeading title={t("entrar.verificacao.mfa-form.sessao-expirada")}>
           {errorText(pending.error)}
         </AuthHeading>
         <LinkButton href="/entrar" className="w-full">
-          Voltar para o login
+          {t("entrar.verificacao.mfa-form.voltar-para-o-login")}
         </LinkButton>
       </>
     );
@@ -69,12 +72,12 @@ export function MfaForm() {
       <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-brand-400/10 text-brand-300">
         {isApp ? <Smartphone className="size-7" /> : <Mail className="size-7" />}
       </div>
-      <AuthHeading title="Verificação em duas etapas">
+      <AuthHeading title={t("entrar.verificacao.mfa-form.verificacao-em-duas-etapas")}>
         {recovery
-          ? "Digite um dos seus códigos de recuperação."
+          ? t("entrar.verificacao.mfa-form.digite-um-dos-seus-codigos-de")
           : isApp
-            ? "Abra seu aplicativo autenticador e digite o código de 6 dígitos."
-            : "Enviamos um código de 6 dígitos para o seu e-mail."}
+            ? t("entrar.verificacao.mfa-form.abra-seu-aplicativo-autenticador-e-digite", { codeLength })
+            : t("entrar.verificacao.mfa-form.enviamos-um-codigo-de-6-digitos", { codeLength })}
       </AuthHeading>
 
       <form
@@ -86,8 +89,8 @@ export function MfaForm() {
       >
         <CodeInput value={code} onChange={setCode} allowRecovery={recovery} autoFocus />
         <FormError>{err}</FormError>
-        <Button type="submit" className="w-full" loading={verify.isPending} disabled={code.length < 6}>
-          Verificar e entrar
+        <Button type="submit" className="w-full" loading={verify.isPending} disabled={code.length < codeLength}>
+          {t("entrar.verificacao.mfa-form.verificar-e-entrar")}
         </Button>
       </form>
 
@@ -100,15 +103,15 @@ export function MfaForm() {
               setCode("");
             }}
           >
-            {recovery ? "Usar código do aplicativo" : "Usar código de recuperação"}
+            {recovery ? t("entrar.verificacao.mfa-form.usar-codigo-do-aplicativo") : t("entrar.verificacao.mfa-form.usar-codigo-de-recuperacao")}
           </button>
         ) : (
           <button className="text-ink-400 hover:text-brand-300 disabled:opacity-50" disabled={resend.isPending} onClick={() => resend.mutate()}>
-            Reenviar código
+            {t("entrar.verificacao.mfa-form.reenviar-codigo")}
           </button>
         )}
         <Link href="/entrar" className="text-ink-400 hover:text-white">
-          Cancelar
+          {t("entrar.verificacao.mfa-form.cancelar")}
         </Link>
       </div>
     </>

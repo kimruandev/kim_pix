@@ -9,14 +9,12 @@ import { Card } from "@/components/ui/card";
 import { errorText, isApiError } from "@/lib/api/client";
 import { auth, me as meApi } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/queries";
+import { useT } from "@/lib/texts/provider";
 
 /** Where the "confirm your e-mail" card lives. Every "go to the pending step" link points here. */
 export const EMAIL_CONFIRMATION_PATH = "/painel/seguranca";
 export const EMAIL_CONFIRMATION_ID = "confirmar-email";
 export const EMAIL_CONFIRMATION_HREF = `${EMAIL_CONFIRMATION_PATH}#${EMAIL_CONFIRMATION_ID}`;
-
-/** The backend allows one resend per minute. */
-export const RESEND_COOLDOWN_MS = 60_000;
 
 /* ---------------------------------------------------------- shared cooldown */
 
@@ -27,8 +25,9 @@ const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => void listeners.delete(l);
 };
-function startCooldown() {
-  cooldownUntil = Date.now() + RESEND_COOLDOWN_MS;
+/** The backend says how long to wait. */
+function startCooldown(seconds: number | null | undefined) {
+  cooldownUntil = Date.now() + (seconds ?? 0) * 1000;
   listeners.forEach((l) => l());
 }
 /** For tests. */
@@ -38,6 +37,7 @@ export function resetResendCooldown() {
 }
 
 export function useResendConfirmationEmail() {
+  const t = useT();
   const until = useSyncExternalStore(subscribe, () => cooldownUntil, () => 0);
   const [now, setNow] = useState(() => Date.now());
 
@@ -45,21 +45,21 @@ export function useResendConfirmationEmail() {
     setNow(Date.now());
     if (until <= Date.now()) return;
     const id = setInterval(() => {
-      const t = Date.now();
-      setNow(t);
-      if (t >= until) clearInterval(id);
+      const time = Date.now();
+      setNow(time);
+      if (time >= until) clearInterval(id);
     }, 1000);
     return () => clearInterval(id);
   }, [until]);
 
   const mutation = useMutation({
     mutationFn: auth.resendEmailVerification,
-    onSuccess: () => {
-      startCooldown();
-      toast.success("Enviamos um novo link de confirmação. Confira também a caixa de spam.");
+    onSuccess: (seconds) => {
+      startCooldown(seconds);
+      toast.success(t("components.account.email-verification.enviamos-um-novo-link-de-confirmacao"));
     },
     onError: (e) => {
-      if (isApiError(e) && e.status === 429) startCooldown();
+      if (isApiError(e) && e.status === 429) startCooldown(e.problem.retryAfterSeconds);
       toast.error(errorText(e));
     },
   });
@@ -74,6 +74,7 @@ export function useResendConfirmationEmail() {
 
 /** Re-reads the account to see whether the link was opened (possibly in another tab or device). */
 export function useRecheckEmailVerified() {
+  const t = useT();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => {
@@ -84,9 +85,9 @@ export function useRecheckEmailVerified() {
     },
     onSuccess: (verified) =>
       verified
-        ? toast.success("E-mail confirmado!")
-        : toast.error("Seu e-mail ainda não foi confirmado. Abra o link que enviamos."),
-    onError: (e) => toast.error(e.message),
+        ? toast.success(t("components.account.email-verification.e-mail-confirmado"))
+        : toast.error(t("components.account.email-verification.seu-e-mail-ainda-nao-foi")),
+    onError: (e) => toast.error(errorText(e)),
   });
 }
 
@@ -101,11 +102,12 @@ export function ResendConfirmationButton({
   size?: "sm" | "md";
   variant?: "outline" | "primary" | "secondary";
 }) {
+  const t = useT();
   const { resend, pending, secondsLeft } = useResendConfirmationEmail();
   return (
     <Button type="button" size={size} variant={variant} className={className} loading={pending} disabled={secondsLeft > 0} onClick={resend}>
       <RotateCw className="size-4" />
-      {secondsLeft > 0 ? `Reenviar em ${secondsLeft}s` : "Reenviar e-mail de confirmação"}
+      {secondsLeft > 0 ? t("components.account.email-verification.reenviar-em-s", { secondsLeft }) : t("components.account.email-verification.reenviar-e-mail-de-confirmacao")}
     </Button>
   );
 }
@@ -115,6 +117,7 @@ export function ResendConfirmationButton({
  * Links elsewhere jump here with #confirmar-email.
  */
 export function EmailConfirmationCard({ email }: { email: string }) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const recheck = useRecheckEmailVerified();
 
@@ -140,20 +143,19 @@ export function EmailConfirmationCard({ email }: { email: string }) {
         </div>
         <div className="min-w-0 flex-1">
           <h2 id="confirmar-email-title" className="font-display text-lg font-bold text-white">
-            Confirme seu e-mail
+            {t("components.account.email-verification.confirme-seu-e-mail")}
           </h2>
           <p className="mt-1 text-sm text-ink-300">
-            Enviamos um link de confirmação para <strong className="text-white">{email}</strong>. Você precisa confirmar o e-mail antes de
-            ativar sua página de doação.
+            {t.rich("components.account.email-verification.enviamos-um-link-de-confirmacao-para", { email, strong: (c) => <strong className="text-white">{c}</strong> })}
           </p>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-400">
-            <li>Não chegou? Confira a caixa de spam e as abas de promoções.</li>
-            <li>O link vale por pouco tempo. Se expirou, peça outro.</li>
+            <li>{t("components.account.email-verification.nao-chegou-confira-a-caixa-de")}</li>
+            <li>{t("components.account.email-verification.o-link-vale-por-pouco-tempo")}</li>
           </ul>
           <div className="mt-4 flex flex-wrap gap-2">
             <ResendConfirmationButton variant="primary" />
             <Button type="button" size="sm" variant="outline" loading={recheck.isPending} onClick={() => recheck.mutate()}>
-              <MailCheck className="size-4" /> Já confirmei
+              <MailCheck className="size-4" />{" "}{t("components.account.email-verification.ja-confirmei")}
             </Button>
           </div>
         </div>

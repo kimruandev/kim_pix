@@ -1,9 +1,13 @@
+"use client";
+
 import { Zap } from "lucide-react";
 import { formatBRL } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/texts/provider";
 
 /** How a donation looks on stream. Used by the overlay itself and by the donation page preview. */
 export function AlertCard({ name, amount, message, large }: { name: string; amount: string | number; message?: string | null; large?: boolean }) {
+  const t = useT();
   return (
     <div
       className={cn(
@@ -15,7 +19,7 @@ export function AlertCard({ name, amount, message, large }: { name: string; amou
         <Zap className={large ? "size-7" : "size-5"} />
       </div>
       <p className={cn("font-display leading-tight font-bold break-words text-white", large ? "text-3xl" : "text-lg")}>
-        <span className="text-brand-300">{name}</span> mandou <span className="text-gradient">{formatBRL(amount)}</span>
+        {t.rich("components.donation.alert-card.mandou", { name, amount: formatBRL(amount), span: [(c) => <span className="text-brand-300">{c}</span>, (c) => <span className="text-gradient">{c}</span>] })}
       </p>
       {message && <p className={cn("break-words whitespace-pre-line text-ink-100", large ? "mt-4 text-xl leading-relaxed" : "mt-1.5 line-clamp-3 text-sm")}>{message}</p>}
     </div>
