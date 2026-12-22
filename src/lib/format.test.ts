@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { copyFormRules } from "@/lib/texts/t";
-import { formatBRL, formatDate, formatDateTime, maskCpfOrCnpj, maskDocument, onlyDigits, toMoney, toNumber } from "./format";
+import { formatBRL, formatDate, formatDateTime, maskCpfOrCnpj, maskDocument, maskPixKey, onlyDigits, toMoney, toNumber } from "./format";
 
 describe("toNumber", () => {
   it.each([
@@ -74,6 +74,32 @@ describe("maskCpfOrCnpj", () => {
     const rules = { cpf: { maxLength: 3 }, cnpj: { maxLength: 5 } };
     expect(maskCpfOrCnpj("123", rules)).toBe("123");
     expect(maskCpfOrCnpj("123456789", rules)).toBe("12.345");
+  });
+});
+
+describe("maskPixKey", () => {
+  it.each([
+    ["CPF", "52998224725999", "529.982.247-25"],
+    ["CNPJ", "12abc34501de3599", "12.ABC.345/01DE-35"],
+    ["PHONE", "1", "(1"],
+    ["PHONE", "1133334444", "(11) 3333-4444"],
+    ["PHONE", "11999998888", "(11) 99999-8888"],
+    ["PHONE", "(11) 99999-88887", "(11) 99999-8888"],
+    ["PHONE", "(55) 99999-88887", "(55) 99999-8888"], // 55 is also an area code
+    ["PHONE", "+5511999998888", "+55 (11) 99999-8888"],
+    ["PHONE", "+55 11 99999-88887", "+55 (11) 99999-8888"],
+    ["PHONE", "5511999998888", "+55 (11) 99999-8888"],
+    ["PHONE", "+", "+"],
+    ["PHONE", "(11) ", "(11"],
+    ["RANDOM", "123E4567E89B12D3A456426614174000ff", "123e4567-e89b-12d3-a456-426614174000"],
+    ["RANDOM", "123e4567-xyz", "123e4567"],
+    ["EMAIL", " ana@exemplo.com ", "ana@exemplo.com"],
+  ] as const)("%s %j becomes %j", (type, typed, shown) => {
+    expect(maskPixKey(typed, type, copyFormRules)).toBe(shown);
+  });
+
+  it("stops an e-mail at the backend's limit", () => {
+    expect(maskPixKey("ana@exemplo.com", "EMAIL", { ...copyFormRules, pixKeyEmail: { maxLength: 5 } })).toBe("ana@e");
   });
 });
 

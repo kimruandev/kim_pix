@@ -96,6 +96,28 @@ describe("test tools", () => {
     expect(owner).toHaveValue("112.223.330-00"); // 11 digits left: a CPF again
   });
 
+  it("masks the key for the selected type and clears it when the type changes", async () => {
+    let body: unknown;
+    server.use(
+      http.post("*/api/v1/dev/pix/keys", async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ type: "PHONE", key: "+5511999998888" });
+      }),
+    );
+    const { user } = renderWithClient(<TestToolsPage />);
+    const key = screen.getByLabelText("Chave");
+    await user.type(key, "ana@exemplo.com");
+    await user.selectOptions(screen.getByLabelText("Tipo"), "PHONE");
+    expect(key).toHaveValue("");
+
+    await user.type(key, "119999988889");
+    expect(key).toHaveValue("(11) 99999-8888");
+    await user.type(screen.getByLabelText("CPF ou CNPJ do dono"), "52998224725");
+    await user.click(screen.getByRole("button", { name: "Cadastrar chave" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("+5511999998888");
+    expect(body).toEqual({ type: "PHONE", key: "(11) 99999-8888", ownerDocument: "529.982.247-25" });
+  });
+
   it("simulates a MED of part of the amount", async () => {
     let body: unknown;
     server.use(

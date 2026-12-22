@@ -9,7 +9,7 @@ import { Field, FormError, Input, Select } from "@/components/ui/form";
 import { PIX_KEY_TYPES, pixKeyPlaceholder } from "@/components/wallet/pix-key-card";
 import { simulator } from "@/lib/api/endpoints";
 import type { PixKeyType } from "@/lib/api/types";
-import { formatBRL, maskCpfOrCnpj, toMoney, toNumber } from "@/lib/format";
+import { formatBRL, maskCpfOrCnpj, maskPixKey, toMoney, toNumber } from "@/lib/format";
 import { errorText } from "@/lib/api/client";
 import { useFormRules, useT } from "@/lib/texts/provider";
 
@@ -59,7 +59,14 @@ function RegisterKey() {
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("dev.ferramentas.tipo")} htmlFor="t-type">
-            <Select id="t-type" value={type} onChange={(e) => setType(e.target.value as PixKeyType)}>
+            <Select
+              id="t-type"
+              value={type}
+              onChange={(e) => {
+                setType(e.target.value as PixKeyType);
+                setKey(""); // the text typed for one type does not fit another
+              }}
+            >
               {PIX_KEY_TYPES.map((x) => (
                 <option key={x} value={x}>
                   {t.code("PixKeyType", x)}
@@ -68,7 +75,7 @@ function RegisterKey() {
             </Select>
           </Field>
           <Field label={t("dev.ferramentas.chave")} htmlFor="t-key">
-            <Input id="t-key" required autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder={pixKeyPlaceholder(t, type)} />
+            <Input id="t-key" required autoComplete="off" value={key} onChange={(e) => setKey(maskPixKey(e.target.value, type, rules))} placeholder={pixKeyPlaceholder(t, type)} />
           </Field>
         </div>
         <Field label={t("dev.ferramentas.cpf-ou-cnpj-do-dono")} htmlFor="t-owner" hint={t("dev.ferramentas.use-o-documento-do-criador-com")}>

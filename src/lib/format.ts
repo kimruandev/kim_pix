@@ -1,4 +1,4 @@
-import type { FormRules } from "@/lib/api/types";
+import type { FormRules, PixKeyType } from "@/lib/api/types";
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -46,6 +46,41 @@ export function maskCpfOrCnpj(raw: string, rules: DocumentRules) {
   const typed = raw.replace(/[^0-9A-Za-z]/g, "");
   const isCpf = /^\d*$/.test(typed) && typed.length <= (rules.cpf.maxLength ?? 0);
   return maskDocument(typed, isCpf ? "PF" : "PJ", rules);
+}
+
+/** Puts the characters in the places marked 0. What does not fit is dropped. */
+function fill(layout: string, chars: string) {
+  let out = "";
+  let next = 0;
+  for (const c of layout) {
+    if (next === chars.length) break;
+    out += c === "0" ? chars[next++] : c;
+  }
+  return out;
+}
+
+function maskPhone(raw: string) {
+  const digits = onlyDigits(raw);
+  // With the country code: typed with "+", or pasted as plain digits (5511999998888).
+  if (/^\s*\+/.test(raw) || /^\s*55\d{10,11}\s*$/.test(raw))
+    return digits ? fill(digits.length > 12 ? "+00 (00) 00000-0000" : "+00 (00) 0000-0000", digits) : "+";
+  return fill(digits.length > 10 ? "(00) 00000-0000" : "(00) 0000-0000", digits);
+}
+
+/** Mask a Pix key of the given type while the user types. Whether the key is valid is the backend's call. */
+export function maskPixKey(raw: string, type: PixKeyType, rules: Pick<FormRules, "cpf" | "cnpj" | "pixKeyEmail">) {
+  switch (type) {
+    case "CPF":
+      return maskDocument(raw, "PF", rules);
+    case "CNPJ":
+      return maskDocument(raw, "PJ", rules);
+    case "PHONE":
+      return maskPhone(raw);
+    case "RANDOM":
+      return fill("00000000-0000-0000-0000-000000000000", raw.toLowerCase().replace(/[^0-9a-f]/g, ""));
+    case "EMAIL":
+      return raw.replace(/\s/g, "").slice(0, rules.pixKeyEmail.maxLength);
+  }
 }
 
 /** "Ana Live" -> "AL". Shown until creators can have an avatar. */
