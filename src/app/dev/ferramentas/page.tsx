@@ -9,9 +9,9 @@ import { Field, FormError, Input, Select } from "@/components/ui/form";
 import { PIX_KEY_TYPES, pixKeyPlaceholder } from "@/components/wallet/pix-key-card";
 import { simulator } from "@/lib/api/endpoints";
 import type { PixKeyType } from "@/lib/api/types";
-import { formatBRL, toMoney, toNumber } from "@/lib/format";
+import { formatBRL, maskCpfOrCnpj, toMoney, toNumber } from "@/lib/format";
 import { errorText } from "@/lib/api/client";
-import { useT } from "@/lib/texts/provider";
+import { useFormRules, useT } from "@/lib/texts/provider";
 
 export default function TestToolsPage() {
   const t = useT();
@@ -37,6 +37,7 @@ function Done({ children }: { children: React.ReactNode }) {
 
 function RegisterKey() {
   const t = useT();
+  const rules = useFormRules();
   const [type, setType] = useState<PixKeyType>("EMAIL");
   const [key, setKey] = useState("");
   const [ownerDocument, setOwner] = useState("");
@@ -71,7 +72,7 @@ function RegisterKey() {
           </Field>
         </div>
         <Field label={t("dev.ferramentas.cpf-ou-cnpj-do-dono")} htmlFor="t-owner" hint={t("dev.ferramentas.use-o-documento-do-criador-com")}>
-          <Input id="t-owner" required autoComplete="off" value={ownerDocument} onChange={(e) => setOwner(e.target.value)} />
+          <Input id="t-owner" required autoComplete="off" value={ownerDocument} onChange={(e) => setOwner(maskCpfOrCnpj(e.target.value, rules))} />
         </Field>
         <FormError>{save.error && errorText(save.error)}</FormError>
         {save.data && <Done>{t("dev.ferramentas.chave-cadastrada", { key: save.data.key })}</Done>}

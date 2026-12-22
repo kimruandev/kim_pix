@@ -84,6 +84,18 @@ describe("test tools", () => {
     expect(screen.queryByText("Ferramentas de teste")).not.toBeInTheDocument();
   });
 
+  it("masks the owner's document while typing and refuses extra characters", async () => {
+    const { user } = renderWithClient(<TestToolsPage />);
+    const owner = screen.getByLabelText("CPF ou CNPJ do dono");
+    await user.type(owner, "52998224725");
+    expect(owner).toHaveValue("529.982.247-25");
+    await user.clear(owner);
+    await user.type(owner, "11222333000181999");
+    expect(owner).toHaveValue("11.222.333/0001-81");
+    await user.type(owner, "{Backspace}{Backspace}{Backspace}");
+    expect(owner).toHaveValue("112.223.330-00"); // 11 digits left: a CPF again
+  });
+
   it("simulates a MED of part of the amount", async () => {
     let body: unknown;
     server.use(

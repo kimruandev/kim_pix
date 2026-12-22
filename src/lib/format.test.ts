@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatBRL, formatDate, formatDateTime, maskDocument, onlyDigits, toMoney, toNumber } from "./format";
+import { copyFormRules } from "@/lib/texts/t";
+import { formatBRL, formatDate, formatDateTime, maskCpfOrCnpj, maskDocument, onlyDigits, toMoney, toNumber } from "./format";
 
 describe("toNumber", () => {
   it.each([
@@ -37,22 +38,42 @@ describe("toMoney", () => {
 
 describe("maskDocument", () => {
   it("masks a CPF while typing", () => {
-    expect(maskDocument("529", "PF")).toBe("529");
-    expect(maskDocument("5299", "PF")).toBe("529.9");
-    expect(maskDocument("52998224725", "PF")).toBe("529.982.247-25");
+    expect(maskDocument("529", "PF", copyFormRules)).toBe("529");
+    expect(maskDocument("5299", "PF", copyFormRules)).toBe("529.9");
+    expect(maskDocument("52998224725", "PF", copyFormRules)).toBe("529.982.247-25");
   });
 
   it("drops non-digits and extra digits from a CPF", () => {
-    expect(maskDocument("529.982.247-25999", "PF")).toBe("529.982.247-25");
-    expect(maskDocument("abc529x982", "PF")).toBe("529.982");
+    expect(maskDocument("529.982.247-25999", "PF", copyFormRules)).toBe("529.982.247-25");
+    expect(maskDocument("abc529x982", "PF", copyFormRules)).toBe("529.982");
   });
 
   it("masks a numeric CNPJ", () => {
-    expect(maskDocument("11222333000181", "PJ")).toBe("11.222.333/0001-81");
+    expect(maskDocument("11222333000181", "PJ", copyFormRules)).toBe("11.222.333/0001-81");
   });
 
   it("accepts the alphanumeric CNPJ format, uppercased", () => {
-    expect(maskDocument("12abc34501de35", "PJ")).toBe("12.ABC.345/01DE-35");
+    expect(maskDocument("12abc34501de35", "PJ", copyFormRules)).toBe("12.ABC.345/01DE-35");
+  });
+});
+
+describe("maskCpfOrCnpj", () => {
+  it.each([
+    ["52998224725", "529.982.247-25"],
+    ["529.982.247-251", "52.998.224/7251"],
+    ["11222333000181", "11.222.333/0001-81"],
+    ["112223330001819999", "11.222.333/0001-81"],
+    ["12abc34501de35", "12.ABC.345/01DE-35"],
+    ["529 #!", "529"],
+    ["", ""],
+  ])("%j becomes %j", (typed, shown) => {
+    expect(maskCpfOrCnpj(typed, copyFormRules)).toBe(shown);
+  });
+
+  it("follows the limits the backend sends", () => {
+    const rules = { cpf: { maxLength: 3 }, cnpj: { maxLength: 5 } };
+    expect(maskCpfOrCnpj("123", rules)).toBe("123");
+    expect(maskCpfOrCnpj("123456789", rules)).toBe("12.345");
   });
 });
 
