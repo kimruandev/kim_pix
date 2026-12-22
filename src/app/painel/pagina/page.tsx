@@ -14,7 +14,7 @@ import { networks } from "@/components/social";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Skeleton } from "@/components/ui/card";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
-import { isApiError } from "@/lib/api/client";
+import { errorText, isApiError } from "@/lib/api/client";
 import { recipients } from "@/lib/api/endpoints";
 import { qk, usePlatformInfo, useRecipientMe } from "@/lib/api/queries";
 import type { RecipientResponse, SocialLinkRequest, SocialNetwork } from "@/lib/api/types";
@@ -168,7 +168,7 @@ function SlugForm({ r }: { r: RecipientResponse }) {
   const err =
     change.error && isApiError(change.error) && change.error.code === "slug-change-too-soon"
       ? `Você poderá trocar de novo em ${formatDateTime(change.error.problem.availableAt)}.`
-      : change.error?.message;
+      : change.error && errorText(change.error);
 
   return (
     <Card>

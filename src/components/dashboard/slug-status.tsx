@@ -1,6 +1,5 @@
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import type { SlugAvailabilityResponse } from "@/lib/api/types";
-import { slugReasons } from "./use-slug-check";
 
 export function SlugStatus({ data, checking, show }: { data?: SlugAvailabilityResponse; checking: boolean; show: boolean }) {
   if (!show) return null;
@@ -18,7 +17,7 @@ export function SlugStatus({ data, checking, show }: { data?: SlugAvailabilityRe
     </span>
   ) : (
     <span className="mt-1.5 flex items-center gap-1.5 text-xs text-red-300">
-      <XCircle className="size-3.5" /> {data.message ?? slugReasons[data.reason ?? ""] ?? "Indisponível"}
+      <XCircle className="size-3.5" /> {data.message ?? "Indisponível"}
     </span>
   );
 }

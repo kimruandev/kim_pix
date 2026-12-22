@@ -78,10 +78,10 @@ describe("LoginForm", () => {
   });
 
   it.each([
-    [401, "bad-credentials", "E-mail ou senha incorretos."],
-    [429, "too-many-attempts", "Muitas tentativas. Aguarde alguns minutos e tente de novo."],
-  ])("explains a %i error", async (status, code, message) => {
-    server.use(http.post("*/api/v1/auth/login", () => problem(status, code)));
+    [401, "invalid-credentials", "E-mail ou senha incorretos."],
+    [429, "too-many-login-attempts", "Muitas tentativas de login. Aguarde 15 minutos e tente novamente."],
+  ])("shows the backend's message for a %i error", async (status, code, message) => {
+    server.use(http.post("*/api/v1/auth/login", () => problem(status, code, { detail: message })));
     const { user } = renderWithClient(<LoginForm />);
     await fillAndSubmit(user);
     expect(await screen.findByRole("alert")).toHaveTextContent(message);

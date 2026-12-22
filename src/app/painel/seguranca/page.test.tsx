@@ -59,23 +59,32 @@ describe("Security page with an unconfirmed e-mail", () => {
     expect(screen.queryByRole("heading", { name: "Confirme seu e-mail" })).not.toBeInTheDocument();
   });
 
-  it("'Usar este método' refused by the backend leads straight to the confirmation", async () => {
-    server.use(http.post("*/api/v1/me/mfa/email", () => problem(409, "email-not-verified")));
-    const { user } = setup();
-    await screen.findByRole("heading", { name: "Confirme seu e-mail" });
-
-    await user.click(await emailMethod());
-
-    const alert = await screen.findByText(/Antes de ligar a verificação em duas etapas, confirme seu e-mail/);
-    await user.click(within(alert.closest("[role=alert]") as HTMLElement).getByRole("button", { name: "Confirmar e-mail agora" }));
-    expect(document.activeElement).toHaveAttribute("id", "confirmar-email");
-    expect(nav.push).not.toHaveBeenCalled();
-  });
-
-  it("refused inside the 'Confirme que é você' dialog: offers the shortcut there", async () => {
+  it("lets two-step verification be turned on: the emailed code also confirms the address", async () => {
+    let codeSent = false;
+    let confirmed = false;
+    let enabled = false;
+    const status = () => ({
+      method: enabled ? "EMAIL_OTP" : null,
+      enabledAt: enabled ? "2026-12-21T12:00:00Z" : null,
+      recoveryCodesRemaining: 0,
+      canDisable: enabled,
+    });
     server.use(
-      http.post("*/api/v1/me/mfa/email", () => problem(403, "step-up-required", { method: "EMAIL_OTP" })),
-      http.post("*/api/v1/me/step-up/email-code", () => problem(409, "email-not-verified")),
+      http.get("*/api/v1/me", () => HttpResponse.json({ ...me, emailVerified: confirmed })),
+      http.get("*/api/v1/me/mfa", () => HttpResponse.json(status())),
+      http.post("*/api/v1/me/mfa/email", () => {
+        if (!confirmed) return problem(403, "step-up-required", { method: "EMAIL_OTP" });
+        enabled = true;
+        return HttpResponse.json(status());
+      }),
+      http.post("*/api/v1/me/step-up/email-code", () => {
+        codeSent = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post("*/api/v1/me/step-up", () => {
+        confirmed = true;
+        return HttpResponse.json({ method: "EMAIL_OTP", verifiedUntil: "2026-12-21T12:10:00Z" });
+      }),
     );
     const { user } = setup();
     await screen.findByRole("heading", { name: "Confirme seu e-mail" });
@@ -83,23 +92,28 @@ describe("Security page with an unconfirmed e-mail", () => {
     await user.click(await emailMethod());
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Enviar código por e-mail" }));
+    await user.type(await within(dialog).findByRole("textbox"), "123456");
+    await user.click(within(dialog).getByRole("button", { name: "Confirmar" }));
 
-    expect(await within(dialog).findByText(/Antes de continuar, confirme seu e-mail/)).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Reenviar e-mail de confirmação" })).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole("button", { name: "Confirmar e-mail agora" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(document.activeElement).toHaveAttribute("id", "confirmar-email");
+    expect(await screen.findByText("Ligada")).toBeInTheDocument();
+    expect(codeSent).toBe(true);
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Confirme seu e-mail" })).not.toBeInTheDocument());
   });
+});
 
-  it("other errors keep the usual message", async () => {
+describe("Display name", () => {
+  it("shows the backend's message on the field", async () => {
+    const message = "Este nome de exibição já está em uso.";
     server.use(
-      http.get("*/api/v1/me", () => HttpResponse.json({ ...me, emailVerified: true })),
-      http.post("*/api/v1/me/mfa/email", () => problem(500, "internal")),
+      http.patch("*/api/v1/me", () =>
+        problem(409, "display-name-taken", { detail: "Os dados informados são inválidos.", fieldErrors: { displayName: message } }),
+      ),
     );
     const { user } = setup();
-    await user.click(await emailMethod());
-    await screen.findByText("Código por e-mail");
-    expect(screen.queryByText(/confirme seu e-mail/i)).not.toBeInTheDocument();
+    const input = await screen.findByRole("textbox", { name: "Nome de exibição" });
+    await waitFor(() => expect(input).toHaveValue("Ana"));
+    await user.type(input, " Live");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
   });
 });

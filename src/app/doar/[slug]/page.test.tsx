@@ -145,12 +145,12 @@ describe("DonatePage", () => {
     let voiceCalls = 0;
     server.use(
       http.get("*/api/v1/public/recipients/:slug/voices", () => (voiceCalls++, HttpResponse.json(voices))),
-      http.post("*/api/v1/public/donations", () => problem(400, "voice-amount-too-low", { detail: "Valor baixo.", minAmount: "15.00" })),
+      http.post("*/api/v1/public/donations", () => problem(400, "voice-amount-too-low", { detail: "A voz Rex está disponível a partir de R$ 15,00.", minAmount: "15.00" })),
     );
     const { user } = await open();
     await user.click(screen.getByRole("checkbox", { name: /aceito os termos/ }));
     await user.click(screen.getByRole("button", { name: /Gerar Pix/ }));
-    expect(await screen.findByText(/Esta voz vale a partir de/)).toHaveTextContent(brl("15,00"));
+    expect(await screen.findByText("A voz Rex está disponível a partir de R$ 15,00.")).toBeInTheDocument();
     await waitFor(() => expect(voiceCalls).toBe(2));
   });
 

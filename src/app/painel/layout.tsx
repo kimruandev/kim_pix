@@ -126,7 +126,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <div className="flex flex-wrap items-center gap-3 border-b border-amber-400/20 bg-amber-400/8 px-6 py-3 text-sm text-amber-200">
             <MailWarning className="size-4 shrink-0" />
             <span>
-              Confirme seu e-mail (<strong className="font-semibold">{me.data.email}</strong>) para ligar a verificação em duas etapas e ativar sua página.
+              Confirme seu e-mail (<strong className="font-semibold">{me.data.email}</strong>) para ativar sua página de doação.
             </span>
             <span className="flex flex-wrap items-center gap-3">
               {pathname !== "/painel/seguranca" && (

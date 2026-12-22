@@ -9,7 +9,7 @@ import { AlertCard } from "@/components/donation/alert-card";
 import { resolveVoice, VoicePicker } from "@/components/donation/voice-picker";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, FormError, Input, Textarea } from "@/components/ui/form";
-import { isApiError } from "@/lib/api/client";
+import { errorText, isApiError } from "@/lib/api/client";
 import { donations, publicApi } from "@/lib/api/endpoints";
 import { qk, useQuote } from "@/lib/api/queries";
 import type { PlatformInfoResponse, PublicRecipientResponse } from "@/lib/api/types";
@@ -208,12 +208,6 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
       </motion.aside>
     </div>
   );
-}
-
-function errorText(e: Error) {
-  if (!isApiError(e)) return "Não foi possível falar com o servidor. Tente de novo.";
-  if (e.code === "voice-amount-too-low" && e.problem.minAmount) return `${e.message} Esta voz vale a partir de ${formatBRL(e.problem.minAmount)}.`;
-  return e.message;
 }
 
 function Line({ label, value }: { label: string; value: string }) {

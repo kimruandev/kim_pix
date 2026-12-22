@@ -69,15 +69,7 @@ describe("SlugStatus", () => {
     expect(screen.getByText(/kimpix\/doar\/ana-live está disponível/)).toBeInTheDocument();
   });
 
-  it.each([
-    ["TAKEN", "Este endereço já está em uso."],
-    ["RESERVED", "Este endereço é reservado."],
-  ] as const)("explains reason %s", (reason, text) => {
-    render(<SlugStatus show checking={false} data={{ ...base, available: false, reason }} />);
-    expect(screen.getByText(text)).toBeInTheDocument();
-  });
-
-  it("prefers the backend's message", () => {
+  it("shows the backend's message when it is not available", () => {
     render(<SlugStatus show checking={false} data={{ ...base, available: false, reason: "TAKEN", message: "Já é seu" }} />);
     expect(screen.getByText("Já é seu")).toBeInTheDocument();
   });

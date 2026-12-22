@@ -38,6 +38,15 @@ export function isApiError(e: unknown, code?: ProblemCode): e is ApiError {
   return e instanceof ApiError && (code === undefined || e.code === code);
 }
 
+/**
+ * What to show for a failed request, always in the backend's words: the field messages when there are any
+ * (the general `detail` only says that the data is invalid), otherwise `detail`.
+ */
+export function errorText(e: Error): string {
+  if (!(e instanceof ApiError)) return "Não foi possível falar com o servidor. Tente de novo.";
+  return Object.values(e.fieldErrors).join(" ") || e.message;
+}
+
 /* ------------------------------------------------------------------ CSRF */
 
 let csrf: { header: string; token: string } | null = null;

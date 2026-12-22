@@ -9,7 +9,7 @@ import { z } from "zod";
 import { AuthHeading, GoogleIcon } from "@/components/auth/auth-heading";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
-import { isApiError } from "@/lib/api/client";
+import { errorText, isApiError } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/queries";
 import { displayNameSchema, passwordSchema } from "@/lib/validation";
@@ -31,7 +31,6 @@ export default function RegisterPage() {
   const register = useMutation({
     mutationFn: (v: Values) => auth.register({ displayName: v.displayName, email: v.email, password: v.password }),
     onError: (e) => {
-      if (isApiError(e) && e.status === 409) form.setError("displayName", { message: "Este nome já está em uso." });
       if (isApiError(e)) for (const [k, m] of Object.entries(e.fieldErrors)) form.setError(k as keyof Values, { message: m });
     },
   });
@@ -54,7 +53,7 @@ export default function RegisterPage() {
   }
 
   const e = form.formState.errors;
-  const generic = register.error && !(isApiError(register.error) && register.error.status === 409) ? register.error.message : null;
+  const generic = register.error && !(isApiError(register.error) && Object.keys(register.error.fieldErrors).length) ? errorText(register.error) : null;
 
   return (
     <>

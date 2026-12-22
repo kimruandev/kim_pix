@@ -10,6 +10,7 @@ import { z } from "zod";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
+import { errorText } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
 
 const schema = z
@@ -54,7 +55,7 @@ function ResetForm() {
     <>
       <AuthHeading title="Crie uma nova senha">Escolha uma senha forte, com pelo menos 10 caracteres.</AuthHeading>
       <form onSubmit={form.handleSubmit((v) => confirm.mutate(v))} className="space-y-4" noValidate>
-        <FormError>{confirm.error?.message}</FormError>
+        <FormError>{confirm.error && errorText(confirm.error)}</FormError>
         <Field label="Nova senha" htmlFor="newPassword" error={form.formState.errors.newPassword?.message}>
           <Input id="newPassword" type="password" autoComplete="new-password" {...form.register("newPassword")} />
         </Field>
