@@ -127,7 +127,8 @@ export interface ApiResponse<T> {
 export async function request<T>(path: string, opts: RequestOptions = {}, attempt = 0): Promise<ApiResponse<T>> {
   const method = opts.method ?? "GET";
   const headers: Record<string, string> = { Accept: "application/json, application/problem+json", ...opts.headers };
-  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = opts.body instanceof FormData; // the browser writes its Content-Type, with the boundary
+  if (opts.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (method !== "GET") {
     const [name, value] = await csrfHeader();
     headers[name] = value;
@@ -144,7 +145,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}, attemp
     method,
     headers,
     credentials: "include",
-    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    body: isForm ? (opts.body as FormData) : opts.body === undefined ? undefined : JSON.stringify(opts.body),
     signal: opts.signal,
   });
 

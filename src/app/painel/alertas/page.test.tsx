@@ -19,6 +19,11 @@ const alert = (id: string, extra: Partial<AlertView> = {}): AlertView => ({
   message: null,
   canReplay: false,
   voiceFailed: false,
+  hasRecordedAudio: false,
+  canApprove: false,
+  canReject: false,
+  approvalDeadlineAt: null,
+  youtube: null,
   durationSeconds: 8,
   queuedAt: "2026-12-21T12:00:00Z",
   showingAt: null,
@@ -31,6 +36,7 @@ const queue = (extra: Partial<AlertQueueState> = {}): AlertQueueState => ({
   voiceMuted: false,
   showing: null,
   queued: [],
+  awaitingApproval: [],
   recent: [],
   ...extra,
 });
@@ -73,5 +79,39 @@ describe("AlertsPage", () => {
     await user.click(within(failed).getByRole("button", { name: "Tentar de novo" }));
     expect(await screen.findByRole("heading", { name: "Na fila (1)" })).toBeInTheDocument();
     expect(replayed).toBe("Maria");
+  });
+
+  it("lets the creator listen, approve and reject recorded audios", async () => {
+    const waiting = (id: string) =>
+      alert(id, { status: "AWAITING_APPROVAL", hasRecordedAudio: true, canApprove: true, canReject: true, approvalDeadlineAt: "2026-12-21T12:10:00Z" });
+    const calls: string[] = [];
+    server.use(
+      http.get("*/api/v1/recipients/me/alerts", () => HttpResponse.json(queue({ awaitingApproval: [waiting("Maria"), waiting("João")] }))),
+      http.post("*/api/v1/recipients/me/alerts/:id/:action", ({ params }) => {
+        calls.push(`${params.action} ${params.id}`);
+        return params.action === "approve"
+          ? HttpResponse.json(queue({ awaitingApproval: [waiting("João")], queued: [alert("Maria", { hasRecordedAudio: true })] }))
+          : HttpResponse.json(queue({ queued: [alert("Maria"), alert("João")] }));
+      }),
+    );
+    const { user } = renderWithClient(<AlertsPage />);
+    expect(await screen.findByRole("heading", { name: "Esperando sua aprovação (2)" })).toBeInTheDocument();
+    const row = (name: string) => within(screen.getByText(name).closest("li")!);
+    expect(row("Maria").getByLabelText("Ouvir")).toHaveAttribute("src", "/api/v1/recipients/me/alerts/Maria/audio");
+    expect(row("Maria").getByText(/Aprove até/)).toBeInTheDocument();
+
+    await user.click(row("Maria").getByRole("button", { name: "Aprovar" }));
+    expect(await screen.findByRole("heading", { name: "Esperando sua aprovação (1)" })).toBeInTheDocument();
+    await user.click(row("João").getByRole("button", { name: "Recusar" }));
+    expect(await screen.findByRole("heading", { name: "Na fila (2)" })).toBeInTheDocument();
+    expect(screen.queryByText(/Esperando sua aprovação/)).not.toBeInTheDocument();
+    expect(calls).toEqual(["approve Maria", "reject João"]);
+  });
+
+  it("shows the title of the video", async () => {
+    const youtube = { videoId: "v", title: "Me at the zoo", startSeconds: 0, playSeconds: 30 };
+    server.use(http.get("*/api/v1/recipients/me/alerts", () => HttpResponse.json(queue({ queued: [alert("Maria", { youtube })] }))));
+    renderWithClient(<AlertsPage />);
+    expect(await screen.findByText("vídeo: Me at the zoo")).toBeInTheDocument();
   });
 });

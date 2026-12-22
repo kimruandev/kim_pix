@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDebounced } from "@/lib/hooks";
 import { isApiError } from "./client";
-import type { TermsDocument } from "./types";
+import type { FeeQuote, RecipientFeeQuote, TermsDocument } from "./types";
 import { admin, donations, me, mfa, overlay, publicApi, recipients, settings, wallet } from "./endpoints";
 
 export const qk = {
@@ -99,7 +99,9 @@ export function useQuote({ slug, amount, donorPaysFee = false, enabled = true }:
   const debounced = useDebounced(amount, 300);
   const q = useQuery({
     queryKey: ["quote", slug ?? null, debounced, donorPaysFee],
-    queryFn: ({ signal }) => (slug ? publicApi.quote(slug, debounced, donorPaysFee, signal) : publicApi.feeQuote(debounced, signal)),
+    // Only a creator's quote says what can be attached.
+    queryFn: ({ signal }): Promise<FeeQuote & Partial<Pick<RecipientFeeQuote, "attachments">>> =>
+      slug ? publicApi.quote(slug, debounced, donorPaysFee, signal) : publicApi.feeQuote(debounced, signal),
     enabled: enabled && debounced !== "", // the amount may still be loading
     staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,

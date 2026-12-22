@@ -21,7 +21,7 @@ function Overlay() {
   const t = useT();
   const secret = decodeURIComponent(useParams<{ segredo: string }>().segredo);
   const preview = useSearchParams().get("preview") === "1";
-  const [view, setView] = useState<OverlayView>({ connected: false, alert: null, soundBlocked: false });
+  const [view, setView] = useState<OverlayView>({ connected: false, alert: null, soundBlocked: false, video: false });
   const [clicked, setClicked] = useState(false);
 
   useEffect(() => startOverlay(secret, setView), [secret]);
@@ -39,7 +39,17 @@ function Overlay() {
             transition={{ type: "spring", bounce: 0.4 }}
             className="w-full max-w-xl"
           >
-            <AlertCard large name={alert.donorName} amount={alert.amount} message={alert.message} />
+            {alert.youtube && view.video && (
+              // YouTube refuses to play without a referrer (error 153). This one only sends the site's address, never the secret.
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(alert.youtube.videoId)}?autoplay=1&start=${alert.youtube.startSeconds}&end=${alert.youtube.startSeconds + alert.youtube.playSeconds}&controls=0`}
+                title={alert.youtube.title}
+                allow="autoplay"
+                referrerPolicy="strict-origin-when-cross-origin"
+                className="mx-auto mb-4 aspect-video max-h-[50dvh] max-w-full rounded-2xl"
+              />
+            )}
+            <AlertCard large={!alert.youtube} name={alert.donorName} amount={alert.amount} message={alert.message} />
           </motion.div>
         )}
       </AnimatePresence>

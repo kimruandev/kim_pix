@@ -48,6 +48,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/recipients/{slug}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Tirar a imagem de um criador
+         * @description Para imagens improprias: a pagina volta a mostrar as iniciais. Vale tambem para um criador suspenso. Sem imagem, nao faz nada. O criador pode enviar outra depois. Vai para a auditoria (RECIPIENT_AVATAR_REMOVED_BY_ADMIN).
+         */
+        delete: operations["removeAdminRecipientAvatar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/voices": {
         parameters: {
             query?: never;
@@ -733,7 +753,7 @@ export interface paths {
         };
         /**
          * Audio da voz de um alerta
-         * @description O arquivo do audioUrl do evento "alert". O segredo vai no cabecalho X-Overlay-Key (com fetch) ou em ?key= (para usar direto no src de um <audio>). MP3 em producao; WAV no adaptador falso de TTS (desenvolvimento e staging).
+         * @description O arquivo do audioUrl do evento "alert": a voz ou o audio gravado pelo doador. O segredo vai no cabecalho X-Overlay-Key (com fetch) ou em ?key= (para usar direto no src de um <audio>). MP3 em producao; WAV no adaptador falso de TTS (desenvolvimento e staging).
          */
         get: operations["overlayAlertAudio"];
         put?: never;
@@ -884,6 +904,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/recipients/{slug}/audio-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar o audio gravado pelo doador
+         * @description Sem login. Formulario multipart com a gravacao no campo file, nos limites de attachments.audio da cotacao. O formato e conferido pelo conteudo e a duracao e medida aqui; guardamos so uma copia em MP3. Mande o uploadToken em audioUploadToken ao criar a doacao: vale ate expiresAt, para uma doacao e so para este criador. Um audio sem doacao paga e apagado pouco depois.
+         */
+        post: operations["uploadAudioMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/recipients/{slug}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Imagem do criador
+         * @description Use o avatarUrl pronto, direto no src da imagem. Com o v atual, a resposta pode ficar guardada por um ano; sem ele (ou com um antigo), vem a imagem atual, guardada por 5 minutos. 404 (avatar-not-found) se o criador nao tiver imagem, nao existir ou nao puder receber doacoes.
+         */
+        get: operations["publicRecipientAvatar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/recipients/{slug}/quote": {
         parameters: {
             query?: never;
@@ -893,7 +953,7 @@ export interface paths {
         };
         /**
          * Cotacao de uma doacao para este criador
-         * @description O que o doador paga, a taxa e o que o criador recebe, com o mesmo calculo da cobranca. O frontend mostra estes valores e nunca calcula taxa. Sem donorPaysFee, amount e o valor pago. Com donorPaysFee=true ("eu pago a taxa"), amount e o que o criador deve receber, e total e o menor valor que garante isso. amount precisa ser pelo menos o minimo do criador, e total no maximo o da plataforma.
+         * @description O que o doador paga, a taxa e o que o criador recebe, com o mesmo calculo da cobranca. O frontend mostra estes valores e nunca calcula taxa. Sem donorPaysFee, amount e o valor pago. Com donorPaysFee=true ("eu pago a taxa"), amount e o que o criador deve receber, e total e o menor valor que garante isso. amount precisa ser pelo menos o minimo do criador, e total no maximo o da plataforma. attachments diz o que da para anexar: enabled = mostrar a opcao; available = o valor atual ja libera.
          */
         get: operations["recipientFeeQuote"];
         put?: never;
@@ -1083,7 +1143,7 @@ export interface paths {
         head?: never;
         /**
          * Alterar perfil e configuracoes
-         * @description Campos ausentes ficam como estao. bio "" apaga a bio. socialLinks substitui a lista inteira ([] apaga todas). minDonationAmount fica entre o piso da plataforma e o maximo por doacao. O nome exibido na pagina e o nome de exibicao da conta (PATCH /api/v1/me). notifyOnDonation liga ou desliga o e-mail a cada doacao paga.
+         * @description Campos ausentes ficam como estao. bio "" apaga a bio. socialLinks substitui a lista inteira ([] apaga todas). minDonationAmount fica entre o piso da plataforma e o maximo por doacao. O nome exibido na pagina e o nome de exibicao da conta (PATCH /api/v1/me). notifyOnDonation liga ou desliga o e-mail a cada doacao paga. youtubeMinAmount e audioMessageMinAmount ficam entre o piso (minimums.youtubeFloor e minimums.audioMessageFloor em GET /api/v1/recipients/me/rules) e o maximo por doacao.
          */
         patch: operations["updateRecipient"];
         trace?: never;
@@ -1119,7 +1179,7 @@ export interface paths {
         put?: never;
         /**
          * Limpar a fila
-         * @description Todos os que esperam a vez viram SKIPPED. O que esta na tela continua.
+         * @description Todos os que esperam a vez, ou a aprovacao do audio, viram SKIPPED. O que esta na tela continua.
          */
         post: operations["clearAlertQueue"];
         delete?: never;
@@ -1228,6 +1288,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipients/me/alerts/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprovar o audio gravado
+         * @description O alerta entra na fila e toca o audio na vez dele, pela hora do pagamento. So enquanto canApprove (409 alert-not-awaiting-approval): depois de approvalDeadlineAt, o alerta sai so com texto. Para ter outra chance, reexiba a doacao.
+         */
+        post: operations["approveAlertAudio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipients/me/alerts/{id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ouvir o audio gravado de um alerta
+         * @description O audio que o doador gravou, aprovado ou nao, para o criador ouvir antes de decidir. Use direto no src de um <audio> (vai o cookie da sessao). So do proprio criador, com hasRecordedAudio.
+         */
+        get: operations["alertRecordedAudio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipients/me/alerts/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recusar o audio gravado
+         * @description O alerta entra na fila so com nome, valor e mensagem, agora e ao reexibir. Nao devolve a doacao. Para nao mostrar nada, use o skip.
+         */
+        post: operations["rejectAlertAudio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipients/me/alerts/{id}/replay": {
         parameters: {
             query?: never;
@@ -1239,7 +1359,7 @@ export interface paths {
         put?: never;
         /**
          * Reexibir uma doacao
-         * @description Poe a doacao do alerta de novo no fim da fila, inclusive uma NOT_LIVE. Exige o overlay conectado (409 overlay-offline). Nao vale para o alerta de teste nem para doacao devolvida (409 alert-not-replayable; veja canReplay).
+         * @description Poe a doacao do alerta de novo no fim da fila, inclusive uma NOT_LIVE. Exige o overlay conectado (409 overlay-offline). Nao vale para o alerta de teste nem para doacao devolvida (409 alert-not-replayable; veja canReplay). Um audio gravado que o criador nunca aprovou volta a esperar a aprovacao.
          */
         post: operations["replayAlert"];
         delete?: never;
@@ -1259,10 +1379,34 @@ export interface paths {
         put?: never;
         /**
          * Pular um alerta
-         * @description Tira um alerta da fila ou da tela (o overlay recebe o evento "skip" e esconde na hora). So vale para QUEUED e SHOWING (409 alert-not-skippable).
+         * @description Tira um alerta da fila ou da tela (o overlay recebe o evento "skip" e esconde na hora). So vale para QUEUED, AWAITING_APPROVAL e SHOWING (409 alert-not-skippable).
          */
         post: operations["skipAlert"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipients/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Enviar ou trocar a imagem
+         * @description Formulario multipart com o arquivo no campo file: JPEG, PNG ou WebP, parado, nos limites de avatar em GET /api/v1/public/form-rules. O tipo e conferido pelo conteudo, nao pelo nome. Guardamos so uma copia nova em JPEG: o quadrado do centro, de ate 512 x 512, sem metadados (como a localizacao) e com fundo branco no lugar da transparencia. avatarUrl muda a cada troca. Ate avatar.max_changes_per_day trocas em 24 horas.
+         */
+        put: operations["changeRecipientAvatar"];
+        post?: never;
+        /**
+         * Tirar a imagem
+         * @description A pagina volta a mostrar as iniciais. Sem imagem, nao muda nada.
+         */
+        delete: operations["removeRecipientAvatar"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1297,12 +1441,12 @@ export interface paths {
         };
         /**
          * Minhas palavras bloqueadas
-         * @description Somadas a lista global da plataforma, sao censuradas no nome do doador e na mensagem.
+         * @description Somadas a lista global da plataforma, sao censuradas no nome do doador e na mensagem. commonTerms e a lista pronta de palavras ofensivas comuns, que so vale com commonTermsEnabled ligado.
          */
         get: operations["recipientBlockedTerms"];
         /**
          * Trocar as palavras bloqueadas
-         * @description Substitui a lista inteira ([] apaga todas). Ate 500 termos, cada um com 2 a 50 caracteres. A comparacao ignora maiusculas, acentos, separadores ("p.a.l.a.v.r.a"), letras repetidas, trocas como 4->a e 0->o, e o plural com "s". Compara palavras inteiras, nunca um trecho dentro de outra palavra. Termos que so diferem nisso contam como um. Vale para as doacoes criadas depois.
+         * @description Substitui a lista inteira ([] apaga todas). Ate 500 termos, cada um com 2 a 50 caracteres. A comparacao ignora maiusculas, acentos, separadores ("p.a.l.a.v.r.a"), letras repetidas, trocas como 4->a e 0->o, e o plural com "s". Compara palavras inteiras, nunca um trecho dentro de outra palavra. Termos que so diferem nisso contam como um. Vale para as doacoes criadas depois. commonTermsEnabled liga ou desliga a lista pronta; ausente, fica como esta. As palavras dela nao entram em terms nem contam no limite.
          */
         put: operations["replaceRecipientBlockedTerms"];
         post?: never;
@@ -1724,6 +1868,8 @@ export interface components {
         };
         /** @description Estado da fila de alertas, para o painel do criador */
         AlertQueueState: {
+            /** @description Com um audio gravado esperando a sua aprovacao. Nao seguram a fila */
+            awaitingApproval?: components["schemas"]["AlertView"][];
             /** @description Ha um overlay conectado agora */
             live?: boolean;
             /** @description Fila pausada: os alertas acumulam sem tocar */
@@ -1745,6 +1891,15 @@ export interface components {
              * @example 10.00
              */
             amount?: string;
+            /**
+             * Format: date-time
+             * @description So esperando aprovacao: ate quando da para aprovar. Depois, o alerta sai sozinho, so com texto.
+             */
+            approvalDeadlineAt?: string | null;
+            /** @description Pode aprovar o audio (POST .../{id}/approve): ele toca na fila */
+            canApprove?: boolean;
+            /** @description Pode recusar o audio (POST .../{id}/reject): o alerta sai so com texto */
+            canReject?: boolean;
             /** @description Pode ser reexibido (doacao nao devolvida; o alerta de teste nao) */
             canReplay?: boolean;
             /**
@@ -1759,6 +1914,8 @@ export interface components {
             durationSeconds?: number;
             /** Format: date-time */
             finishedAt?: string | null;
+            /** @description A doacao tem um audio gravado pelo doador, para ouvir em GET /api/v1/recipients/me/alerts/{id}/audio. Falso depois que o arquivo e apagado. */
+            hasRecordedAudio?: boolean;
             /** Format: uuid */
             id?: string;
             /**
@@ -1779,6 +1936,8 @@ export interface components {
             status?: "QUEUED" | "AWAITING_APPROVAL" | "SHOWING" | "SHOWN" | "SKIPPED" | "NOT_LIVE";
             /** @description A doacao tinha voz, mas o audio nao ficou pronto a tempo (TTS falhou ou demorou) e o alerta saiu so com texto. Mostrar "voz falhou" com um botao "tentar de novo", que chama o reexibir (POST /api/v1/recipients/me/alerts/{id}/replay): ele gera o audio de novo e poe a doacao no fim da fila. Se falhar outra vez, o alerta novo tambem vem com voiceFailed. */
             voiceFailed?: boolean;
+            /** @description Video do YouTube do alerta */
+            youtube?: components["schemas"]["YouTubeClip"];
         };
         AmountRule: {
             /**
@@ -1799,6 +1958,70 @@ export interface components {
              */
             min?: string;
         };
+        AttachmentOptions: {
+            /** @description Audio gravado pelo doador. Nao pode ir junto com um video */
+            audio?: components["schemas"]["AudioOption"];
+            /** @description Video do YouTube. Nao pode ir junto com um audio */
+            youtube?: components["schemas"]["YouTubeOption"];
+        };
+        Attachments: {
+            /** Format: int32 */
+            audioMessageApprovalMinutes?: number;
+            /** Format: int32 */
+            audioMessageMaxSeconds?: number;
+            audioMessageOffered?: boolean;
+            /** Format: int32 */
+            youtubeMaxSeconds?: number;
+            youtubeOffered?: boolean;
+        };
+        AudioOption: {
+            /** @description O valor atual ja libera a opcao */
+            available?: boolean;
+            /**
+             * @description Formatos aceitos, em ordem de preferencia. Escolha o primeiro que MediaRecorder.isTypeSupported aceitar.
+             * @example [
+             *       "audio/webm",
+             *       "audio/mp4",
+             *       "audio/ogg"
+             *     ]
+             */
+            contentTypes?: string[];
+            /** @description O criador aceita: a pagina mostra a opcao */
+            enabled?: boolean;
+            /**
+             * Format: int32
+             * @description Maior arquivo aceito, em bytes
+             * @example 5242880
+             */
+            maxBytes?: number;
+            /**
+             * Format: int32
+             * @description Duracao maxima. Pare a gravacao aqui
+             * @example 45
+             */
+            maxSeconds?: number;
+            /**
+             * Format: decimal
+             * @description A partir de que valor, em R$ (o mesmo amount das vozes, sem a taxa)
+             * @example 5.00
+             */
+            minAmount?: string;
+        };
+        AudioUpload: {
+            /**
+             * Format: int32
+             * @description Duracao medida pelo servidor
+             * @example 12
+             */
+            durationSeconds?: number;
+            /**
+             * Format: date-time
+             * @description Ate quando o token vale
+             */
+            expiresAt?: string;
+            /** @description Mande em audioUploadToken ao criar a doacao. So aparece aqui */
+            uploadToken?: string;
+        };
         BankBalance: {
             /**
              * Format: decimal
@@ -1808,7 +2031,20 @@ export interface components {
             balance?: string;
         };
         BlockedTerms: {
+            /**
+             * @description Usar tambem a lista pronta de palavras comuns (commonTerms). Ausente = nao muda.
+             * @example true
+             */
+            commonTermsEnabled?: boolean | null;
             terms: string[];
+        };
+        BlockedTermsResponse: {
+            /** @description As palavras da lista pronta, para o criador ver o que esta ligando. A plataforma pode muda-las; a mudanca vale para todos que ligaram. */
+            commonTerms?: string[];
+            /** @description A lista pronta de palavras comuns esta ligada. Desligada por padrao. */
+            commonTermsEnabled?: boolean;
+            /** @description As palavras do proprio criador */
+            terms?: string[];
         };
         ChangePixKey: {
             /**
@@ -1848,6 +2084,8 @@ export interface components {
              * @example 10.00
              */
             amount: string;
+            /** @description Opcional: o uploadToken de POST /api/v1/public/recipients/{slug}/audio-messages, se attachments.audio.available na cotacao. Nao vai junto com youtubeUrl. Com audio, a voz nao le a mensagem. */
+            audioUploadToken?: string | null;
             /**
              * @description Nome mostrado no alerta e para o criador, ate 50 caracteres. Vazio = "Anônimo". Passa pela moderacao.
              * @example Fulano
@@ -1879,6 +2117,11 @@ export interface components {
              * @description Voz que le o nome e a mensagem, de GET /api/v1/public/recipients/{slug}/voices. Sem ela, usamos a primeira voz da pagina que vale para o valor. Sem mensagem, a doacao nao tem voz e este campo e ignorado.
              */
             voiceId?: string | null;
+            /**
+             * @description Opcional: um video do YouTube para tocar no alerta, se attachments.youtube.available na cotacao. Aceita youtube.com/watch, youtu.be, youtube.com/shorts e youtube.com/live, com HTTPS; t ou start no link diz de onde comecar. Conferimos no YouTube antes de criar o Pix e guardamos so o id, o comeco e o titulo moderado. Links dentro de message continuam sendo removidos.
+             * @example https://youtu.be/jNQXAC9IVRw?t=5
+             */
+            youtubeUrl?: string | null;
         };
         CsrfResponse: {
             headerName?: string;
@@ -1924,6 +2167,8 @@ export interface components {
              * @example 0.31
              */
             fee?: string;
+            /** @description Doacao feita com um audio gravado */
+            hasRecordedAudio?: boolean;
             /** @description Mensagem moderada */
             message?: string | null;
             /**
@@ -1956,6 +2201,8 @@ export interface components {
              * @description Voz que le o nome e a mensagem. null = sem voz
              */
             voiceId?: string | null;
+            /** @description Video que toca no alerta. null = sem video */
+            youtube?: components["schemas"]["YouTubeClip"];
         };
         DonationRecipient: {
             /** @example Ana Live */
@@ -2089,6 +2336,10 @@ export interface components {
             accountEmail?: components["schemas"]["FormRule"];
             /** @description Duracao do alerta no overlay, em segundos */
             alertDurationSeconds?: components["schemas"]["FormRule"];
+            /** @description Doacao minima que o criador pode pedir para um audio gravado */
+            audioMessageMinAmount?: components["schemas"]["AmountRule"];
+            /** @description Imagem do criador */
+            avatar?: components["schemas"]["ImageRule"];
             bio?: components["schemas"]["FormRule"];
             /** @description Cada palavra bloqueada. O minimo conta so letras e numeros, depois de tirar separadores e letras repetidas. */
             blockedTerm?: components["schemas"]["FormRule"];
@@ -2138,6 +2389,10 @@ export interface components {
             voiceProviderCode?: components["schemas"]["FormRule"];
             /** @description Admin: posicao da voz na lista */
             voiceSortOrder?: components["schemas"]["FormRule"];
+            /** @description Doacao minima que o criador pode pedir para um video do YouTube */
+            youtubeMinAmount?: components["schemas"]["AmountRule"];
+            /** @description Link do video do YouTube na doacao */
+            youtubeUrl?: components["schemas"]["FormRule"];
         };
         Hold: {
             /** Format: int32 */
@@ -2151,6 +2406,39 @@ export interface components {
             trusted?: boolean;
             /** Format: int32 */
             trustedRecipientHours?: number;
+        };
+        ImageRule: {
+            /**
+             * @description Tipos aceitos, para o accept do campo
+             * @example [
+             *       "image/jpeg",
+             *       "image/png",
+             *       "image/webp"
+             *     ]
+             */
+            contentTypes?: string[];
+            /**
+             * Format: int32
+             * @description Maior arquivo, em bytes
+             * @example 5242880
+             */
+            maxBytes?: number;
+            /**
+             * Format: int32
+             * @description Maior largura x altura
+             * @example 25000000
+             */
+            maxPixels?: number;
+            /**
+             * Format: int32
+             * @example 128
+             */
+            minHeight?: number;
+            /**
+             * Format: int32
+             * @example 128
+             */
+            minWidth?: number;
         };
         KeyRegistrationRequest: {
             /** @example ana@exemplo.com */
@@ -2294,6 +2582,11 @@ export interface components {
              * @example 20.00
              */
             minDonationAmount?: string;
+            /**
+             * Format: decimal
+             * @example 20.00
+             */
+            youtubeFloor?: string;
         };
         NewPassword: {
             /** @example outra-senha-bem-longa */
@@ -2310,7 +2603,7 @@ export interface components {
         Notification: {
             pix: components["schemas"]["Payment"][];
         };
-        /** @description Dado do evento SSE "alert". Mostrar por durationSeconds e depois confirmar com POST /api/v1/overlay/alerts/{id}/ack; o proximo so chega depois da confirmacao (ou do fim do tempo com folga). Com audioUrl, tocar a voz junto (durationSeconds ja cobre a voz inteira). */
+        /** @description Dado do evento SSE "alert". Mostrar por durationSeconds e depois confirmar com POST /api/v1/overlay/alerts/{id}/ack; o proximo so chega depois da confirmacao (ou do fim do tempo com folga). Com audioUrl, tocar a voz junto com o texto. Com youtube, tocar o video depois que a voz terminar (ou logo, sem voz), por playSeconds. durationSeconds ja cobre a voz e o video. O evento skip para os dois; o evento voice (voz silenciada) para so a voz, e o video continua. */
         OverlayAlert: {
             /**
              * Format: decimal
@@ -2319,7 +2612,7 @@ export interface components {
              */
             amount?: string;
             /**
-             * @description Audio da voz (MP3; WAV no ambiente de teste), a baixar com o segredo no cabecalho X-Overlay-Key ou em ?key=. Null se a doacao nao tiver voz ou se o TTS falhou (o alerta sai so com texto).
+             * @description Audio do alerta: a voz (MP3; WAV no ambiente de teste) ou o audio gravado pelo doador (MP3), a baixar com o segredo no cabecalho X-Overlay-Key ou em ?key=. Null se nao houver audio, se o TTS falhou ou se o audio gravado nao foi aprovado (o alerta sai so com texto).
              * @example /api/v1/overlay/alerts/3f2b.../audio
              */
             audioUrl?: string | null;
@@ -2346,6 +2639,8 @@ export interface components {
             kind?: "DONATION" | "REPLAY" | "TEST";
             /** @description Mensagem moderada; null se nao houver */
             message?: string | null;
+            /** @description Video para tocar depois da voz. Null = sem video. O YouTube recusa o player (erro 153) se a pagina nao mandar o Referer: use referrerpolicy strict-origin-when-cross-origin no iframe */
+            youtube?: components["schemas"]["YouTubeClip"];
         };
         OverlayResponse: {
             /**
@@ -2759,7 +3054,7 @@ export interface components {
         Problem: {
             /**
              * Format: date-time
-             * @description Em slug-change-too-soon, pix-key-cooldown e too-many-verification-attempts: quando fica liberado.
+             * @description Em slug-change-too-soon, pix-key-cooldown, too-many-verification-attempts e too-many-image-changes: quando fica liberado.
              */
             availableAt?: string;
             /**
@@ -2767,7 +3062,7 @@ export interface components {
              * @example slug-taken
              * @enum {string}
              */
-            code: "account-suspended" | "age-not-confirmed" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "forbidden" | "idempotency-key-reused" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable";
+            code: "account-suspended" | "age-not-confirmed" | "alert-not-awaiting-approval" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-amount-too-low" | "audio-invalid" | "audio-not-allowed" | "audio-not-found" | "audio-too-large" | "audio-too-long" | "audio-type-not-supported" | "audio-unavailable" | "audio-upload-expired" | "avatar-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "forbidden" | "idempotency-key-reused" | "image-animated" | "image-dimensions-invalid" | "image-invalid" | "image-too-large" | "image-type-not-supported" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "media-conflict" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-audio-uploads" | "too-many-image-changes" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable" | "youtube-amount-too-low" | "youtube-link-invalid" | "youtube-not-allowed" | "youtube-unavailable" | "youtube-video-unavailable";
             /** @description Em terms-outdated: a versao que precisa ser aceita. */
             currentVersion?: string;
             /**
@@ -2796,16 +3091,46 @@ export interface components {
              */
             maxAmount?: string;
             /**
+             * Format: int32
+             * @description Em image-too-large e audio-too-large: maior arquivo aceito, em bytes.
+             * @example 5242880
+             */
+            maxBytes?: number;
+            /**
+             * Format: int32
+             * @description Em image-dimensions-invalid: maior largura x altura aceita.
+             * @example 25000000
+             */
+            maxPixels?: number;
+            /**
+             * Format: int32
+             * @description Em audio-too-long: duracao maxima, em segundos.
+             * @example 45
+             */
+            maxSeconds?: number;
+            /**
              * @description Em step-up-required, sempre presente: o metodo para confirmar a identidade. Com EMAIL_OTP, peca o codigo em POST /api/v1/me/step-up/email-code.
              * @enum {string}
              */
             method?: "APP_TOTP" | "EMAIL_OTP";
             /**
              * Format: decimal
-             * @description Em invalid-amount: menor valor aceito, em R$.
+             * @description Em invalid-amount, youtube-amount-too-low e audio-amount-too-low: menor valor aceito, em R$.
              * @example 1.00
              */
             minAmount?: string;
+            /**
+             * Format: int32
+             * @description Em image-dimensions-invalid: menor altura aceita, em pixels.
+             * @example 128
+             */
+            minHeight?: number;
+            /**
+             * Format: int32
+             * @description Em image-dimensions-invalid: menor largura aceita, em pixels.
+             * @example 128
+             */
+            minWidth?: number;
             /**
              * @description Em terms-outdated: qual texto mudou (termos do criador, termos do doador ou politica de privacidade).
              * @enum {string}
@@ -2838,6 +3163,11 @@ export interface components {
             googleLoginUrl?: string;
         };
         PublicRecipientResponse: {
+            /**
+             * @description Imagem do criador (quadrada), pronta para o src. Nulo = mostre as iniciais.
+             * @example /api/v1/public/recipients/ana-live/avatar?v=6f1c0f0e
+             */
+            avatarUrl?: string | null;
             bio?: string | null;
             /**
              * Format: decimal
@@ -2941,7 +3271,58 @@ export interface components {
             /** @description Proximas liberacoes (ate 50), as mais proximas primeiro */
             upcomingReleases?: components["schemas"]["UpcomingRelease"][];
         };
+        /** @description Cotacao de uma doacao para um criador, com o mesmo calculo da cobranca */
+        RecipientFeeQuote: {
+            /**
+             * Format: decimal
+             * @description Valor escolhido. Com donorPaysFee, e o que o criador recebe
+             * @example 10.00
+             */
+            amount?: string;
+            /** @description O que da para anexar neste valor */
+            attachments?: components["schemas"]["AttachmentOptions"];
+            donorPaysFee?: boolean;
+            /**
+             * Format: decimal
+             * @description Taxa da plataforma
+             * @example 0.31
+             */
+            fee?: string;
+            /**
+             * Format: decimal
+             * @description O que o criador recebe
+             * @example 10.00
+             */
+            net?: string;
+            /**
+             * Format: decimal
+             * @description O que o doador paga
+             * @example 10.31
+             */
+            total?: string;
+            /**
+             * Format: int32
+             * @description Quantos caracteres da mensagem a voz le neste valor. null = a mensagem inteira. O texto na tela aparece sempre completo.
+             * @example 150
+             */
+            voiceMaxChars?: number | null;
+        };
         RecipientResponse: {
+            /** @description O doador pode mandar um audio gravado. Desligado por padrao */
+            audioMessageEnabled?: boolean;
+            /**
+             * Format: decimal
+             * @description Doacao minima para mandar um audio, em R$ (nunca abaixo do piso)
+             * @example 5.00
+             */
+            audioMessageMinAmount?: string;
+            /** @description Cada audio espera o criador ouvir e aprovar. Ligado por padrao. Desligado, o audio toca sem nenhum filtro: avise o criador do risco. */
+            audioMessageNeedsApproval?: boolean;
+            /**
+             * @description Imagem do criador (quadrada), pronta para o src. Muda a cada troca. Nulo = mostre as iniciais.
+             * @example /api/v1/public/recipients/ana-live/avatar?v=6f1c0f0e
+             */
+            avatarUrl?: string | null;
             bio?: string | null;
             /** @description Pode trocar o slug agora (decidido pelo servidor). slugChangeAvailableAt e so para mostrar a data. */
             canChangeSlug?: boolean;
@@ -2984,8 +3365,17 @@ export interface components {
             /** Format: date-time */
             termsAcceptedAt?: string;
             termsVersion?: string;
+            /** @description O doador pode anexar um video do YouTube. Desligado por padrao */
+            youtubeEnabled?: boolean;
+            /**
+             * Format: decimal
+             * @description Doacao minima para anexar um video, em R$ (nunca abaixo do piso)
+             * @example 5.00
+             */
+            youtubeMinAmount?: string;
         };
         RecipientRules: {
+            attachments?: components["schemas"]["Attachments"];
             fee?: components["schemas"]["Fee"];
             hold?: components["schemas"]["Hold"];
             minimums?: components["schemas"]["Minimums"];
@@ -3350,6 +3740,22 @@ export interface components {
         };
         UpdateRecipient: {
             /**
+             * @description Aceitar audios gravados nas doacoes
+             * @example true
+             */
+            audioMessageEnabled?: boolean | null;
+            /**
+             * Format: decimal
+             * @description Doacao minima para mandar um audio, em R$
+             * @example 5.00
+             */
+            audioMessageMinAmount?: string | null;
+            /**
+             * @description Ouvir e aprovar cada audio antes de tocar
+             * @example true
+             */
+            audioMessageNeedsApproval?: boolean | null;
+            /**
              * @description Ate 300 caracteres. "" apaga.
              * @example Lives de música toda sexta às 20h.
              */
@@ -3367,6 +3773,17 @@ export interface components {
             notifyOnDonation?: boolean | null;
             /** @description Substitui a lista inteira. Uma entrada por rede. */
             socialLinks?: components["schemas"]["SocialLinkRequest"][] | null;
+            /**
+             * @description Aceitar videos do YouTube nas doacoes
+             * @example true
+             */
+            youtubeEnabled?: boolean | null;
+            /**
+             * Format: decimal
+             * @description Doacao minima para anexar um video, em R$
+             * @example 5.00
+             */
+            youtubeMinAmount?: string | null;
         };
         VerificationAttempt: {
             /** Format: date-time */
@@ -3453,6 +3870,49 @@ export interface components {
         VoiceSelection: {
             /** @description As vozes que aparecem na pagina (pelo menos uma) */
             enabledVoiceIds: string[];
+        };
+        /** @description Trecho de um video do YouTube anexado a doacao */
+        YouTubeClip: {
+            /**
+             * Format: int32
+             * @description Quantos segundos tocar. O video pode acabar antes
+             * @example 30
+             */
+            playSeconds?: number;
+            /**
+             * Format: int32
+             * @description De onde comecar, em segundos
+             * @example 0
+             */
+            startSeconds?: number;
+            /**
+             * @description Titulo no YouTube, moderado como a mensagem
+             * @example Me at the zoo
+             */
+            title?: string;
+            /**
+             * @description Id do video. Monte o player com ele: https://www.youtube-nocookie.com/embed/{videoId}
+             * @example jNQXAC9IVRw
+             */
+            videoId?: string;
+        };
+        YouTubeOption: {
+            /** @description O valor atual ja libera a opcao */
+            available?: boolean;
+            /** @description O criador aceita: a pagina mostra a opcao */
+            enabled?: boolean;
+            /**
+             * Format: int32
+             * @description Quantos segundos do video tocam na live
+             * @example 30
+             */
+            maxSeconds?: number;
+            /**
+             * Format: decimal
+             * @description A partir de que valor, em R$ (o mesmo amount das vozes, sem a taxa)
+             * @example 5.00
+             */
+            minAmount?: string;
         };
     };
     responses: never;
@@ -3616,6 +4076,62 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "pix-unavailable";
+                    };
+                };
+            };
+        };
+    };
+    removeAdminRecipientAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid, forbidden. forbidden: a conta nao e de admin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid" | "forbidden";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: recipient-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "recipient-not-found";
                     };
                 };
             };
@@ -5825,7 +6341,7 @@ export interface operations {
                     "application/json": components["schemas"]["Donation"];
                 };
             };
-            /** @description Bad Request. Codigos: validation-error, bad-request, invalid-amount, voice-unavailable, voice-amount-too-low. Traz minAmount e maxAmount. A voz foi desativada ou tirada da pagina pelo criador. Recarregue as vozes. A voz exige um valor maior. Traz minAmount. */
+            /** @description Bad Request. Codigos: validation-error, bad-request, invalid-amount, voice-unavailable, voice-amount-too-low, youtube-link-invalid, youtube-video-unavailable, youtube-not-allowed, youtube-amount-too-low, audio-upload-expired, audio-not-allowed, audio-amount-too-low, media-conflict. Traz minAmount e maxAmount. A voz foi desativada ou tirada da pagina pelo criador. Recarregue as vozes. A voz exige um valor maior. Traz minAmount. Os de youtube trazem fieldErrors.youtubeUrl e os de audio, fieldErrors.audioUploadToken; os amount-too-low trazem minAmount. youtube-video-unavailable: nao existe, e privado ou nao pode ser incorporado. audio-upload-expired: o token venceu, ja foi usado ou nao vale para este criador; grave de novo. media-conflict: video e audio na mesma doacao. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5833,7 +6349,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "validation-error" | "bad-request" | "invalid-amount" | "voice-unavailable" | "voice-amount-too-low";
+                        code?: "validation-error" | "bad-request" | "invalid-amount" | "voice-unavailable" | "voice-amount-too-low" | "youtube-link-invalid" | "youtube-video-unavailable" | "youtube-not-allowed" | "youtube-amount-too-low" | "audio-upload-expired" | "audio-not-allowed" | "audio-amount-too-low" | "media-conflict";
                     };
                 };
             };
@@ -5873,7 +6389,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Service Unavailable. Codigos: pix-unavailable. O banco nao respondeu. Tente de novo. */
+            /** @description Service Unavailable. Codigos: pix-unavailable, youtube-unavailable. O banco ou o YouTube nao respondeu. Tente de novo. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -5881,7 +6397,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "pix-unavailable";
+                        code?: "pix-unavailable" | "youtube-unavailable";
                     };
                 };
             };
@@ -6034,6 +6550,170 @@ export interface operations {
             };
         };
     };
+    uploadAudioMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioUpload"];
+                };
+            };
+            /** @description Bad Request. Codigos: validation-error, bad-request, audio-not-allowed, audio-invalid, audio-too-long. audio-not-allowed: o criador nao aceita audio. audio-invalid: arquivo danificado, vazio ou sem audio. audio-too-long traz maxSeconds. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "validation-error" | "bad-request" | "audio-not-allowed" | "audio-invalid" | "audio-too-long";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: recipient-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "recipient-not-found";
+                    };
+                };
+            };
+            /** @description Content Too Large. Codigos: audio-too-large. Traz maxBytes. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "audio-too-large";
+                    };
+                };
+            };
+            /** @description Unsupported Media Type. Codigos: audio-type-not-supported. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "audio-type-not-supported";
+                    };
+                };
+            };
+            /** @description Too Many Requests. Codigos: too-many-audio-uploads. Espere retryAfterSeconds. */
+            429: {
+                headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "too-many-audio-uploads";
+                    };
+                };
+            };
+            /** @description Service Unavailable. Codigos: audio-unavailable. O servidor nao conseguiu converter o audio agora. Tente de novo. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "audio-unavailable";
+                    };
+                };
+            };
+        };
+    };
+    publicRecipientAvatar: {
+        parameters: {
+            query?: {
+                /** @description Versao da imagem, ja incluida em avatarUrl */
+                v?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A imagem */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Bad Request. Codigos: bad-request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "bad-request";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: avatar-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "avatar-not-found";
+                    };
+                };
+            };
+        };
+    };
     recipientFeeQuote: {
         parameters: {
             query: {
@@ -6058,7 +6738,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FeeQuote"];
+                    "application/json": components["schemas"]["RecipientFeeQuote"];
                 };
             };
             /** @description Bad Request. Codigos: bad-request, invalid-amount. Fora dos limites. Traz minAmount e maxAmount. */
@@ -6959,6 +7639,192 @@ export interface operations {
             };
         };
     };
+    approveAlertAudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertQueueState"];
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient, alert-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient" | "alert-not-found";
+                    };
+                };
+            };
+            /** @description Conflict. Codigos: alert-not-awaiting-approval. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "alert-not-awaiting-approval";
+                    };
+                };
+            };
+        };
+    };
+    alertRecordedAudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O audio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": string;
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient, alert-not-found, audio-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient" | "alert-not-found" | "audio-not-found";
+                    };
+                };
+            };
+        };
+    };
+    rejectAlertAudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertQueueState"];
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient, alert-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient" | "alert-not-found";
+                    };
+                };
+            };
+            /** @description Conflict. Codigos: alert-not-awaiting-approval. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "alert-not-awaiting-approval";
+                    };
+                };
+            };
+        };
+    };
     replayAlert: {
         parameters: {
             query?: never;
@@ -7099,6 +7965,175 @@ export interface operations {
             };
         };
     };
+    changeRecipientAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipientResponse"];
+                };
+            };
+            /** @description Bad Request. Codigos: validation-error, bad-request, image-invalid, image-dimensions-invalid. image-invalid: arquivo danificado. image-dimensions-invalid traz minWidth, minHeight e maxPixels. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "validation-error" | "bad-request" | "image-invalid" | "image-dimensions-invalid";
+                    };
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient";
+                    };
+                };
+            };
+            /** @description Content Too Large. Codigos: image-too-large. Traz maxBytes. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "image-too-large";
+                    };
+                };
+            };
+            /** @description Unsupported Media Type. Codigos: image-type-not-supported, image-animated. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "image-type-not-supported" | "image-animated";
+                    };
+                };
+            };
+            /** @description Too Many Requests. Codigos: too-many-image-changes. Traz availableAt. */
+            429: {
+                headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "too-many-image-changes";
+                    };
+                };
+            };
+        };
+    };
+    removeRecipientAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipientResponse"];
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient";
+                    };
+                };
+            };
+        };
+    };
     recipientBalance: {
         parameters: {
             query?: never;
@@ -7158,7 +8193,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BlockedTerms"];
+                    "application/json": components["schemas"]["BlockedTermsResponse"];
                 };
             };
             /** @description Unauthorized. Codigos: unauthenticated. */
@@ -7206,7 +8241,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BlockedTerms"];
+                    "application/json": components["schemas"]["BlockedTermsResponse"];
                 };
             };
             /** @description Bad Request. Codigos: validation-error, bad-request. */

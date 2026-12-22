@@ -6,6 +6,8 @@ export interface OverlayView {
   alert: OverlayAlert | null;
   /** The browser refused to play sound before a click. Does not happen in OBS. */
   soundBlocked: boolean;
+  /** The alert's video plays after the voice, or at once when there is none. */
+  video: boolean;
 }
 
 const ACK_ATTEMPTS = 4;
@@ -16,7 +18,7 @@ const ACK_ATTEMPTS = 4;
  */
 export function startOverlay(secret: string, onChange: (view: OverlayView) => void) {
   const key = encodeURIComponent(secret);
-  let view: OverlayView = { connected: false, alert: null, soundBlocked: false };
+  let view: OverlayView = { connected: false, alert: null, soundBlocked: false, video: false };
   let timer: ReturnType<typeof setTimeout> | undefined;
   let audio: HTMLAudioElement | null = null;
   let lastShown: string | null = null;
@@ -31,14 +33,22 @@ export function startOverlay(secret: string, onChange: (view: OverlayView) => vo
     audio = null;
   }
 
+  function startVideo() {
+    if (view.alert?.youtube && !view.video) update({ video: true });
+  }
+
   function playAudio(url: string) {
     const a = new Audio(`${url}?key=${key}`);
     audio = a;
+    const finished = () => audio === a && startVideo();
+    a.onended = finished;
+    a.onerror = finished;
     a.play().then(
       () => update({ soundBlocked: false }),
       // Any other failure (e.g. the audio is gone): the alert goes on, only with text.
       (e: unknown) => {
         if (audio === a && e instanceof DOMException && e.name === "NotAllowedError") update({ soundBlocked: true });
+        finished();
       },
     );
   }
@@ -59,7 +69,7 @@ export function startOverlay(secret: string, onChange: (view: OverlayView) => vo
   function hide() {
     clearTimeout(timer);
     stopAudio();
-    update({ alert: null });
+    update({ alert: null, video: false });
   }
 
   function show(alert: OverlayAlert) {
@@ -69,6 +79,7 @@ export function startOverlay(secret: string, onChange: (view: OverlayView) => vo
     lastShown = alert.id;
     update({ alert });
     if (alert.audioUrl) playAudio(alert.audioUrl);
+    else startVideo();
     timer = setTimeout(() => {
       hide();
       void ack(alert.id);
@@ -84,7 +95,10 @@ export function startOverlay(secret: string, onChange: (view: OverlayView) => vo
         if ((JSON.parse(data) as { id: string }).id === view.alert?.id) hide(); // no ack for a skipped alert
       },
       voice: (data) => {
-        if ((JSON.parse(data) as { muted: boolean }).muted) stopAudio();
+        if ((JSON.parse(data) as { muted: boolean }).muted) {
+          stopAudio();
+          startVideo();
+        }
       },
     },
     (connected) => update({ connected }),

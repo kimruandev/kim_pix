@@ -4,7 +4,7 @@ import { FakeEventSource } from "@/test/fake-event-source";
 import { server } from "@/test/server";
 import { startOverlay, type OverlayView } from "./overlay-player";
 
-const audios: { url: string; pause: ReturnType<typeof vi.fn> }[] = [];
+const audios: { url: string; onended?: () => void; pause: ReturnType<typeof vi.fn> }[] = [];
 const alert = (id: string, extra = {}) => ({
   id,
   kind: "DONATION",
@@ -12,6 +12,7 @@ const alert = (id: string, extra = {}) => ({
   amount: "10.00",
   message: "Oi",
   audioUrl: null,
+  youtube: null,
   durationSeconds: 8,
   ...extra,
 });
@@ -30,6 +31,7 @@ beforeEach(() => {
     "Audio",
     class {
       pause = vi.fn();
+      onended?: () => void;
       constructor(public url: string) {
         audios.push(this);
       }
@@ -82,6 +84,27 @@ describe("startOverlay", () => {
     FakeEventSource.last.emit("voice", { muted: true });
     expect(audios[0].pause).toHaveBeenCalled();
     expect(view.alert?.id).toBe("a1");
+  });
+
+  const youtube = { videoId: "v1", title: "Vídeo", startSeconds: 5, playSeconds: 30 };
+
+  it("starts the video at once without a voice, and only after the voice when there is one", () => {
+    FakeEventSource.last.emit("alert", alert("a1", { youtube }));
+    expect(view.video).toBe(true);
+    FakeEventSource.last.emit("skip", { id: "a1" });
+    expect(view.video).toBe(false);
+
+    FakeEventSource.last.emit("alert", alert("a2", { youtube, audioUrl: "/x" }));
+    expect(view.video).toBe(false);
+    audios[0].onended!();
+    expect(view.video).toBe(true);
+  });
+
+  it("goes on to the video when the voice is muted", () => {
+    FakeEventSource.last.emit("alert", alert("a1", { youtube, audioUrl: "/x" }));
+    FakeEventSource.last.emit("voice", { muted: true });
+    expect(audios[0].pause).toHaveBeenCalled();
+    expect(view.video).toBe(true);
   });
 
   it("does not play a repeated alert twice, but confirms it again", async () => {

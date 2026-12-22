@@ -23,7 +23,16 @@ if (!window.matchMedia) {
 Element.prototype.scrollIntoView = vi.fn();
 
 // Every test talks to an MSW mock of the KimPix API; unknown requests fail the test.
-beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: "error" });
+  // Vitest 5 cannot send a file held by jsdom 31: uploads go out with a placeholder content. As in the
+  // browser, the multipart Content-Type is only added when the code did not set one.
+  const send = globalThis.fetch;
+  globalThis.fetch = (input, init) =>
+    init?.body instanceof FormData
+      ? send(input, { ...init, body: "file", headers: { "Content-Type": "multipart/form-data; boundary=x", ...(init.headers as Record<string, string>) } })
+      : send(input, init);
+});
 afterEach(() => {
   cleanup();
   localStorage.clear();

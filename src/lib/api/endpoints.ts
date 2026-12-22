@@ -3,6 +3,13 @@ import type * as T from "./types";
 
 const V1 = "/api/v1";
 
+/** The multipart body of the upload endpoints. */
+function upload(file: Blob) {
+  const form = new FormData();
+  form.append("file", file);
+  return form;
+}
+
 export type LoginResult =
   | { kind: "done"; me: T.MeResponse }
   | { kind: "mfa"; challenge: T.MfaChallengeResponse };
@@ -72,7 +79,7 @@ export const publicApi = {
   voices: (slug: string, amount: string, signal?: AbortSignal) =>
     api<T.PublicVoice[]>(`${V1}/public/recipients/${encodeURIComponent(slug)}/voices`, { query: { amount }, signal }),
   quote: (slug: string, amount: string, donorPaysFee: boolean, signal?: AbortSignal) =>
-    api<T.FeeQuote>(`${V1}/public/recipients/${encodeURIComponent(slug)}/quote`, {
+    api<T.RecipientFeeQuote>(`${V1}/public/recipients/${encodeURIComponent(slug)}/quote`, {
       query: { amount, donorPaysFee: String(donorPaysFee) },
       signal,
     }),
@@ -83,6 +90,9 @@ export const publicApi = {
 
 export const donations = {
   create: (body: T.CreateDonation) => api<T.Donation>(`${V1}/public/donations`, { method: "POST", body }),
+  /** Sends a recording. The token it answers goes in audioUploadToken. */
+  uploadAudio: (slug: string, audio: Blob) =>
+    api<T.AudioUpload>(`${V1}/public/recipients/${encodeURIComponent(slug)}/audio-messages`, { method: "POST", body: upload(audio) }),
   get: (token: string) => api<T.Donation>(`${V1}/public/donations/${encodeURIComponent(token)}`),
 };
 
@@ -91,6 +101,8 @@ export const recipients = {
   activate: (body: T.ActivateRecipient) => api<T.RecipientResponse>(`${V1}/recipients`, { method: "POST", body }),
   me: () => api<T.RecipientResponse>(`${V1}/recipients/me`),
   update: (body: T.UpdateRecipient) => api<T.RecipientResponse>(`${V1}/recipients/me`, { method: "PATCH", body }),
+  setAvatar: (image: File) => api<T.RecipientResponse>(`${V1}/recipients/me/avatar`, { method: "PUT", body: upload(image) }),
+  removeAvatar: () => api<T.RecipientResponse>(`${V1}/recipients/me/avatar`, { method: "DELETE" }),
   rules: () => api<T.RecipientRules>(`${V1}/recipients/me/rules`),
   changeSlug: (body: T.ChangeSlug) => api<T.RecipientResponse>(`${V1}/recipients/me/slug`, { method: "PUT", body }),
   slugAvailability: (slug: string, signal?: AbortSignal) =>
@@ -112,8 +124,8 @@ export const wallet = {
 };
 
 export const settings = {
-  blockedTerms: () => api<T.BlockedTerms>(`${RM}/blocked-terms`),
-  saveBlockedTerms: (terms: string[]) => api<T.BlockedTerms>(`${RM}/blocked-terms`, { method: "PUT", body: { terms } }),
+  blockedTerms: () => api<T.BlockedTermsResponse>(`${RM}/blocked-terms`),
+  saveBlockedTerms: (body: T.BlockedTerms) => api<T.BlockedTermsResponse>(`${RM}/blocked-terms`, { method: "PUT", body }),
   voices: () => api<T.RecipientVoice[]>(`${RM}/voices`),
   saveVoices: (enabledVoiceIds: string[]) => api<T.RecipientVoice[]>(`${RM}/voices`, { method: "PUT", body: { enabledVoiceIds } }),
 };
@@ -138,6 +150,10 @@ export const alerts = {
   unmuteVoice: () => alertAction("unmute-voice"),
   skip: (id: string) => alertAction(`${id}/skip`),
   replay: (id: string) => alertAction(`${id}/replay`),
+  approve: (id: string) => alertAction(`${id}/approve`),
+  reject: (id: string) => alertAction(`${id}/reject`),
+  /** The donor's recording, for the creator to listen to. */
+  audioUrl: (id: string) => `${RM}/alerts/${id}/audio`,
 };
 
 export const admin = {
@@ -147,6 +163,7 @@ export const admin = {
   voices: () => api<T.AdminVoice[]>(`${V1}/admin/voices`),
   createVoice: (body: T.AdminVoiceCreate) => api<T.AdminVoice>(`${V1}/admin/voices`, { method: "POST", body }),
   updateVoice: (id: string, body: T.AdminVoiceUpdate) => api<T.AdminVoice>(`${V1}/admin/voices/${id}`, { method: "PATCH", body }),
+  removeAvatar: (slug: string) => api<void>(`${V1}/admin/recipients/${encodeURIComponent(slug)}/avatar`, { method: "DELETE" }),
   voiceSampleUrl: (id: string) => `${V1}/admin/voices/${id}/sample`,
 };
 
