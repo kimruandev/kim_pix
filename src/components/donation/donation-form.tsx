@@ -6,7 +6,9 @@ import { Heart, QrCode, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { TermsLink } from "@/components/account/terms-link";
+import { AttachmentPicker, type AttachmentKind } from "@/components/donation/attachment-picker";
 import { AlertCard } from "@/components/donation/alert-card";
+import { useRecorder, type Recording } from "@/components/donation/use-recorder";
 import { resolveVoice, VoicePicker } from "@/components/donation/voice-picker";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, FormError, Input, Textarea } from "@/components/ui/form";
@@ -32,6 +34,9 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
   const [email, setEmail] = useState("");
   const [payFee, setPayFee] = useState(false);
   const [voiceId, setVoiceId] = useState<string | null>(null);
+  const [kind, setKind] = useState<AttachmentKind>("none");
+  const [link, setLink] = useState("");
+  const recorder = useRecorder();
   const [terms, setTerms] = useState(false);
   const [termsError, setTermsError] = useState(false);
 
@@ -49,20 +54,26 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
   const hasMessage = message.trim().length > 0;
   const { voice, replaced } = resolveVoice(voices.data ?? [], voiceId);
 
+  // Chosen but no longer allowed by the amount: it stays on screen and is not sent.
+  const attachments = quote.data?.attachments;
+  const videoUrl = kind === "youtube" && attachments?.youtube.available ? link.trim() : "";
+  const recording = kind === "audio" && attachments?.audio.available ? recorder.recording : null;
+  const upload = useMutation({ mutationFn: (rec: Recording) => donations.uploadAudio(r.slug, rec.blob) });
+  const sent = recorder.recording && upload.variables === recorder.recording ? upload.data : undefined;
+
   const create = useMutation({
-    mutationFn: () =>
-      donations.create({
-        slug: r.slug,
-        amount: money,
-        donorPaysFee: payFee,
-        donorName: name.trim() || null,
-        message: hasMessage ? message.trim() : null,
-        voiceId: hasMessage && voice?.id === voiceId ? voiceId : null, // without a choice, the backend picks the default
-        receiptEmail: email.trim() || null,
-        acceptTerms: true,
-        acceptedTermsVersion: donorTerms.data!.version,
-        acceptedPrivacyVersion: privacy.data!.version,
-      }),
+    mutationFn: async () => {
+      if (!recording) return send();
+      const uploadAndSend = async () => send((await upload.mutateAsync(recording)).uploadToken);
+      // After a refusal for another reason, the token can still be used. Whether it expired is the backend's call.
+      if (!sent) return uploadAndSend();
+      try {
+        return await send(sent.uploadToken);
+      } catch (e) {
+        if (isApiError(e, "audio-upload-expired")) return uploadAndSend();
+        throw e;
+      }
+    },
     onSuccess: (d) => {
       qc.setQueryData(qk.donation(d.token), d);
       router.push(`/doacao/${encodeURIComponent(d.token)}`);
@@ -78,14 +89,32 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
       }
     },
   });
+
+  function send(audioUploadToken?: string) {
+    return donations.create({
+      slug: r.slug,
+      amount: money,
+      donorPaysFee: payFee,
+      donorName: name.trim() || null,
+      message: hasMessage ? message.trim() : null,
+      voiceId: hasMessage && !recording && voice?.id === voiceId ? voiceId : null, // without a choice, the backend picks the default
+      youtubeUrl: videoUrl || undefined,
+      audioUploadToken,
+      receiptEmail: email.trim() || null,
+      acceptTerms: true,
+      acceptedTermsVersion: donorTerms.data!.version,
+      acceptedPrivacyVersion: privacy.data!.version,
+    });
+  }
+
   const termsFailure = donorTerms.error ?? privacy.error;
   const fields = isApiError(create.error) ? create.error.fieldErrors : {};
-  const general = create.error && !SHOWN_FIELDS.some((f) => fields[f]) ? errorText(create.error) : null;
+  const general = create.error && !(SHOWN_FIELDS.some((f) => fields[f]) || (videoUrl && fields.youtubeUrl)) ? errorText(create.error) : null;
 
   const q = outOfRange ? undefined : quote.data;
   const total = q?.total ?? money;
   const cutAt = q?.voiceMaxChars ?? null;
-  const cutVoice = cutAt !== null && message.trim().length > cutAt;
+  const cutVoice = !recording && cutAt !== null && message.trim().length > cutAt;
   const shownName = name.trim() || info.anonymousDonorName;
 
   return (
@@ -149,7 +178,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
             <Textarea id="msg" value={message} maxLength={info.messageMaxChars} onChange={(e) => setMessage(e.target.value)} placeholder={t("components.donation.donation-form.deixe-um-recado-para", { displayName: r.displayName })} />
           </Field>
 
-          {hasMessage && !!voices.data?.length && (
+          {hasMessage && !recording && !!voices.data?.length && (
             <>
               <VoicePicker voices={voices.data} selected={voice} replaced={replaced} onSelect={setVoiceId} />
               {cutVoice && (
@@ -160,10 +189,28 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
             </>
           )}
 
+          {attachments && (
+            <AttachmentPicker
+              options={attachments}
+              kind={kind}
+              onKind={setKind}
+              displayName={r.displayName}
+              link={link}
+              onLink={(v) => {
+                setLink(v);
+                if (fields.youtubeUrl) create.reset();
+              }}
+              linkError={fields.youtubeUrl}
+              recorder={recorder}
+              sending={upload.isPending}
+              sentSeconds={sent?.durationSeconds}
+            />
+          )}
+
           <Field label={t("components.donation.donation-form.e-mail-para-o-recibo-opcional")} htmlFor="receipt" error={fields.receiptEmail} hint={t("components.donation.donation-form.usado-so-para-enviar-o-recibo")}>
             <Input id="receipt" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("components.donation.donation-form.voce-exemplo-com")} />
             {me && (
-              <Checkbox className="mt-2.5" checked={email === me.email} onChange={(e) => setEmail(e.target.checked ? me.email : "")} label={<span className="break-all">{me.email}</span>} />
+              <Checkbox className="mt-2.5" checked={email === me.email} onChange={(e) => setEmail(e.target.checked ? me.email : "")} label={t("components.donation.donation-form.usar-e-mail-da-minha-conta")} />
             )}
           </Field>
 
@@ -201,7 +248,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
           </div>
 
           <FormError>{general ?? (termsFailure && errorText(termsFailure))}</FormError>
-          <Button type="submit" size="lg" className="w-full" loading={create.isPending} disabled={!!outOfRange || !documents}>
+          <Button type="submit" size="lg" className="w-full" loading={create.isPending} disabled={!!outOfRange || !documents || recorder.left !== null || (kind !== "none" && !attachments)}>
             <QrCode className="size-5" />{" "}{t("components.donation.donation-form.gerar-pix")}
           </Button>
         </form>

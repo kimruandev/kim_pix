@@ -194,7 +194,7 @@ describe("DonatePage", () => {
   it("fills the receipt e-mail with the account's one when a signed-in donor asks for it", async () => {
     server.use(http.get("*/api/v1/me", () => HttpResponse.json(account)));
     const { user } = await open();
-    const box = await screen.findByRole("checkbox", { name: account.email });
+    const box = await screen.findByRole("checkbox", { name: "Usar o e-mail da minha conta" });
     const receipt = screen.getByLabelText(/E-mail para o recibo/);
     expect(receipt).toHaveValue("");
 

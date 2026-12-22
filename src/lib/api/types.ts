@@ -44,6 +44,8 @@ export type StepUpStatus = Resp<S["StepUpStatus"]>;
 
 export type PlatformInfoResponse = Resp<S["PlatformInfoResponse"]>;
 export type FeeQuote = Resp<S["FeeQuote"]>;
+export type RecipientFeeQuote = Resp<S["RecipientFeeQuote"]>;
+export type AttachmentOptions = RecipientFeeQuote["attachments"];
 export type TermsResponse = Resp<S["TermsResponse"]>;
 export type PublicRecipientResponse = Resp<S["PublicRecipientResponse"]>;
 export type SocialLinkRequest = Required<S["SocialLinkRequest"]>;
@@ -56,7 +58,8 @@ export type FormRule = S["FormRule"];
 export type FormRules = Required<S["FormRules"]>;
 
 export type CreateDonation = S["CreateDonation"];
-export type Donation = Nullable<Resp<S["Donation"]>, "pix">;
+export type Donation = Nullable<Resp<S["Donation"]>, "pix" | "youtube">;
+export type AudioUpload = Resp<S["AudioUpload"]>;
 export type DonationStatus = Donation["status"];
 
 /* ------------------------------------------------------------ creator */
@@ -71,6 +74,7 @@ export type SlugAvailabilityResponse = Nullable<Resp<S["SlugAvailabilityResponse
 export type RecipientRules = Resp<S["RecipientRules"]>;
 export type RecipientBalance = Resp<S["RecipientBalance"]>;
 export type BlockedTerms = S["BlockedTerms"];
+export type BlockedTermsResponse = Resp<S["BlockedTermsResponse"]>;
 
 export type VerificationAttempt = Resp<S["VerificationAttempt"]>;
 export type VerificationResponse = Nullable<Resp<S["VerificationResponse"]>, "latest">;
@@ -88,9 +92,15 @@ export type RecipientVoice = Resp<S["RecipientVoice"]>;
 
 export type OverlayResponse = Resp<S["OverlayResponse"]>;
 export type OverlaySecretResponse = Resp<S["OverlaySecretResponse"]>;
-export type OverlayAlert = Resp<S["OverlayAlert"]>;
-export type AlertView = Resp<S["AlertView"]>;
-export type AlertQueueState = Nullable<Resp<S["AlertQueueState"]>, "showing">;
+export type OverlayAlert = Nullable<Resp<S["OverlayAlert"]>, "youtube">;
+export type AlertView = Nullable<Resp<S["AlertView"]>, "youtube">;
+export interface AlertQueueState extends Omit<Resp<S["AlertQueueState"]>, "showing" | "queued" | "recent" | "awaitingApproval"> {
+  showing: AlertView | null;
+  queued: AlertView[];
+  recent: AlertView[];
+  /** Recorded audios the creator has to decide on. They are not in `queued`. */
+  awaitingApproval: AlertView[];
+}
 
 /* ------------------------------------------------------------ admin */
 

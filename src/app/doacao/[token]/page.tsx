@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { CheckCircle2, Clock, FlaskConical, RotateCcw, TimerOff, Undo2, XCircle } from "lucide-react";
+import { CheckCircle2, CirclePlay, Clock, FlaskConical, Mic, RotateCcw, TimerOff, Undo2, XCircle } from "lucide-react";
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -186,7 +186,8 @@ function Summary({ d }: { d: Donation }) {
     [t("doacao.token.id-do-pix"), d.endToEndId && <span className="font-mono text-xs break-all">{d.endToEndId}</span>],
   ];
   return (
-    <dl className="mt-6 space-y-2.5 rounded-2xl bg-ink-950/70 p-5 text-left text-sm">
+    <div className="mt-6 space-y-2.5 rounded-2xl bg-ink-950/70 p-5 text-left text-sm">
+      <dl className="space-y-2.5">
       {rows.map(
         ([label, v]) =>
           v && (
@@ -196,9 +197,19 @@ function Summary({ d }: { d: Donation }) {
             </div>
           ),
       )}
-    </dl>
+      </dl>
+      {d.youtube && <Attachment icon={<CirclePlay />}>{t("components.donation.donation-attachment.video-escolhido", { videoTitle: d.youtube.title })}</Attachment>}
+      {d.hasRecordedAudio && <Attachment icon={<Mic />}>{t("components.donation.donation-attachment.audio")}</Attachment>}
+    </div>
   );
 }
+
+const Attachment = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
+  <div className="flex gap-2 font-medium break-words text-white [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-brand-300">
+    {icon}
+    <span className="min-w-0">{children}</span>
+  </div>
+);
 
 function Result({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (

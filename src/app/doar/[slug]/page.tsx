@@ -5,7 +5,9 @@ import { BadgeCheck } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect } from "react";
+import { AdminRemoveAvatar } from "@/components/account/admin-remove-avatar";
 import { Logo } from "@/components/brand/logo";
+import { CreatorAvatar } from "@/components/donation/creator-avatar";
 import { DonationForm } from "@/components/donation/donation-form";
 import { SocialLinks } from "@/components/social";
 import { LinkButton } from "@/components/ui/button";
@@ -13,7 +15,6 @@ import { Skeleton } from "@/components/ui/card";
 import { isApiError } from "@/lib/api/client";
 import { publicApi } from "@/lib/api/endpoints";
 import { qk, usePageAddress, usePlatformInfo } from "@/lib/api/queries";
-import { initials } from "@/lib/format";
 import { useT } from "@/lib/texts/provider";
 
 export default function DonatePage() {
@@ -64,9 +65,7 @@ export default function DonatePage() {
             header={
               <>
               <div className="flex items-center gap-4">
-                <div className="grid size-18 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-300 via-brand-500 to-volt-500 font-display text-3xl font-extrabold text-ink-950">
-                  {initials(r.displayName)}
-                </div>
+                <CreatorAvatar name={r.displayName} url={r.avatarUrl} />
                 <div className="min-w-0">
                   <h1 className="flex items-center gap-2 truncate font-display text-3xl font-extrabold text-white">
                     {r.displayName}
@@ -75,6 +74,7 @@ export default function DonatePage() {
                   <p className="text-sm text-ink-400">{pageAddress(r.slug)}</p>
                 </div>
               </div>
+              <AdminRemoveAvatar recipient={r} />
               {r.bio && <p className="mt-5 leading-relaxed whitespace-pre-line text-ink-300">{r.bio}</p>}
               <div className="mt-5">
                 <SocialLinks links={r.socialLinks} />

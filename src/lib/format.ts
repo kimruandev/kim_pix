@@ -83,7 +83,7 @@ export function maskPixKey(raw: string, type: PixKeyType, rules: Pick<FormRules,
   }
 }
 
-/** "Ana Live" -> "AL". Shown until creators can have an avatar. */
+/** "Ana Live" -> "AL". Shown when there is no image. */
 export const initials = (name: string) => {
   const parts = name.trim().split(/[\s_.-]+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();

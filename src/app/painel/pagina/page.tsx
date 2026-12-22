@@ -5,6 +5,8 @@ import { Link2, Plus, Store, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AttachmentSettings } from "@/components/account/attachment-settings";
+import { AvatarSettings } from "@/components/account/creator-avatar-settings";
 import { BlockedTermsSettings, NotifySettings } from "@/components/account/creator-settings";
 import { CopyLink } from "@/components/dashboard/copy-link";
 import { PageTitle } from "@/components/dashboard/page-title";
@@ -42,7 +44,9 @@ export default function PageSettings() {
           <CardHeader icon={<Store className="size-5" />} title={t("painel.pagina.link-da-pagina")} description={t("painel.pagina.documento", { documentMasked: r.documentMasked, personType: t.code("PersonType", r.personType) })} />
           <CopyLink url={r.pageUrl} href={`/doar/${r.slug}`} />
         </Card>
+        <AvatarSettings r={r} />
         <ProfileForm key={r.id + r.bio + r.minDonationAmount + r.socialLinks.length} r={r} />
+        <AttachmentSettings r={r} />
         <BlockedTermsSettings />
         <NotifySettings r={r} />
         <SlugForm r={r} />
@@ -67,7 +71,7 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
       recipients.update({
         bio,
         minDonationAmount: toMoney(toNumber(minAmount)),
-        socialLinks: links.filter((l) => l.handle.trim()).map((l) => ({ ...l, handle: l.handle.trim().replace(/^@/, "") })),
+        socialLinks: links.filter((l) => l.handle.trim()).map((l) => ({ ...l, handle: l.handle.trim() })),
       }),
     onSuccess: (data) => {
       qc.setQueryData(qk.recipient, data);

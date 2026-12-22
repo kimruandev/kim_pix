@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MicOff, Pause, Play, RotateCcw, SkipForward, Trash2, Volume2, VolumeX } from "lucide-react";
+import { Check, CirclePlay, Mic, MicOff, Pause, Play, RotateCcw, SkipForward, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { PageTitle } from "@/components/dashboard/page-title";
@@ -10,7 +10,7 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
-import { errorText } from "@/lib/api/client";
+import { errorText, isApiError } from "@/lib/api/client";
 import { alerts, ALERTS_STREAM } from "@/lib/api/endpoints";
 import { openEventStream } from "@/lib/api/event-stream";
 import { qk } from "@/lib/api/queries";
@@ -51,7 +51,8 @@ function Queue() {
     mutationFn: (action: () => Promise<AlertQueueState>) => action(),
     onSuccess: (s) => qc.setQueryData(qk.alerts, s),
     onError: (e) => {
-      toast.error(errorText(e));
+      // Someone else decided, or the time ran out: the fresh queue already tells it.
+      if (!isApiError(e, "alert-not-awaiting-approval")) toast.error(errorText(e));
       qc.invalidateQueries({ queryKey: qk.alerts });
     },
   });
@@ -59,6 +60,7 @@ function Queue() {
   const s = state.data;
   if (!s) return state.isError ? <FormError>{errorText(state.error)}</FormError> : <Skeleton className="h-96 rounded-2xl" />;
 
+  const awaiting = s.awaitingApproval;
   const skip = (a: AlertView) => (
     <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate(() => alerts.skip(a.id))}>
       <SkipForward className="size-3.5" />{" "}{t("painel.alertas.pular")}
@@ -94,7 +96,7 @@ function Queue() {
           {s.voiceMuted ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
           {s.voiceMuted ? t("painel.alertas.ligar-voz") : t("painel.alertas.silenciar-voz")}
         </Button>
-        <Button variant="danger" disabled={act.isPending || s.queued.length === 0} onClick={() => setClearing(true)}>
+        <Button variant="danger" disabled={act.isPending || (s.queued.length === 0 && awaiting.length === 0)} onClick={() => setClearing(true)}>
           <Trash2 className="size-4" />{" "}{t("painel.alertas.limpar-fila")}
         </Button>
       </div>
@@ -108,6 +110,37 @@ function Queue() {
       </div>
 
       <div className="space-y-6">
+        {awaiting.length > 0 && (
+          <Card className="border-amber-400/40">
+            <CardHeader
+              icon={<Mic className="size-5" />}
+              title={t("painel.alertas.esperando-aprovacao", { awaitingCount: awaiting.length })}
+              description={t("painel.alertas.esperando-aprovacao-explicacao")}
+            />
+            <ul className="divide-y divide-white/6">
+              {awaiting.map((a) => (
+                <Row key={a.id} a={a}>
+                  <div className="flex flex-wrap gap-2">
+                    {a.canApprove && (
+                      <Button size="sm" disabled={act.isPending} onClick={() => act.mutate(() => alerts.approve(a.id))}>
+                        <Check className="size-3.5" />{" "}{t("painel.alertas.aprovar-audio")}
+                      </Button>
+                    )}
+                    {a.canReject && (
+                      <Button size="sm" variant="danger" disabled={act.isPending} title={t("painel.alertas.recusar-audio-explicacao")} onClick={() => act.mutate(() => alerts.reject(a.id))}>
+                        <X className="size-3.5" />{" "}{t("painel.alertas.recusar-audio")}
+                      </Button>
+                    )}
+                    {skip(a)}
+                  </div>
+                </Row>
+              ))}
+            </ul>
+            <p className="mt-4 text-xs text-ink-400">
+              {t("painel.alertas.recusar-audio")}: {t("painel.alertas.recusar-audio-explicacao")}
+            </p>
+          </Card>
+        )}
         <Card>
           <CardHeader title={t("painel.alertas.na-tela-agora")} />
           {s.showing ? (
@@ -187,6 +220,11 @@ function Row({ a, showStatus, children }: { a: AlertView; showStatus?: boolean; 
           <span className="font-semibold text-brand-300">{formatBRL(a.amount)}</span>
           {SHOWN_KINDS.includes(a.kind) && <Badge>{t.code("AlertKind", a.kind)}</Badge>}
           {showStatus && SHOWN_STATUSES.includes(a.status) && <Badge>{t.code("AlertStatus", a.status)}</Badge>}
+          {a.hasRecordedAudio && (
+            <Badge tone="volt">
+              <Mic className="size-3" />{" "}{t("painel.alertas.audio-gravado")}
+            </Badge>
+          )}
           {a.voiceFailed && (
             <Badge tone="warn">
               <MicOff className="size-3" />{" "}{t("painel.alertas.voz-falhou")}
@@ -194,10 +232,31 @@ function Row({ a, showStatus, children }: { a: AlertView; showStatus?: boolean; 
           )}
         </p>
         {a.message && <p className="mt-1 text-sm break-words text-ink-300">{a.message}</p>}
-        <p className="mt-1 text-xs text-ink-400">{formatDateTime(a.queuedAt)}</p>
+        {a.youtube && (
+          <p className="mt-1 flex items-start gap-1.5 text-sm break-words text-ink-300">
+            <CirclePlay className="mt-0.5 size-4 shrink-0 text-brand-300" />{" "}{t("painel.alertas.video-do-youtube", { videoTitle: a.youtube.title })}
+          </p>
+        )}
+        {a.hasRecordedAudio && <RecordedAudio id={a.id} />}
+        <p className="mt-1 text-xs text-ink-400">
+          {formatDateTime(a.queuedAt)}
+          {a.approvalDeadlineAt && <span className="ml-2 font-semibold text-amber-200">{t("painel.alertas.aprovar-ate", { approvalDeadline: formatDateTime(a.approvalDeadlineAt) })}</span>}
+        </p>
       </div>
       {children}
     </li>
+  );
+}
+
+function RecordedAudio({ id }: { id: string }) {
+  const t = useT();
+  const [failed, setFailed] = useState(false);
+  return failed ? (
+    <p role="alert" className="mt-2 text-xs text-red-300">
+      {t("painel.alertas.audio-nao-carregou")}
+    </p>
+  ) : (
+    <audio controls preload="none" src={alerts.audioUrl(id)} aria-label={t("painel.alertas.ouvir-audio")} onError={() => setFailed(true)} className="mt-2 h-10 w-full max-w-sm" />
   );
 }
 

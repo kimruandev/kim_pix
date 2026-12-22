@@ -22,6 +22,7 @@ export const platform: PlatformInfoResponse = {
 };
 
 export const publicRecipient: PublicRecipientResponse = {
+  avatarUrl: null,
   bio: "Lives de música toda sexta.",
   defaultAmount: "10.00",
   displayName: "Ana Live",
@@ -57,6 +58,8 @@ export const donation = (extra: Partial<Donation> = {}): Donation => ({
   donorPaysFee: false,
   message: "*** demais",
   voiceId: null,
+  youtube: null,
+  hasRecordedAudio: false,
   createdAt: "2026-12-21T12:00:00Z",
   paidAt: null,
   accessExpiresAt: "2027-01-20T12:00:00Z",
@@ -79,6 +82,12 @@ export const account: MeResponse = {
 };
 
 export const creator: RecipientResponse = {
+  avatarUrl: null,
+  youtubeEnabled: false,
+  youtubeMinAmount: "5.00",
+  audioMessageEnabled: false,
+  audioMessageMinAmount: "5.00",
+  audioMessageNeedsApproval: true,
   id: "r1",
   bio: null,
   canChangeSlug: true,
