@@ -1,5 +1,5 @@
 import { IntlMessageFormat } from "intl-messageformat";
-import { Children, type ReactNode } from "react";
+import { createElement, Fragment, type ReactNode } from "react";
 import type { FormRules } from "@/lib/api/types";
 import saved from "./copy.json";
 
@@ -20,6 +20,9 @@ export const copyFormRules: FormRules = saved.formRules;
 
 type Value = string | number | null | undefined;
 type Tag = (children: ReactNode) => ReactNode;
+
+/** The parts of a text as separate children, so React does not ask for keys. */
+const pieces = (parts: ReactNode) => createElement(Fragment, null, ...[parts].flat());
 
 const LOCALE = "pt-BR";
 const formats = new Map<string, IntlMessageFormat>();
@@ -57,10 +60,10 @@ export function createT(live: Texts) {
         if (v === null || typeof v !== "object" && typeof v !== "function") return [name, v];
         const tags = [v].flat();
         let nth = 0;
-        return [name, (c: ReactNode[]) => tags[Math.min(nth++, tags.length - 1)](Children.toArray(c))];
+        return [name, (c: ReactNode[]) => tags[Math.min(nth++, tags.length - 1)](pieces(c))];
       }),
     );
-    return Children.toArray(render(key, wrapped) as ReactNode);
+    return pieces(render(key, wrapped) as ReactNode);
   };
 
   /** The label of a code from the API. Codes the backend may add later fall back to UNKNOWN, then to the code. */

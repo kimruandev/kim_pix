@@ -1,3 +1,5 @@
+import type { FormRules } from "@/lib/api/types";
+
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 export const toNumber = (v: string | number | null | undefined) => {
@@ -20,21 +22,30 @@ export const formatDate = (iso: string | null | undefined) =>
 
 export const onlyDigits = (s: string) => s.replace(/\D/g, "");
 
-/** Mask a CPF (11 digits) or CNPJ (14) while the user types. */
-export function maskDocument(raw: string, type: "PF" | "PJ") {
+type DocumentRules = Pick<FormRules, "cpf" | "cnpj">;
+
+/** Mask a CPF or CNPJ while the user types, dropping what goes past the backend's limit. */
+export function maskDocument(raw: string, type: "PF" | "PJ", rules: DocumentRules) {
   if (type === "PF") {
-    const d = onlyDigits(raw).slice(0, 11);
+    const d = onlyDigits(raw).slice(0, rules.cpf.maxLength);
     return d
       .replace(/^(\d{3})(\d)/, "$1.$2")
       .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
       .replace(/\.(\d{3})(\d)/, ".$1-$2");
   }
-  const d = raw.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 14);
+  const d = raw.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, rules.cnpj.maxLength);
   return d
     .replace(/^(\w{2})(\w)/, "$1.$2")
     .replace(/^(\w{2})\.(\w{3})(\w)/, "$1.$2.$3")
     .replace(/\.(\w{3})(\w)/, ".$1/$2")
     .replace(/(\w{4})(\w)/, "$1-$2");
+}
+
+/** For a field that takes either: a CPF until it has a letter or too many digits for one, then a CNPJ. */
+export function maskCpfOrCnpj(raw: string, rules: DocumentRules) {
+  const typed = raw.replace(/[^0-9A-Za-z]/g, "");
+  const isCpf = /^\d*$/.test(typed) && typed.length <= (rules.cpf.maxLength ?? 0);
+  return maskDocument(typed, isCpf ? "PF" : "PJ", rules);
 }
 
 /** "Ana Live" -> "AL". Shown until creators can have an avatar. */

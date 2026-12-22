@@ -226,7 +226,7 @@ export default function ActivatePage() {
                     inputMode={personType === "PF" ? "numeric" : "text"}
                     placeholder={personType === "PF" ? "000.000.000-00" : "00.000.000/0000-00"}
                     value={field.value}
-                    onChange={(ev) => field.onChange(maskDocument(ev.target.value, personType))}
+                    onChange={(ev) => field.onChange(maskDocument(ev.target.value, personType, rules))}
                     onBlur={field.onBlur}
                   />
                 </Field>
