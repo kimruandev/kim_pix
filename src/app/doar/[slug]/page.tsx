@@ -12,10 +12,13 @@ import { LinkButton } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/card";
 import { isApiError } from "@/lib/api/client";
 import { publicApi } from "@/lib/api/endpoints";
-import { qk, usePlatformInfo } from "@/lib/api/queries";
+import { qk, usePageAddress, usePlatformInfo } from "@/lib/api/queries";
 import { initials } from "@/lib/format";
+import { useT } from "@/lib/texts/provider";
 
 export default function DonatePage() {
+  const t = useT();
+  const pageAddress = usePageAddress();
   const { slug } = useParams<{ slug: string }>();
   const recipient = useQuery({
     queryKey: qk.publicRecipient(slug),
@@ -41,7 +44,7 @@ export default function DonatePage() {
       <header className="relative mx-auto flex h-18 max-w-6xl items-center justify-between px-5">
         <Logo />
         <LinkButton href="/cadastro" variant="outline" size="sm">
-          Crie sua página
+          {t("doar.slug.crie-sua-pagina")}
         </LinkButton>
       </header>
 
@@ -67,9 +70,9 @@ export default function DonatePage() {
                 <div className="min-w-0">
                   <h1 className="flex items-center gap-2 truncate font-display text-3xl font-extrabold text-white">
                     {r.displayName}
-                    {r.verified && <BadgeCheck className="size-6 shrink-0 text-brand-300" aria-label="Verificado" />}
+                    {r.verified && <BadgeCheck className="size-6 shrink-0 text-brand-300" aria-label={t("doar.slug.verificado")} />}
                   </h1>
-                  <p className="text-sm text-ink-400">kimpix/doar/{r.slug}</p>
+                  <p className="text-sm text-ink-400">{pageAddress(r.slug)}</p>
                 </div>
               </div>
               {r.bio && <p className="mt-5 leading-relaxed whitespace-pre-line text-ink-300">{r.bio}</p>}
@@ -86,17 +89,18 @@ export default function DonatePage() {
 }
 
 function NotFound({ notFound }: { notFound: boolean }) {
+  const t = useT();
   return (
     <div className="mx-auto max-w-md py-24 text-center">
       <p className="font-display text-8xl font-extrabold text-white/10">404</p>
-      <h1 className="mt-4 font-display text-3xl font-bold text-white">{notFound ? "Página não encontrada" : "Algo deu errado"}</h1>
+      <h1 className="mt-4 font-display text-3xl font-bold text-white">{notFound ? t("doar.slug.pagina-nao-encontrada") : t("doar.slug.algo-deu-errado")}</h1>
       <p className="mt-3 text-ink-400">
         {notFound
-          ? "Este criador não existe ou não está recebendo doações no momento."
-          : "Não foi possível carregar esta página. Tente novamente em instantes."}
+          ? t("doar.slug.este-criador-nao-existe-ou-nao")
+          : t("doar.slug.nao-foi-possivel-carregar-esta-pagina")}
       </p>
       <Link href="/" className="mt-8 inline-block text-brand-300 hover:underline">
-        Voltar para o início
+        {t("doar.slug.voltar-para-o-inicio")}
       </Link>
     </div>
   );

@@ -1,7 +1,11 @@
+import { renderWithClient } from "@/test/render";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/server";
+import { platform } from "@/test/fixtures";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SlugStatus } from "@/components/dashboard/slug-status";
 import { Button } from "./button";
 import { CodeInput } from "./code-input";
@@ -52,25 +56,27 @@ describe("Button", () => {
 });
 
 describe("SlugStatus", () => {
+  beforeEach(() => server.use(http.get("*/api/v1/public/platform-info", () => HttpResponse.json(platform))));
+
   const base = { slug: "ana-live", message: null, reason: null } as const;
 
   it("renders nothing when hidden", () => {
-    const { container } = render(<SlugStatus show={false} checking={false} data={{ ...base, available: true }} />);
+    const { container } = renderWithClient(<SlugStatus show={false} checking={false} data={{ ...base, available: true }} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it("shows progress while checking", () => {
-    render(<SlugStatus show checking data={undefined} />);
+    renderWithClient(<SlugStatus show checking data={undefined} />);
     expect(screen.getByText(/Verificando/)).toBeInTheDocument();
   });
 
-  it("shows the page address when available", () => {
-    render(<SlugStatus show checking={false} data={{ ...base, available: true }} />);
-    expect(screen.getByText(/kimpix\/doar\/ana-live está disponível/)).toBeInTheDocument();
+  it("shows the page address when available", async () => {
+    renderWithClient(<SlugStatus show checking={false} data={{ ...base, available: true }} />);
+    expect(await screen.findByText(/kimpix.test\/doar\/ana-live está disponível/)).toBeInTheDocument();
   });
 
   it("shows the backend's message when it is not available", () => {
-    render(<SlugStatus show checking={false} data={{ ...base, available: false, reason: "TAKEN", message: "Já é seu" }} />);
+    renderWithClient(<SlugStatus show checking={false} data={{ ...base, available: false, reason: "TAKEN", message: "Já é seu" }} />);
     expect(screen.getByText("Já é seu")).toBeInTheDocument();
   });
 });

@@ -23,6 +23,7 @@ const payouts = (extra: Partial<PayoutsResponse> = {}): PayoutsResponse => ({
   payoutsBlockedUntil: null,
   pixKey: { type: "CPF", maskedKey: "***.982.247-**" },
   verificationDeadline: null,
+  verificationReminder: null,
   ...extra,
 });
 const payout = (extra: Partial<PayoutView> = {}): PayoutView => ({
@@ -32,6 +33,7 @@ const payout = (extra: Partial<PayoutView> = {}): PayoutView => ({
   total: "120.50",
   status: "PROCESSING",
   failureReason: null,
+  finished: false,
   endToEndId: null,
   requestedAt: "2026-12-21T12:00:00Z",
   completedAt: null,
@@ -40,6 +42,8 @@ const payout = (extra: Partial<PayoutView> = {}): PayoutView => ({
 });
 const pixKey: PixKeyResponse = {
   changeCooldownHours: 72,
+  defaultType: "CPF",
+  lastKeyBlocked: false,
   current: { id: "k1", type: "CPF", maskedKey: "***.982.247-**", status: "ACTIVE", createdAt: "2026-12-01T00:00:00Z", replacedAt: null },
   history: [],
   holderDocument: "***.982.247-**",
@@ -76,7 +80,7 @@ describe("PayoutsPage", () => {
         sent.push({ key: request.headers.get("Idempotency-Key"), body: await request.json() });
         return sent.length === 1 ? HttpResponse.error() : HttpResponse.json(payout(), { status: 202 });
       }),
-      http.get("*/api/v1/recipients/me/payouts/p1", () => HttpResponse.json(payout({ status: "FAILED", failureReason: "bank-rejected" }))),
+      http.get("*/api/v1/recipients/me/payouts/p1", () => HttpResponse.json(payout({ status: "FAILED", finished: true, failureReason: "bank-rejected" }))),
     );
     const { user } = renderWithClient(<PayoutsPage />);
     await user.click(await screen.findByRole("button", { name: "Sacar tudo" }));
@@ -88,7 +92,7 @@ describe("PayoutsPage", () => {
     await user.click(screen.getByRole("button", { name: /^Sacar R\$/ }));
     await screen.findByRole("alert");
     await user.click(screen.getByRole("button", { name: /^Sacar R\$/ }));
-    expect(await screen.findByText(/o banco recusou a transferência/)).toBeInTheDocument();
+    expect(await screen.findByText(/O banco recusou o Pix/)).toBeInTheDocument();
     expect(sent).toHaveLength(2);
     expect(sent[0].body).toEqual({ amount: "120.00" });
     expect(sent[0].key).toMatch(/^[0-9a-f-]{36}$/);
@@ -122,7 +126,7 @@ describe("PayoutsPage", () => {
   it("asks for another key when the bank blocked the current one", async () => {
     server.use(
       http.get("*/api/v1/recipients/me/pix-key", () =>
-        HttpResponse.json({ ...pixKey, current: null, history: [{ ...pixKey.current, status: "BLOCKED" }] }),
+        HttpResponse.json({ ...pixKey, current: null, lastKeyBlocked: true, history: [{ ...pixKey.current, status: "BLOCKED" }] }),
       ),
     );
     renderWithClient(<PayoutsPage />);

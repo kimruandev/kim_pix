@@ -1,20 +1,34 @@
 "use client";
 
-import { CalendarCheck2, FlaskConical } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { CalendarCheck2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardHeader } from "@/components/ui/card";
-import { useAgeConfirmation } from "@/lib/age-confirmation";
+import { errorText } from "@/lib/api/client";
+import { me } from "@/lib/api/endpoints";
+import { qk } from "@/lib/api/queries";
 import { formatDate } from "@/lib/format";
+import { useT } from "@/lib/texts/provider";
 
 export const AGE_CONFIRMATION_ID = "confirmar-idade";
 export const AGE_CONFIRMATION_HREF = `/painel/seguranca#${AGE_CONFIRMATION_ID}`;
 
 /** "Confirmar idade" section of Conta e segurança. Linked from the overview with #confirmar-idade. */
-export function AgeConfirmationCard({ userId }: { userId: string }) {
+export function AgeConfirmationCard({ confirmedAt }: { confirmedAt: string | null }) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
-  const age = useAgeConfirmation(userId);
+  const qc = useQueryClient();
+  const confirm = useMutation({
+    mutationFn: me.confirmAge,
+    onSuccess: (account) => {
+      qc.setQueryData(qk.me, account);
+      qc.invalidateQueries({ queryKey: qk.activation });
+      toast.success(t("components.account.age-confirmation.idade-confirmada"));
+    },
+    onError: (e) => toast.error(errorText(e)),
+  });
 
   // Arriving from a link (…#confirmar-idade): bring the section into view and focus it.
   useEffect(() => {
@@ -33,40 +47,18 @@ export function AgeConfirmationCard({ userId }: { userId: string }) {
     >
       <CardHeader
         icon={<CalendarCheck2 className="size-5" />}
-        title="Confirmação de idade"
-        description="Para receber doações você precisa ter 18 anos ou mais."
-        action={age.confirmed ? <Badge tone="brand">Confirmada</Badge> : <Badge tone="warn">Pendente</Badge>}
+        title={t("components.account.age-confirmation.confirmacao-de-idade")}
+        description={t("components.account.age-confirmation.para-receber-doacoes-voce-precisa-ter")}
+        action={confirmedAt ? <Badge tone="brand">{t("components.account.age-confirmation.confirmada")}</Badge> : <Badge tone="warn">{t("components.account.age-confirmation.pendente")}</Badge>}
       />
 
-      {age.confirmed ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-300">
-          <span>Você confirmou que tem 18 anos ou mais em {formatDate(age.confirmedAt)}.</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              age.undo();
-              toast("Confirmação de idade desfeita.");
-            }}
-          >
-            Desfazer
-          </Button>
-        </div>
+      {confirmedAt ? (
+        <p className="text-sm text-ink-300">{t("components.account.age-confirmation.voce-confirmou-que-tem-18-anos", { confirmedAt: formatDate(confirmedAt) })}</p>
       ) : (
-        <Button
-          onClick={() => {
-            age.confirm();
-            toast.success("Idade confirmada.");
-          }}
-        >
-          Confirmo que tenho 18 anos ou mais
+        <Button loading={confirm.isPending} onClick={() => confirm.mutate()}>
+          {t("components.account.age-confirmation.confirmo-que-tenho-18-anos-ou")}
         </Button>
       )}
-
-      <p className="mt-4 flex items-start gap-2 rounded-lg border border-dashed border-white/10 px-3 py-2 text-xs text-ink-400">
-        <FlaskConical className="mt-0.5 size-3.5 shrink-0" />
-        Recurso provisório de desenvolvimento: a confirmação fica salva só neste navegador até a API ter a verificação de idade.
-      </p>
     </Card>
   );
 }

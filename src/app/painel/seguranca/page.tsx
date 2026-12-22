@@ -21,16 +21,18 @@ import { qk, useMe, useMfaStatus } from "@/lib/api/queries";
 import type { TotpSetupResponse } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
 import { displayNameSchema, passwordSchema } from "@/lib/validation";
+import { useFormRules, useT } from "@/lib/texts/provider";
 
 export default function SecurityPage() {
+  const t = useT();
   const { data: me } = useMe();
   return (
     <>
-      <PageTitle title="Conta e segurança">Seu nome, sua idade, sua senha e a verificação em duas etapas.</PageTitle>
+      <PageTitle title={t("painel.seguranca.conta-e-seguranca")}>{t("painel.seguranca.seu-nome-sua-idade-sua-senha")}</PageTitle>
       <div className="space-y-6">
         {me && !me.emailVerified && <EmailConfirmationCard email={me.email} />}
         <ProfileCard />
-        {me && <AgeConfirmationCard userId={me.id} />}
+        {me && <AgeConfirmationCard confirmedAt={me.ageConfirmedAt} />}
         <MfaCard />
         <PasswordCard />
       </div>
@@ -41,30 +43,32 @@ export default function SecurityPage() {
 /* ------------------------------------------------------------ display name */
 
 function ProfileCard() {
+  const t = useT();
+  const rules = useFormRules();
   const qc = useQueryClient();
   const { data: me } = useMe();
   const form = useForm<{ displayName: string }>({
-    resolver: zodResolver(z.object({ displayName: displayNameSchema })),
+    resolver: zodResolver(z.object({ displayName: displayNameSchema(t, rules) })),
     values: { displayName: me?.displayName ?? "" },
   });
   const save = useMutation({
     mutationFn: meApi.update,
     onSuccess: (data) => {
       qc.setQueryData(qk.me, data);
-      toast.success("Nome atualizado.");
+      toast.success(t("painel.seguranca.nome-atualizado"));
     },
     onError: (e) => form.setError("displayName", { message: errorText(e) }),
   });
 
   return (
     <Card>
-      <CardHeader icon={<UserRound className="size-5" />} title="Perfil" description={me ? `${me.email} · conta criada em ${formatDate(me.createdAt)}` : undefined} />
+      <CardHeader icon={<UserRound className="size-5" />} title={t("painel.seguranca.perfil")} description={me ? t("painel.seguranca.conta-criada-em", { email: me.email, createdAt: formatDate(me.createdAt) }) : undefined} />
       <form onSubmit={form.handleSubmit((v) => save.mutate(v))} className="flex flex-col gap-3 sm:flex-row sm:items-start" noValidate>
-        <Field className="flex-1" error={form.formState.errors.displayName?.message} hint="Aparece na sua página de doação.">
-          <Input aria-label="Nome de exibição" {...form.register("displayName")} />
+        <Field className="flex-1" error={form.formState.errors.displayName?.message} hint={t("painel.seguranca.aparece-na-sua-pagina-de-doacao")}>
+          <Input aria-label={t("painel.seguranca.nome-de-exibicao")} {...form.register("displayName")} />
         </Field>
         <Button type="submit" variant="secondary" loading={save.isPending}>
-          Salvar
+          {t("painel.seguranca.salvar")}
         </Button>
       </form>
     </Card>
@@ -74,12 +78,14 @@ function ProfileCard() {
 /* ------------------------------------------------------------ password */
 
 function PasswordCard() {
+  const t = useT();
+  const rules = useFormRules();
   const { data: me } = useMe();
   const form = useForm<{ newPassword: string; confirm: string }>({
     resolver: zodResolver(
       z
-        .object({ newPassword: passwordSchema, confirm: z.string() })
-        .refine((v) => v.newPassword === v.confirm, { path: ["confirm"], message: "As senhas não conferem" }),
+        .object({ newPassword: passwordSchema(t, rules), confirm: z.string() })
+        .refine((v) => v.newPassword === v.confirm, { path: ["confirm"], message: t("painel.seguranca.as-senhas-nao-conferem") }),
     ),
     defaultValues: { newPassword: "", confirm: "" },
   });
@@ -87,7 +93,7 @@ function PasswordCard() {
     mutationFn: (v: { newPassword: string }) => meApi.changePassword({ newPassword: v.newPassword }),
     onSuccess: () => {
       form.reset();
-      toast.success("Senha salva. As outras sessões foram encerradas.");
+      toast.success(t("painel.seguranca.senha-salva-as-outras-sessoes-foram"));
     },
   });
 
@@ -95,22 +101,22 @@ function PasswordCard() {
     <Card>
       <CardHeader
         icon={<KeyRound className="size-5" />}
-        title={me?.hasPassword === false ? "Criar senha" : "Trocar senha"}
-        description={me?.hasPassword === false ? "Você entrou com o Google. Crie uma senha para entrar também com e-mail." : "Vamos pedir um código para confirmar que é você."}
+        title={me?.hasPassword === false ? t("painel.seguranca.criar-senha") : t("painel.seguranca.trocar-senha")}
+        description={me?.hasPassword === false ? t("painel.seguranca.voce-entrou-com-o-google-crie") : t("painel.seguranca.vamos-pedir-um-codigo-para-confirmar")}
       />
       <form onSubmit={form.handleSubmit((v) => change.mutate(v))} className="grid gap-4 sm:grid-cols-2" noValidate>
         <div className="sm:col-span-2">
           <FormError>{change.error && errorText(change.error)}</FormError>
         </div>
-        <Field label="Nova senha" htmlFor="np" error={form.formState.errors.newPassword?.message}>
+        <Field label={t("painel.seguranca.nova-senha")} htmlFor="np" error={form.formState.errors.newPassword?.message}>
           <Input id="np" type="password" autoComplete="new-password" {...form.register("newPassword")} />
         </Field>
-        <Field label="Confirme" htmlFor="npc" error={form.formState.errors.confirm?.message}>
+        <Field label={t("painel.seguranca.confirme")} htmlFor="npc" error={form.formState.errors.confirm?.message}>
           <Input id="npc" type="password" autoComplete="new-password" {...form.register("confirm")} />
         </Field>
         <div className="flex justify-end sm:col-span-2">
           <Button type="submit" variant="secondary" loading={change.isPending}>
-            Salvar senha
+            {t("painel.seguranca.salvar-senha")}
           </Button>
         </div>
       </form>
@@ -121,6 +127,8 @@ function PasswordCard() {
 /* ------------------------------------------------------------ MFA */
 
 function MfaCard() {
+  const t = useT();
+  const { minLength: codeLength = 0 } = useFormRules().oneTimeCode;
   const qc = useQueryClient();
   const status = useMfaStatus();
   const [setup, setSetup] = useState<TotpSetupResponse | null>(null);
@@ -158,7 +166,7 @@ function MfaCard() {
     onSuccess: (s) => {
       qc.setQueryData(qk.mfa, s);
       refresh();
-      toast.success("Verificação por e-mail ligada.");
+      toast.success(t("painel.seguranca.verificacao-por-e-mail-ligada"));
     },
     onError,
   });
@@ -166,7 +174,7 @@ function MfaCard() {
     mutationFn: mfa.disable,
     onSuccess: () => {
       refresh();
-      toast.success("Verificação em duas etapas desligada.");
+      toast.success(t("painel.seguranca.verificacao-em-duas-etapas-desligada"));
     },
     onError,
     onSettled: () => qc.invalidateQueries({ queryKey: qk.mfa }),
@@ -188,34 +196,35 @@ function MfaCard() {
     <Card>
       <CardHeader
         icon={<ShieldCheck className="size-5" />}
-        title="Verificação em duas etapas"
-        description="Cada login pede um código além da senha. Obrigatório para criadores."
-        action={method ? <Badge tone="brand">Ligada</Badge> : <Badge tone="warn">Desligada</Badge>}
+        title={t("painel.seguranca.verificacao-em-duas-etapas")}
+        description={t("painel.seguranca.cada-login-pede-um-codigo-alem")}
+        action={method ? <Badge tone="brand">{t("painel.seguranca.ligada")}</Badge> : <Badge tone="warn">{t("painel.seguranca.desligada")}</Badge>}
       />
 
       <div className="grid gap-4 md:grid-cols-2">
         <MethodOption
           icon={<Smartphone className="size-5" />}
-          title="Aplicativo autenticador"
-          text="Google Authenticator, Authy, 1Password… Mais seguro."
+          title={t("painel.seguranca.aplicativo-autenticador")}
+          text={t("painel.seguranca.google-authenticator-authy-1password-mais-seguro")}
           active={method === "APP_TOTP"}
           activeInfo={
-            method === "APP_TOTP" && (
-              <>
-                {s?.recoveryCodesRemaining ?? 0} códigos de recuperação restantes ·{" "}
+            method === "APP_TOTP" &&
+            t.rich("painel.seguranca.codigos-de-recuperacao-restantes", {
+              recoveryCodesRemaining: s?.recoveryCodesRemaining ?? 0,
+              link: (c) => (
                 <button className="text-brand-300 hover:underline" onClick={() => regen.mutate()} disabled={regen.isPending}>
-                  gerar novos
+                  {c}
                 </button>
-              </>
-            )
+              ),
+            })
           }
           onSelect={() => startTotp.mutate()}
           loading={startTotp.isPending}
         />
         <MethodOption
           icon={<Mail className="size-5" />}
-          title="Código por e-mail"
-          text="Um código de 6 dígitos chega no seu e-mail a cada login."
+          title={t("painel.seguranca.codigo-por-e-mail")}
+          text={t("painel.seguranca.um-codigo-de-6-digitos-chega", { codeLength })}
           active={method === "EMAIL_OTP"}
           onSelect={() => enableEmail.mutate()}
           loading={enableEmail.isPending}
@@ -224,19 +233,19 @@ function MfaCard() {
 
       {method && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/6 pt-5 text-sm text-ink-400">
-          <span>Ligada desde {formatDate(s?.enabledAt)}.</span>
+          <span>{t("painel.seguranca.ligada-desde", { enabledAt: formatDate(s?.enabledAt) })}</span>
           {s?.canDisable ? (
             <Button variant="danger" size="sm" loading={disable.isPending} onClick={() => disable.mutate()}>
-              Desligar
+              {t("painel.seguranca.desligar")}
             </Button>
           ) : (
-            <span>Criadores podem trocar de método, mas não desligar.</span>
+            <span>{t("painel.seguranca.criadores-podem-trocar-de-metodo-mas")}</span>
           )}
         </div>
       )}
 
       {/* TOTP setup */}
-      <Modal open={!!setup} onClose={() => setSetup(null)} title="Configurar aplicativo" description="Escaneie o QR Code no seu aplicativo autenticador e digite o código que ele mostrar.">
+      <Modal open={!!setup} onClose={() => setSetup(null)} title={t("painel.seguranca.configurar-aplicativo")} description={t("painel.seguranca.escaneie-o-qr-code-no-seu")}>
         {setup && (
           <form
             className="space-y-4"
@@ -247,23 +256,23 @@ function MfaCard() {
           >
             <div className="mx-auto w-fit rounded-2xl bg-white p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={setup.qrCode} alt="QR Code para o aplicativo autenticador" className="size-48" />
+              <img src={setup.qrCode} alt={t("painel.seguranca.qr-code-para-o-aplicativo-autenticador")} className="size-48" />
             </div>
             <details className="text-center text-xs text-ink-400">
-              <summary className="cursor-pointer hover:text-white">Não consegue ler o QR Code?</summary>
+              <summary className="cursor-pointer hover:text-white">{t("painel.seguranca.nao-consegue-ler-o-qr-code")}</summary>
               <p className="mt-2 font-mono text-sm break-all text-ink-100 select-all">{setup.secret}</p>
             </details>
             <CodeInput value={code} onChange={setCode} autoFocus />
             <FormError>{confirmTotp.error && errorText(confirmTotp.error)}</FormError>
-            <Button type="submit" className="w-full" loading={confirmTotp.isPending} disabled={code.length !== 6}>
-              Ativar
+            <Button type="submit" className="w-full" loading={confirmTotp.isPending} disabled={code.length < codeLength}>
+              {t("painel.seguranca.ativar")}
             </Button>
           </form>
         )}
       </Modal>
 
       {/* Recovery codes, shown once */}
-      <Modal open={!!codes} onClose={() => setCodes(null)} title="Guarde seus códigos de recuperação" description="Eles só aparecem agora. Use um deles se perder acesso ao aplicativo. Cada código vale uma vez.">
+      <Modal open={!!codes} onClose={() => setCodes(null)} title={t("painel.seguranca.guarde-seus-codigos-de-recuperacao")} description={t("painel.seguranca.eles-so-aparecem-agora-use-um")}>
         {codes && (
           <>
             <div className="grid grid-cols-2 gap-2 rounded-xl bg-ink-950 p-4 font-mono text-sm text-ink-100">
@@ -277,10 +286,10 @@ function MfaCard() {
                 className="flex-1"
                 onClick={() => {
                   navigator.clipboard.writeText(codes.join("\n"));
-                  toast.success("Copiado.");
+                  toast.success(t("painel.seguranca.copiado"));
                 }}
               >
-                <Copy className="size-4" /> Copiar
+                <Copy className="size-4" />{" "}{t("painel.seguranca.copiar")}
               </Button>
               <Button
                 variant="secondary"
@@ -288,15 +297,15 @@ function MfaCard() {
                 onClick={() => {
                   const a = document.createElement("a");
                   a.href = URL.createObjectURL(new Blob([codes.join("\n")], { type: "text/plain" }));
-                  a.download = "kimpix-codigos-de-recuperacao.txt";
+                  a.download = t("painel.seguranca.kimpix-codigos-de-recuperacao-txt");
                   a.click();
                 }}
               >
-                <Download className="size-4" /> Baixar
+                <Download className="size-4" />{" "}{t("painel.seguranca.baixar")}
               </Button>
             </div>
             <Button className="mt-3 w-full" onClick={() => setCodes(null)}>
-              Já guardei
+              {t("painel.seguranca.ja-guardei")}
             </Button>
           </>
         )}
@@ -322,6 +331,7 @@ function MethodOption({
   onSelect: () => void;
   loading: boolean;
 }) {
+  const t = useT();
   return (
     <div className={`flex flex-col rounded-xl border p-5 ${active ? "border-brand-400/50 bg-brand-400/5" : "border-white/10"}`}>
       <div className="flex items-center gap-3">
@@ -330,10 +340,10 @@ function MethodOption({
       </div>
       <p className="mt-3 flex-1 text-sm text-ink-400">{text}</p>
       {active ? (
-        <p className="mt-4 text-xs text-ink-300">{activeInfo ?? "Método em uso."}</p>
+        <p className="mt-4 text-xs text-ink-300">{activeInfo ?? t("painel.seguranca.metodo-em-uso")}</p>
       ) : (
         <Button variant="outline" size="sm" className="mt-4 self-start" loading={loading} onClick={onSelect}>
-          Usar este método
+          {t("painel.seguranca.usar-este-metodo")}
         </Button>
       )}
     </div>

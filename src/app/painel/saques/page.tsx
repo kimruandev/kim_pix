@@ -15,8 +15,9 @@ import { simulator } from "@/lib/api/endpoints";
 import { qk, usePayout, usePayouts, usePlatformInfo } from "@/lib/api/queries";
 import type { PayoutBlocker, PayoutsResponse, PayoutView } from "@/lib/api/types";
 import { formatBRL, formatDateTime, toNumber } from "@/lib/format";
-
-const isOpen = (p: PayoutView) => p.status === "REQUESTED" || p.status === "PROCESSING";
+import { useT } from "@/lib/texts/provider";
+import { errorText } from "@/lib/api/client";
+import type { T } from "@/lib/texts/t";
 
 export default function PayoutsPage() {
   return (
@@ -27,17 +28,18 @@ export default function PayoutsPage() {
 }
 
 function Payouts() {
+  const t = useT();
   const { data: p, error } = usePayouts();
   const [requestedId, setRequestedId] = useState<string | null>(null);
-  if (!p) return error ? <FormError>{error.message}</FormError> : <Skeleton className="h-96 rounded-2xl" />;
+  if (!p) return error ? <FormError>{errorText(error)}</FormError> : <Skeleton className="h-96 rounded-2xl" />;
 
   // The one just requested, or one still open from before (another tab, or a reload).
-  const followedId = requestedId ?? p.payouts.find(isOpen)?.id ?? null;
+  const followedId = requestedId ?? p.payouts.find((x) => !x.finished)?.id ?? null;
 
   return (
     <>
-      <PageTitle title="Saques">
-        Disponível: <strong className={toNumber(p.available) < 0 ? "text-red-300" : "text-white"}>{formatBRL(p.available)}</strong>
+      <PageTitle title={t("painel.saques.saques")}>
+        {t.rich("painel.saques.disponivel", { available: formatBRL(p.available), strong: (c) => <strong className={p.blockers.includes("NEGATIVE_BALANCE") ? "text-red-300" : "text-white"}>{c}</strong> })}
       </PageTitle>
       <div className="space-y-6">
         {followedId && <PayoutStatus key={followedId} id={followedId} />}
@@ -52,30 +54,28 @@ function Payouts() {
 /* ------------------------------------------------------------ what is missing */
 
 function Blockers({ p }: { p: PayoutsResponse }) {
-  const items: Record<PayoutBlocker, ReactNode> = {
-    RECIPIENT_NOT_VERIFIED: (
-      <Blocker text="Verificar sua identidade." action={<LinkButton size="sm" href="/painel/verificacao">Verificar</LinkButton>}>
-        {p.verificationDeadline && `Prazo: ${formatDateTime(p.verificationDeadline)}. Depois disso, as doações voltam aos doadores.`}
-      </Blocker>
-    ),
-    RECIPIENT_NOT_ELIGIBLE: <Blocker text="Sua conta não pode sacar.">Ela está suspensa ou reprovada. Fale com o suporte.</Blocker>,
-    PIX_KEY_MISSING: <Blocker text="Cadastrar uma chave Pix." action={<LinkButton size="sm" href="#chave-pix">Cadastrar</LinkButton>} />,
-    PIX_KEY_COOLDOWN: <Blocker text="Esperar o prazo da troca de chave.">{p.payoutsBlockedUntil && `Os saques voltam em ${formatDateTime(p.payoutsBlockedUntil)}.`}</Blocker>,
-    NEGATIVE_BALANCE: <Blocker text="Cobrir o saldo negativo.">Um doador contestou um Pix; as próximas doações cobrem esse valor.</Blocker>,
-    INSUFFICIENT_BALANCE: (
-      <Blocker text="Ter saldo disponível suficiente." action={<LinkButton size="sm" variant="outline" href="/painel/saldo">Ver saldo</LinkButton>}>
-        O saque mínimo é {formatBRL(p.minAmount)}
-        {toNumber(p.nextFee) > 0 && `, mais a taxa de ${formatBRL(p.nextFee)}`}.
-      </Blocker>
-    ),
+  const t = useT();
+  const values: Partial<Record<PayoutBlocker, Record<string, string>>> = {
+    PIX_KEY_COOLDOWN: { payoutsBlockedUntil: formatDateTime(p.payoutsBlockedUntil) },
+    INSUFFICIENT_BALANCE: { minAmount: formatBRL(p.minAmount), nextFee: formatBRL(p.nextFee), hasFee: toNumber(p.nextFee) > 0 ? "yes" : "no" },
+  };
+  const actions: Partial<Record<PayoutBlocker, ReactNode>> = {
+    RECIPIENT_NOT_VERIFIED: <LinkButton size="sm" href="/painel/verificacao">{t("painel.saques.verificar")}</LinkButton>,
+    PIX_KEY_MISSING: <LinkButton size="sm" href="#chave-pix">{t("painel.saques.cadastrar")}</LinkButton>,
+    INSUFFICIENT_BALANCE: <LinkButton size="sm" variant="outline" href="/painel/saldo">{t("painel.saques.ver-saldo")}</LinkButton>,
   };
   return (
     <Card>
-      <CardHeader icon={<ListChecks className="size-5" />} title="O que falta para sacar" />
+      <CardHeader icon={<ListChecks className="size-5" />} title={t("painel.saques.o-que-falta-para-sacar")} />
       <ul className="divide-y divide-white/6">
         {p.blockers.map((b) => (
           <li key={b} className="py-3.5 first:pt-0 last:pb-0">
-            {items[b] ?? <Blocker text="Há uma pendência na sua conta.">Fale com o suporte.</Blocker>}
+            <Blocker text={t.code("PayoutBlocker", `${b}.title`)} action={actions[b]}>
+              {t.code("PayoutBlocker", `${b}.description`, values[b])}
+              {b === "RECIPIENT_NOT_VERIFIED" &&
+                p.verificationDeadline &&
+                ` ${t("painel.saques.prazo-depois-disso-as-doacoes-voltam", { verificationDeadline: formatDateTime(p.verificationDeadline) })}`}
+            </Blocker>
           </li>
         ))}
       </ul>
@@ -97,27 +97,22 @@ function Blocker({ text, action, children }: { text: string; action?: ReactNode;
 
 /* ------------------------------------------------------------ status and history */
 
-const failureReasons: Record<string, string> = {
-  "pix-key-not-found": "a chave Pix não existe mais no banco",
-  "pix-key-changed": "a chave Pix foi trocada antes do envio",
-  "recipient-not-eligible": "sua conta não podia sacar naquele momento",
-  "bank-rejected": "o banco recusou a transferência",
-};
-const failureText = (p: PayoutView) => `${failureReasons[p.failureReason ?? ""] ?? "não foi possível concluir a transferência"}. O valor e a taxa voltaram ao seu saldo.`;
+const failureText = (t: T, p: PayoutView) => t("painel.saques.motivo", { reason: t.code("PayoutFailureReason", p.failureReason ?? "UNKNOWN") });
 
-const statuses: Record<PayoutView["status"], { label: string; tone: "brand" | "volt" | "warn" | "danger" }> = {
-  REQUESTED: { label: "pedido", tone: "volt" },
-  PROCESSING: { label: "enviado ao banco", tone: "volt" },
-  PAID: { label: "pago", tone: "brand" },
-  FAILED: { label: "recusado", tone: "danger" },
-  CANCELED: { label: "cancelado", tone: "warn" },
+const tones: Record<PayoutView["status"], "brand" | "volt" | "warn" | "danger"> = {
+  REQUESTED: "volt",
+  PROCESSING: "volt",
+  PAID: "brand",
+  FAILED: "danger",
+  CANCELED: "warn",
 };
 
 function PayoutStatus({ id }: { id: string }) {
+  const t = useT();
   const qc = useQueryClient();
   const { data: info } = usePlatformInfo();
   const { data: p, refetch } = usePayout(id);
-  const done = !!p && !isOpen(p);
+  const done = !!p?.finished;
 
   // Paid or refused: the balance, the free payouts and the history changed.
   useEffect(() => {
@@ -128,7 +123,7 @@ function PayoutStatus({ id }: { id: string }) {
 
   const refuse = useMutation({
     mutationFn: () => simulator.failTransfer(id),
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(errorText(e)),
     onSettled: () => refetch(),
   });
 
@@ -140,21 +135,21 @@ function PayoutStatus({ id }: { id: string }) {
         <div className="text-sm">
           <p className="font-semibold text-white">
             {p.status === "PAID"
-              ? `Saque de ${formatBRL(p.amount)} pago!`
+              ? t("painel.saques.saque-de-pago", { amount: formatBRL(p.amount) })
               : done
-                ? `Saque de ${formatBRL(p.amount)} não concluído`
-                : `Saque de ${formatBRL(p.amount)} em andamento`}
+                ? t("painel.saques.saque-de-nao-concluido", { amount: formatBRL(p.amount) })
+                : t("painel.saques.saque-de-em-andamento", { amount: formatBRL(p.amount) })}
           </p>
           <p className="mt-0.5 text-ink-400">
             {p.status === "PAID"
-              ? `O dinheiro está na chave ${p.pixKey.maskedKey}.`
+              ? t("painel.saques.o-dinheiro-esta-na-chave", { maskedKey: p.pixKey.maskedKey })
               : done
-                ? `Motivo: ${failureText(p)}`
-                : `Para a chave ${p.pixKey.maskedKey}. Costuma levar alguns segundos.`}
+                ? failureText(t, p)
+                : t("painel.saques.para-a-chave-costuma-levar-alguns", { maskedKey: p.pixKey.maskedKey })}
           </p>
           {info?.testMode && p.status === "PROCESSING" && (
             <Button size="sm" variant="secondary" className="mt-3" loading={refuse.isPending} onClick={() => refuse.mutate()}>
-              <FlaskConical className="size-3.5" /> Simular recusa do banco
+              <FlaskConical className="size-3.5" />{" "}{t("painel.saques.simular-recusa-do-banco")}
             </Button>
           )}
         </div>
@@ -164,29 +159,30 @@ function PayoutStatus({ id }: { id: string }) {
 }
 
 function History({ payouts }: { payouts: PayoutView[] }) {
+  const t = useT();
   return (
     <Card>
-      <CardHeader title="Histórico" description="Os saques mais recentes." />
+      <CardHeader title={t("painel.saques.historico")} description={t("painel.saques.os-saques-mais-recentes")} />
       {payouts.length ? (
         <ul className="divide-y divide-white/6 text-sm">
           {payouts.map((p) => (
             <li key={p.id} className="flex flex-wrap items-start justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
               <div className="min-w-0">
                 <p className="font-semibold text-white">
-                  {formatBRL(p.amount)} {toNumber(p.fee) > 0 && <span className="font-normal text-ink-400">+ taxa {formatBRL(p.fee)}</span>}
+                  {formatBRL(p.amount)} {toNumber(p.fee) > 0 && <span className="font-normal text-ink-400">{t("painel.saques.taxa", { fee: formatBRL(p.fee) })}</span>}
                 </p>
                 <p className="text-xs text-ink-400">
                   {formatDateTime(p.requestedAt)} · {p.pixKey.maskedKey}
                 </p>
                 {p.endToEndId && <p className="mt-0.5 font-mono text-xs break-all text-ink-400">{p.endToEndId}</p>}
-                {(p.status === "FAILED" || p.status === "CANCELED") && <p className="mt-1 text-xs text-ink-300">Motivo: {failureText(p)}</p>}
+                {(p.status === "FAILED" || p.status === "CANCELED") && <p className="mt-1 text-xs text-ink-300">{failureText(t, p)}</p>}
               </div>
-              <Badge tone={statuses[p.status].tone}>{statuses[p.status].label}</Badge>
+              <Badge tone={tones[p.status]}>{t.code("PayoutStatus", p.status)}</Badge>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-ink-400">Nenhum saque ainda.</p>
+        <p className="text-sm text-ink-400">{t("painel.saques.nenhum-saque-ainda")}</p>
       )}
     </Card>
   );

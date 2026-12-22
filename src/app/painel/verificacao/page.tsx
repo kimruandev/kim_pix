@@ -9,23 +9,22 @@ import { RequireRecipient } from "@/components/dashboard/require-recipient";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardHeader, Skeleton } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form";
-import { isApiError } from "@/lib/api/client";
+import { errorText, isApiError } from "@/lib/api/client";
 import { wallet } from "@/lib/api/endpoints";
 import { qk, usePlatformInfo, useVerification } from "@/lib/api/queries";
 import type { VerificationResponse } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
+import { useT } from "@/lib/texts/provider";
 
-/** Codes the provider sends today. Any other one gets the generic text. */
-const failureReasons: Record<string, string> = {
-  "liveness-failed": "Não conseguimos confirmar que era você na câmera. Tente em um lugar claro, sem óculos nem boné.",
-  "document-irregular": "O documento não pôde ser aceito.",
-};
+/** Fixed in the backend, which does not publish it yet. */
+const ATTEMPT_WINDOW_HOURS = 24;
 
 export default function VerificationPage() {
+  const t = useT();
   return (
     <RequireRecipient>
-      <PageTitle title="Verificação de identidade">
-        Necessária uma vez, antes do primeiro saque. Para receber doações, sua página já funciona sem ela.
+      <PageTitle title={t("painel.verificacao.verificacao-de-identidade")}>
+        {t("painel.verificacao.necessaria-uma-vez-antes-do-primeiro")}
       </PageTitle>
       <Verification />
     </RequireRecipient>
@@ -33,6 +32,7 @@ export default function VerificationPage() {
 }
 
 function Verification() {
+  const t = useT();
   const qc = useQueryClient();
   const router = useRouter();
   const { data: info } = usePlatformInfo();
@@ -62,7 +62,7 @@ function Verification() {
     onError: () => qc.invalidateQueries({ queryKey: qk.verification }),
   });
 
-  if (!v) return error ? <FormError>{error.message}</FormError> : <Skeleton className="h-60 rounded-2xl" />;
+  if (!v) return error ? <FormError>{errorText(error)}</FormError> : <Skeleton className="h-60 rounded-2xl" />;
 
   return (
     <div className="space-y-4">
@@ -79,10 +79,10 @@ function Verification() {
       />
       {start.error && (
         <FormError>
-          {start.error.message}
+          {errorText(start.error)}
           {isApiError(start.error, "too-many-verification-attempts") &&
             start.error.problem.availableAt &&
-            ` Nova tentativa a partir de ${formatDateTime(start.error.problem.availableAt)}.`}
+            t("painel.verificacao.nova-tentativa-a-partir-de", { availableAt: formatDateTime(start.error.problem.availableAt) })}
         </FormError>
       )}
     </div>
@@ -90,56 +90,57 @@ function Verification() {
 }
 
 function StatusCard({ v, startButton, onContinue }: { v: VerificationResponse; startButton: (label: string) => ReactNode; onContinue: () => void }) {
+  const t = useT();
   const reason = v.latest?.failureReason;
-  const reasonText = reason ? (failureReasons[reason] ?? "A verificação não foi concluída.") : null;
+  const reasonText = reason ? t.code("VerificationFailureReason", reason) : null;
 
   if (v.recipientStatus === "VERIFIED") {
     return (
-      <Notice icon={<BadgeCheck className="size-5" />} title="Identidade verificada">
-        Está tudo certo: você já pode sacar.
+      <Notice icon={<BadgeCheck className="size-5" />} title={t("painel.verificacao.identidade-verificada")}>
+        {t("painel.verificacao.esta-tudo-certo-voce-ja-pode")}
         <LinkButton href="/painel/saques" className="mt-5 flex w-fit">
-          Ir para saques
+          {t("painel.verificacao.ir-para-saques")}
         </LinkButton>
       </Notice>
     );
   }
   if (v.recipientStatus === "SUSPENDED" || v.recipientStatus === "REJECTED") {
     return (
-      <Notice icon={<ShieldAlert className="size-5" />} title={v.recipientStatus === "REJECTED" ? "Verificação reprovada" : "Conta suspensa"}>
+      <Notice icon={<ShieldAlert className="size-5" />} title={v.recipientStatus === "REJECTED" ? t("painel.verificacao.verificacao-reprovada") : t("painel.verificacao.conta-suspensa")}>
         {v.recipientStatus === "REJECTED" && reasonText && `${reasonText} `}
-        Não é possível tentar de novo por aqui. Fale com o suporte.
+        {t("painel.verificacao.nao-e-possivel-tentar-de-novo")}
       </Notice>
     );
   }
 
-  const limit = !v.canStart && v.nextAttemptAt && <p className="mt-4 text-amber-200">Você já usou as tentativas de hoje. Tente de novo a partir de {formatDateTime(v.nextAttemptAt)}.</p>;
+  const limit = !v.canStart && v.nextAttemptAt && <p className="mt-4 text-amber-200">{t("painel.verificacao.voce-ja-usou-as-tentativas-de", { nextAttemptAt: formatDateTime(v.nextAttemptAt) })}</p>;
 
   switch (v.latest?.status) {
     case "PENDING":
       return (
-        <Notice icon={<Clock className="size-5" />} title="Verificação em andamento">
-          Termine até {formatDateTime(v.latest.expiresAt)}. Se já terminou, o resultado aparece aqui sozinho.
+        <Notice icon={<Clock className="size-5" />} title={t("painel.verificacao.verificacao-em-andamento")}>
+          {t("painel.verificacao.termine-ate-se-ja-terminou-o", { expiresAt: formatDateTime(v.latest.expiresAt) })}
           <Button className="mt-5 flex" onClick={onContinue}>
-            Continuar verificação
+            {t("painel.verificacao.continuar-verificacao")}
           </Button>
         </Notice>
       );
     case "RETRY":
     case "EXPIRED":
       return (
-        <Notice icon={<RotateCcw className="size-5" />} title={v.latest.status === "RETRY" ? "Precisamos tentar de novo" : "O prazo da verificação acabou"}>
-          {v.latest.status === "RETRY" ? reasonText : "A verificação não foi concluída a tempo."}
+        <Notice icon={<RotateCcw className="size-5" />} title={v.latest.status === "RETRY" ? t("painel.verificacao.precisamos-tentar-de-novo") : t("painel.verificacao.o-prazo-da-verificacao-acabou")}>
+          {v.latest.status === "RETRY" ? reasonText : t("painel.verificacao.a-verificacao-nao-foi-concluida-a")}
           {limit}
-          <div className="mt-5">{startButton("Tentar de novo")}</div>
+          <div className="mt-5">{startButton(t("painel.verificacao.tentar-de-novo"))}</div>
         </Notice>
       );
     default:
       return (
-        <Notice icon={<ScanFace className="size-5" />} title="Verifique sua identidade">
-          Tenha em mãos um documento com foto. Leva poucos minutos e é feita na página do nosso parceiro de verificação.
+        <Notice icon={<ScanFace className="size-5" />} title={t("painel.verificacao.verifique-sua-identidade")}>
+          {t("painel.verificacao.tenha-em-maos-um-documento-com")}
           {limit}
-          <div className="mt-5">{startButton("Verificar identidade")}</div>
-          <p className="mt-4 text-xs text-ink-400">Até {v.maxAttemptsPerDay} tentativas a cada 24 horas.</p>
+          <div className="mt-5">{startButton(t("painel.verificacao.verificar-identidade"))}</div>
+          <p className="mt-4 text-xs text-ink-400">{t("painel.verificacao.ate-tentativas", { maxAttemptsPerDay: v.maxAttemptsPerDay, attemptWindowHours: ATTEMPT_WINDOW_HOURS })}</p>
         </Notice>
       );
   }

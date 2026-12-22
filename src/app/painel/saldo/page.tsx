@@ -10,6 +10,8 @@ import { FormError } from "@/components/ui/form";
 import { useBalance } from "@/lib/api/queries";
 import { formatBRL, formatDateTime, toNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { errorText } from "@/lib/api/client";
+import { useT } from "@/lib/texts/provider";
 
 export default function BalancePage() {
   return (
@@ -20,44 +22,44 @@ export default function BalancePage() {
 }
 
 function Balance() {
+  const t = useT();
   const { data: b, error } = useBalance();
-  if (!b) return error ? <FormError>{error.message}</FormError> : <Skeleton className="h-96 rounded-2xl" />;
-  const negative = toNumber(b.available) < 0;
+  if (!b) return error ? <FormError>{errorText(error)}</FormError> : <Skeleton className="h-96 rounded-2xl" />;
+  const negative = b.negative;
 
   return (
     <>
       <PageTitle
-        title="Saldo"
+        title={t("painel.saldo.saldo")}
         action={
           <LinkButton href="/painel/saques">
-            Sacar <ArrowRight className="size-4" />
+            {t("painel.saldo.sacar")}{" "}<ArrowRight className="size-4" />
           </LinkButton>
         }
       >
-        O que já é seu e o que ainda está na retenção.
+        {t("painel.saldo.o-que-ja-e-seu-e")}
       </PageTitle>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Amount label="Disponível" value={b.available} tone={negative ? "text-red-300" : "text-brand-300"}>
-          {negative ? "Um doador contestou um Pix; as próximas doações cobrem esse valor." : "Pode ser sacado agora."}
+        <Amount label={t("painel.saldo.disponivel")} value={b.available} tone={negative ? "text-red-300" : "text-brand-300"}>
+          {negative ? t("painel.saldo.um-doador-contestou-um-pix-as") : t("painel.saldo.pode-ser-sacado-agora")}
         </Amount>
-        <Amount label="Em retenção" value={b.held}>
-          Doações pagas que ainda vão ser liberadas.
+        <Amount label={t("painel.saldo.em-retencao")} value={b.held}>
+          {t("painel.saldo.doacoes-pagas-que-ainda-vao-ser")}
         </Amount>
-        <Amount label="Em saque" value={b.payoutPending}>
-          Reservado para saques em andamento, com a taxa.
+        <Amount label={t("painel.saldo.em-saque")} value={b.payoutPending}>
+          {t("painel.saldo.reservado-para-saques-em-andamento-com")}
         </Amount>
       </div>
 
       {toNumber(b.retained) > 0 && (
         <Card className="mt-6 border-amber-400/25 bg-amber-400/5">
-          <CardHeader title={`${formatBRL(b.retained)} retidos`} />
+          <CardHeader title={t("painel.saldo.retidos", { retained: formatBRL(b.retained) })} />
           <p className="text-sm text-ink-300">
-            São doações que deviam voltar aos doadores, mas o banco recusou a devolução. Esse valor só vem para você se a sua identidade for
-            verificada, com a taxa cobrada de novo.
+            {t("painel.saldo.sao-doacoes-que-deviam-voltar-aos")}
           </p>
           <LinkButton href="/painel/verificacao" variant="outline" size="sm" className="mt-4">
-            Ver verificação de identidade
+            {t("painel.saldo.ver-verificacao-de-identidade")}
           </LinkButton>
         </Card>
       )}
@@ -65,16 +67,18 @@ function Balance() {
       <Card className="mt-6">
         <CardHeader
           icon={b.retention.trusted ? <PartyPopper className="size-5" /> : <CalendarClock className="size-5" />}
-          title={b.retention.trusted ? "Parabéns, sua conta é confiável!" : "Como funciona a retenção"}
+          title={b.retention.trusted ? t("painel.saldo.parabens-sua-conta-e-confiavel") : t("painel.saldo.como-funciona-a-retencao")}
         />
         <p className="text-sm text-ink-300">
-          {b.retention.trusted ? "Seu prazo é menor: cada" : "Cada"} doação paga agora fica disponível para saque depois de{" "}
-          <strong className="text-white">{b.retention.hours} horas</strong>. Esse tempo cobre contestações feitas no banco de quem doou.
+          {t.rich(b.retention.trusted ? "painel.saldo.seu-prazo-e-menor-cada" : "painel.saldo.doacao-paga-agora-fica-disponivel-para", {
+            hours: b.retention.hours,
+            strong: (c) => <strong className="text-white">{c}</strong>,
+          })}
         </p>
       </Card>
 
       <Card className="mt-6">
-        <CardHeader icon={<Wallet className="size-5" />} title="Próximas liberações" />
+        <CardHeader icon={<Wallet className="size-5" />} title={t("painel.saldo.proximas-liberacoes")} />
         {b.upcomingReleases.length ? (
           <ul className="divide-y divide-white/6 text-sm">
             {b.upcomingReleases.map((u, i) => (
@@ -85,7 +89,7 @@ function Balance() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-400">Nenhuma doação na retenção agora.</p>
+          <p className="text-sm text-ink-400">{t("painel.saldo.nenhuma-doacao-na-retencao-agora")}</p>
         )}
       </Card>
     </>

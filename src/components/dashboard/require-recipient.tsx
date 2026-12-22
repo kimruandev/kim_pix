@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { Skeleton } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form";
+import { errorText } from "@/lib/api/client";
 import { useRecipientMe } from "@/lib/api/queries";
 
 /** For pages that only make sense with a creator profile: without one, goes to the activation. */
@@ -16,6 +17,6 @@ export function RequireRecipient({ children }: { children: ReactNode }) {
   }, [missing, router]);
 
   if (recipient.data) return children;
-  if (recipient.isError) return <FormError>{recipient.error.message}</FormError>;
+  if (recipient.isError) return <FormError>{errorText(recipient.error)}</FormError>;
   return <Skeleton className="h-72 rounded-2xl" />;
 }

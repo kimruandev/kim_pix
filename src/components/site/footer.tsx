@@ -1,37 +1,40 @@
+"use client";
+
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
-
-const cols = [
-  {
-    title: "Produto",
-    links: [
-      { href: "/#como-funciona", label: "Como funciona" },
-      { href: "/#recursos", label: "Recursos" },
-      { href: "/#taxas", label: "Taxas" },
-    ],
-  },
-  {
-    title: "Conta",
-    links: [
-      { href: "/cadastro", label: "Criar conta" },
-      { href: "/entrar", label: "Entrar" },
-      { href: "/esqueci-senha", label: "Esqueci minha senha" },
-    ],
-  },
-  {
-    title: "Ajuda",
-    links: [{ href: "/#faq", label: "Perguntas frequentes" }],
-  },
-];
+import { useT } from "@/lib/texts/provider";
 
 export function SiteFooter() {
+  const t = useT();
+  const cols = [
+    {
+      title: t("components.site.footer.produto"),
+      links: [
+        { href: "/#como-funciona", label: t("components.site.footer.como-funciona") },
+        { href: "/#recursos", label: t("components.site.footer.recursos") },
+        { href: "/#taxas", label: t("components.site.footer.taxas") },
+      ],
+    },
+    {
+      title: t("components.site.footer.conta"),
+      links: [
+        { href: "/cadastro", label: t("components.site.footer.criar-conta") },
+        { href: "/entrar", label: t("components.site.footer.entrar") },
+        { href: "/esqueci-senha", label: t("components.site.footer.esqueci-minha-senha") },
+      ],
+    },
+    {
+      title: t("components.site.footer.ajuda"),
+      links: [{ href: "/#faq", label: t("components.site.footer.perguntas-frequentes") }],
+    },
+  ];
   return (
     <footer className="border-t border-white/6 bg-ink-950">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-[1.5fr_repeat(3,1fr)]">
         <div>
           <Logo />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-400">
-            A forma mais simples de transformar o carinho do seu público em renda, com Pix e alertas ao vivo.
+            {t("components.site.footer.a-forma-mais-simples-de-transformar")}
           </p>
         </div>
         {cols.map((c) => (
@@ -50,7 +53,7 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-white/6 py-6 text-center text-xs text-ink-400">
-        © {new Date().getFullYear()} KimPix. Todos os direitos reservados.
+        {t("components.site.footer.kimpix-todos-os-direitos-reservados", { year: new Date().getFullYear() })}
       </div>
     </footer>
   );

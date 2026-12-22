@@ -8,31 +8,35 @@ import { CopyLink } from "@/components/dashboard/copy-link";
 import { PageTitle } from "@/components/dashboard/page-title";
 import { LinkButton } from "@/components/ui/button";
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/card";
-import { useAgeConfirmation } from "@/lib/age-confirmation";
 import { useActivationStatus, useMe, usePlatformInfo, useRecipientMe } from "@/lib/api/queries";
+import type { ActivationRequirement, RecipientStatus } from "@/lib/api/types";
 import { formatBRL, formatDate, toNumber } from "@/lib/format";
+import { useT } from "@/lib/texts/provider";
+import type { TextKey } from "@/lib/texts/t";
 
-const statusLabels: Record<string, { label: string; tone: "brand" | "volt" | "warn" | "danger" }> = {
-  ACTIVE: { label: "Ativo · recebendo", tone: "brand" },
-  VERIFIED: { label: "Verificado · recebe e saca", tone: "volt" },
-  SUSPENDED: { label: "Suspenso", tone: "warn" },
-  REJECTED: { label: "Reprovado", tone: "danger" },
+const statusTones: Record<RecipientStatus, "brand" | "volt" | "warn" | "danger"> = { ACTIVE: "brand", VERIFIED: "volt", SUSPENDED: "warn", REJECTED: "danger" };
+
+/** How each requirement looks. Which ones exist, their order and whether they are done come from the API. */
+const steps: Partial<Record<ActivationRequirement, { label: TextKey; href?: string }>> = {
+  EMAIL_VERIFIED: { label: "painel.confirmar-e-mail", href: EMAIL_CONFIRMATION_HREF },
+  AGE_CONFIRMED: { label: "painel.confirmar-que-tem-18-anos-ou", href: AGE_CONFIRMATION_HREF },
+  MFA_ENABLED: { label: "painel.ligar-a-verificacao-em-duas-etapas", href: "/painel/seguranca" },
+  PROFILE_DATA: { label: "painel.escolher-endereco-e-aceitar-os-termos" },
 };
 
 export default function DashboardHome() {
+  const t = useT();
   const { data: me } = useMe();
   const recipient = useRecipientMe();
   const activation = useActivationStatus();
   const { data: info } = usePlatformInfo();
-  const age = useAgeConfirmation(me?.id);
 
   const r = recipient.data;
-  const status = r ? (statusLabels[r.status] ?? { label: r.status, tone: "brand" as const }) : null;
 
   return (
     <>
-      <PageTitle title={<>Olá, {me?.displayName} 👋</>}>
-        {r ? "Aqui está um resumo da sua página." : "Falta pouco para você começar a receber doações."}
+      <PageTitle title={<>{t("painel.ola", { displayName: me?.displayName })}</>}>
+        {r ? t("painel.aqui-esta-um-resumo-da-sua") : t("painel.falta-pouco-para-voce-comecar-a")}
       </PageTitle>
 
       {recipient.isLoading ? (
@@ -42,53 +46,53 @@ export default function DashboardHome() {
           <div className="absolute -top-24 -right-24 size-64 rounded-full bg-brand-400/10 blur-3xl" />
           <CardHeader
             icon={<Store className="size-5" />}
-            title="Sua página de doação"
-            description={`Criada em ${formatDate(r.createdAt)}`}
-            action={status && <Badge tone={status.tone}>{status.label}</Badge>}
+            title={t("painel.sua-pagina-de-doacao")}
+            description={t("painel.criada-em", { createdAt: formatDate(r.createdAt) })}
+            action={<Badge tone={statusTones[r.status] ?? "brand"}>{t.code("RecipientStatus", r.status)}</Badge>}
           />
           <CopyLink url={r.pageUrl} href={`/doar/${r.slug}`} />
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
-            <Stat label="Doação mínima" value={formatBRL(r.minDonationAmount)} />
-            <Stat label="Taxa por doação" value={info ? `${toNumber(info.feePercentage).toLocaleString("pt-BR")}%` : "—"} />
-            <Stat label="Saque a partir de" value={info ? formatBRL(info.payoutMinAmount) : "—"} />
+            <Stat label={t("painel.doacao-minima")} value={formatBRL(r.minDonationAmount)} />
+            <Stat label={t("painel.taxa-por-doacao")} value={info ? `${toNumber(info.feePercentage).toLocaleString("pt-BR")}%` : "—"} />
+            <Stat label={t("painel.saque-a-partir-de")} value={info ? formatBRL(info.payoutMinAmount) : "—"} />
           </div>
         </Card>
       ) : (
         <Card className="relative overflow-hidden border-brand-400/20 bg-gradient-to-br from-brand-500/10 via-ink-900 to-volt-600/10">
           <CardHeader
             icon={<Sparkles className="size-5" />}
-            title="Comece a receber doações"
-            description="Ative seu perfil de criador para ter sua página e receber Pix com alertas."
+            title={t("painel.comece-a-receber-doacoes")}
+            description={t("painel.ative-seu-perfil-de-criador-para")}
           />
           {activation.data && (
             <ul className="mb-6 space-y-2.5 text-sm">
-              <Check done={activation.data.emailVerified} label="Confirmar e-mail" href={EMAIL_CONFIRMATION_HREF} />
-              <Check done={age.confirmed} label="Confirmar que tem 18 anos ou mais" href={AGE_CONFIRMATION_HREF} />
-              <Check done={activation.data.mfaEnabled} label="Ligar a verificação em duas etapas" href="/painel/seguranca" />
-              <Check done={false} label="Escolher endereço e aceitar os termos" />
+              {activation.data.requirements.map(({ code, done }) => {
+                const step = steps[code];
+                return step && <Check key={code} done={done} label={t(step.label)} href={step.href} />;
+              })}
             </ul>
           )}
           <LinkButton href="/painel/ativar">
-            Ativar minha página <ArrowRight className="size-4" />
+            {t("painel.ativar-minha-pagina")}{" "}<ArrowRight className="size-4" />
           </LinkButton>
         </Card>
       )}
 
       <div className="mt-6 grid gap-6 md:grid-cols-3">
-        <QuickLink href="/painel/seguranca" icon={<ShieldCheck />} title="Segurança" text={me?.mfaMethod ? "Verificação em duas etapas ligada" : "Ligue a verificação em duas etapas"} />
+        <QuickLink href="/painel/seguranca" icon={<ShieldCheck />} title={t("painel.atalho-seguranca")} text={me?.mfaMethod ? t("painel.verificacao-em-duas-etapas-ligada") : t("painel.ligue-a-verificacao-em-duas-etapas")} />
         {r ? (
           <>
-            <QuickLink href="/painel/overlay" icon={<MonitorPlay />} title="Alertas no OBS" text="Gere a URL do overlay e teste" />
-            <QuickLink href="/painel/saldo" icon={<Wallet />} title="Saldo" text="Disponível, retenção e saques" />
-            <QuickLink href="/painel/pagina" icon={<Store />} title="Personalizar página" text="Bio, redes sociais e valor mínimo" />
-            <QuickLink href="/painel/vozes" icon={<AudioLines />} title="Vozes" text="Quem pode ler as mensagens na live" />
-            <QuickLink href="/painel/regras" icon={<Receipt />} title="Regras e taxas" text="Prazos, exemplos de taxa e dúvidas" />
+            <QuickLink href="/painel/overlay" icon={<MonitorPlay />} title={t("painel.alertas-no-obs")} text={t("painel.gere-a-url-do-overlay-e")} />
+            <QuickLink href="/painel/saldo" icon={<Wallet />} title={t("painel.atalho-saldo")} text={t("painel.disponivel-retencao-e-saques")} />
+            <QuickLink href="/painel/pagina" icon={<Store />} title={t("painel.personalizar-pagina")} text={t("painel.bio-redes-sociais-e-valor-minimo")} />
+            <QuickLink href="/painel/vozes" icon={<AudioLines />} title={t("painel.atalho-vozes")} text={t("painel.quem-pode-ler-as-mensagens-na")} />
+            <QuickLink href="/painel/regras" icon={<Receipt />} title={t("painel.regras-e-taxas")} text={t("painel.prazos-exemplos-de-taxa-e-duvidas")} />
           </>
         ) : (
           <div className="rounded-2xl border border-dashed border-white/10 p-6 md:col-span-2">
             <MonitorPlay className="size-6 text-ink-400" />
-            <p className="mt-3 font-semibold text-white">Alertas no OBS</p>
-            <p className="mt-1 text-sm text-ink-400">Ative sua página para gerar o endereço dos alertas e colocar na sua live.</p>
+            <p className="mt-3 font-semibold text-white">{t("painel.alertas-no-obs")}</p>
+            <p className="mt-1 text-sm text-ink-400">{t("painel.ative-sua-pagina-para-gerar-o")}</p>
           </div>
         )}
       </div>

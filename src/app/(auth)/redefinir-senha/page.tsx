@@ -12,26 +12,33 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
 import { errorText } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
+import type { FormRules } from "@/lib/api/types";
+import { useFormRules, useT } from "@/lib/texts/provider";
+import type { T } from "@/lib/texts/t";
+import { passwordSchema } from "@/lib/validation";
 
-const schema = z
-  .object({
-    newPassword: z.string().min(10, "A senha precisa ter pelo menos 10 caracteres").max(64),
-    confirm: z.string(),
-  })
-  .refine((v) => v.newPassword === v.confirm, { path: ["confirm"], message: "As senhas não conferem" });
-type Values = z.infer<typeof schema>;
+const schema = (t: T, r: FormRules) =>
+  z
+    .object({
+      newPassword: passwordSchema(t, r),
+      confirm: z.string(),
+    })
+    .refine((v) => v.newPassword === v.confirm, { path: ["confirm"], message: t("redefinir-senha.as-senhas-nao-conferem") });
+type Values = z.infer<ReturnType<typeof schema>>;
 
 function ResetForm() {
+  const t = useT();
+  const rules = useFormRules();
   const token = useSearchParams().get("token") ?? "";
-  const form = useForm<Values>({ resolver: zodResolver(schema) });
+  const form = useForm<Values>({ resolver: zodResolver(schema(t, rules)) });
   const confirm = useMutation({ mutationFn: (v: Values) => auth.confirmPasswordReset({ token, newPassword: v.newPassword }) });
 
   if (!token) {
     return (
       <>
-        <AuthHeading title="Link inválido">Este link de redefinição está incompleto. Peça um novo.</AuthHeading>
+        <AuthHeading title={t("redefinir-senha.link-invalido")}>{t("redefinir-senha.este-link-de-redefinicao-esta-incompleto")}</AuthHeading>
         <LinkButton href="/esqueci-senha" className="w-full">
-          Pedir novo link
+          {t("redefinir-senha.pedir-novo-link")}
         </LinkButton>
       </>
     );
@@ -43,9 +50,9 @@ function ResetForm() {
         <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-brand-400/10 text-brand-300">
           <CheckCircle2 className="size-7" />
         </div>
-        <AuthHeading title="Senha alterada">Sua senha foi redefinida e as sessões abertas foram encerradas.</AuthHeading>
+        <AuthHeading title={t("redefinir-senha.senha-alterada")}>{t("redefinir-senha.sua-senha-foi-redefinida-e-as")}</AuthHeading>
         <LinkButton href="/entrar" className="w-full">
-          Entrar
+          {t("redefinir-senha.entrar")}
         </LinkButton>
       </>
     );
@@ -53,17 +60,17 @@ function ResetForm() {
 
   return (
     <>
-      <AuthHeading title="Crie uma nova senha">Escolha uma senha forte, com pelo menos 10 caracteres.</AuthHeading>
+      <AuthHeading title={t("redefinir-senha.crie-uma-nova-senha")}>{t("redefinir-senha.escolha-uma-senha-forte-com-pelo", { minLength: rules.password.minLength })}</AuthHeading>
       <form onSubmit={form.handleSubmit((v) => confirm.mutate(v))} className="space-y-4" noValidate>
         <FormError>{confirm.error && errorText(confirm.error)}</FormError>
-        <Field label="Nova senha" htmlFor="newPassword" error={form.formState.errors.newPassword?.message}>
+        <Field label={t("redefinir-senha.nova-senha")} htmlFor="newPassword" error={form.formState.errors.newPassword?.message}>
           <Input id="newPassword" type="password" autoComplete="new-password" {...form.register("newPassword")} />
         </Field>
-        <Field label="Confirme a nova senha" htmlFor="confirm" error={form.formState.errors.confirm?.message}>
+        <Field label={t("redefinir-senha.confirme-a-nova-senha")} htmlFor="confirm" error={form.formState.errors.confirm?.message}>
           <Input id="confirm" type="password" autoComplete="new-password" {...form.register("confirm")} />
         </Field>
         <Button type="submit" className="w-full" loading={confirm.isPending}>
-          Salvar nova senha
+          {t("redefinir-senha.salvar-nova-senha")}
         </Button>
       </form>
     </>

@@ -15,19 +15,22 @@ import { errorText } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/queries";
 import { safeReturnTo } from "@/lib/utils";
+import { useT } from "@/lib/texts/provider";
+import type { T } from "@/lib/texts/t";
 
-const schema = z.object({
-  email: z.email("Informe um e-mail válido"),
-  password: z.string().min(1, "Informe a senha"),
-});
-type Values = z.infer<typeof schema>;
-
-const oauthErrors: Record<string, string> = {
-  "oauth-failed": "Não foi possível entrar com o Google. Tente novamente.",
-  "mfa-login-expired": "O tempo para digitar o código acabou. Entre de novo.",
-};
+const schema = (t: T) =>
+  z.object({
+    email: z.email(t("entrar.login-form.informe-um-e-mail-valido")),
+    password: z.string().min(1, t("entrar.login-form.informe-a-senha")),
+  });
+type Values = z.infer<ReturnType<typeof schema>>;
 
 export function LoginForm() {
+  const t = useT();
+  const oauthErrors: Record<string, string> = {
+    "oauth-failed": t("entrar.login-form.nao-foi-possivel-entrar-com-o"),
+    "mfa-login-expired": t("entrar.login-form.o-tempo-para-digitar-o-codigo"),
+  };
   const router = useRouter();
   const params = useSearchParams();
   const qc = useQueryClient();
@@ -36,7 +39,7 @@ export function LoginForm() {
   const [show, setShow] = useState(false);
 
   const providers = useQuery({ queryKey: qk.providers, queryFn: auth.providers, staleTime: Infinity });
-  const form = useForm<Values>({ resolver: zodResolver(schema) });
+  const form = useForm<Values>({ resolver: zodResolver(schema(t)) });
 
   const login = useMutation({
     mutationFn: auth.login,
@@ -53,7 +56,7 @@ export function LoginForm() {
   const errorMsg = login.error
     ? errorText(login.error)
     : oauthError
-      ? (oauthErrors[oauthError] ?? "Não foi possível entrar. Tente novamente.")
+      ? (oauthErrors[oauthError] ?? t("entrar.login-form.nao-foi-possivel-entrar-tente-novamente"))
       : null;
 
   function google() {
@@ -65,31 +68,28 @@ export function LoginForm() {
 
   return (
     <>
-      <AuthHeading title="Bem-vindo de volta">Entre para acessar seu painel.</AuthHeading>
+      <AuthHeading title={t("entrar.login-form.bem-vindo-de-volta")}>{t("entrar.login-form.entre-para-acessar-seu-painel")}</AuthHeading>
 
       {providers.data?.google && (
         <>
           <Button type="button" variant="secondary" className="w-full" onClick={google}>
-            <GoogleIcon /> Continuar com Google
+            <GoogleIcon />{" "}{t("entrar.login-form.continuar-com-google")}
           </Button>
           <div className="my-6 flex items-center gap-3 text-xs text-ink-400">
-            <span className="h-px flex-1 bg-white/8" /> ou com e-mail <span className="h-px flex-1 bg-white/8" />
+            <span className="h-px flex-1 bg-white/8" />{" "}{t("entrar.login-form.ou-com-e-mail")}{" "}<span className="h-px flex-1 bg-white/8" />
           </div>
         </>
       )}
 
       <form onSubmit={form.handleSubmit((v) => login.mutate(v))} className="space-y-4" noValidate>
         <FormError>{errorMsg}</FormError>
-        <Field label="E-mail" htmlFor="email" error={form.formState.errors.email?.message}>
-          <Input id="email" type="email" autoComplete="email" placeholder="voce@exemplo.com" {...form.register("email")} />
+        <Field label={t("entrar.login-form.e-mail")} htmlFor="email" error={form.formState.errors.email?.message}>
+          <Input id="email" type="email" autoComplete="email" placeholder={t("entrar.login-form.voce-exemplo-com")} {...form.register("email")} />
         </Field>
         <Field
           label={
             <span className="flex justify-between">
-              Senha
-              <Link href="/esqueci-senha" className="text-xs text-brand-300 hover:underline">
-                Esqueci minha senha
-              </Link>
+              {t.rich("entrar.login-form.senha-esqueci-minha-senha", { link: (c) => <Link href="/esqueci-senha" className="text-xs text-brand-300 hover:underline">{c}</Link> })}
             </span>
           }
           htmlFor="password"
@@ -101,22 +101,19 @@ export function LoginForm() {
               type="button"
               onClick={() => setShow((v) => !v)}
               className="absolute top-1/2 right-3 -translate-y-1/2 text-ink-400 hover:text-white"
-              aria-label={show ? "Ocultar senha" : "Mostrar senha"}
+              aria-label={show ? t("entrar.login-form.ocultar-senha") : t("entrar.login-form.mostrar-senha")}
             >
               {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
           </div>
         </Field>
         <Button type="submit" className="w-full" loading={login.isPending}>
-          Entrar
+          {t("entrar.login-form.entrar")}
         </Button>
       </form>
 
       <p className="mt-8 text-center text-sm text-ink-400">
-        Ainda não tem conta?{" "}
-        <Link href="/cadastro" className="font-semibold text-brand-300 hover:underline">
-          Criar conta
-        </Link>
+        {t.rich("entrar.login-form.ainda-nao-tem-conta-criar-conta", { link: (c) => <Link href="/cadastro" className="font-semibold text-brand-300 hover:underline">{c}</Link> })}
       </p>
     </>
   );

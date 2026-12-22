@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { displayNameSchema, passwordSchema, slugSchema } from "./validation";
+import { copyFormRules, currentT } from "@/lib/texts/t";
+import * as schemas from "./validation";
+
+const displayNameSchema = schemas.displayNameSchema(currentT(), copyFormRules);
+const slugSchema = schemas.slugSchema(currentT(), copyFormRules);
+const passwordSchema = schemas.passwordSchema(currentT(), copyFormRules);
+
+describe("limits", () => {
+  it("come from the API, in the check and in the message", () => {
+    const rules = { ...copyFormRules, password: { minLength: 20, maxLength: 30 } };
+    const result = schemas.passwordSchema(currentT(), rules).safeParse("a".repeat(19));
+    expect(result.error?.issues[0].message).toContain("20");
+  });
+});
 
 describe("displayNameSchema (same rule as the API: 3-30, letters, numbers, space, _ . -)", () => {
   it.each(["Ana Live", "João_92", "ana.live-tv", "abc"])("accepts %j", (name) => {

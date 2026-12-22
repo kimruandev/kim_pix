@@ -7,8 +7,10 @@ import { SessionWatcher } from "@/components/auth/session-watcher";
 import { StepUpProvider } from "@/components/auth/step-up-provider";
 import { TestModeBanner } from "@/components/site/test-mode-banner";
 import { isApiError } from "@/lib/api/client";
+import { ContentProvider } from "@/lib/texts/provider";
+import type { Content } from "@/lib/texts/t";
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ content, children }: { content?: Content | null; children: ReactNode }) {
   const [client] = useState(
     () =>
       new QueryClient({
@@ -23,9 +25,11 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={client}>
-      <SessionWatcher />
-      <TestModeBanner />
-      <StepUpProvider>{children}</StepUpProvider>
+      <ContentProvider initial={content}>
+        <SessionWatcher />
+        <TestModeBanner />
+        <StepUpProvider>{children}</StepUpProvider>
+      </ContentProvider>
       <Toaster
         theme="dark"
         position="top-center"

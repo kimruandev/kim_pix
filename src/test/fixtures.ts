@@ -6,6 +6,8 @@ export const platform: PlatformInfoResponse = {
   audioMessageMaxSeconds: 45,
   audioMessageMinAmountFloor: "5.00",
   autopilotDelaySeconds: null,
+  calculator: { min: "1.00", max: "300.00", step: "1.00", defaultAmount: "25.00" },
+  donationPageBaseUrl: "https://kimpix.test/doar/",
   donationMaxAmount: "5000.00",
   donationMinAmountFloor: "1.00",
   donorNameMaxChars: 50,
@@ -21,6 +23,7 @@ export const platform: PlatformInfoResponse = {
 
 export const publicRecipient: PublicRecipientResponse = {
   bio: "Lives de música toda sexta.",
+  defaultAmount: "10.00",
   displayName: "Ana Live",
   maxDonationAmount: "5000.00",
   minDonationAmount: "2.00",
@@ -37,6 +40,8 @@ export const voice = (id: string, extra: Partial<PublicVoice> = {}): PublicVoice
   gender: "FEMALE",
   tier: "BASIC",
   minAmount: null,
+  available: true,
+  isDefault: false,
   sampleUrl: `/api/v1/public/voices/${id}/sample`,
   ...extra,
 });
@@ -63,6 +68,7 @@ export const donation = (extra: Partial<Donation> = {}): Donation => ({
 
 export const account: MeResponse = {
   id: "u1",
+  ageConfirmedAt: null,
   createdAt: "2026-12-01T00:00:00Z",
   displayName: "Ana",
   email: "ana@example.com",

@@ -10,38 +10,42 @@ import { AuthHeading } from "@/components/auth/auth-heading";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
 import { auth } from "@/lib/api/endpoints";
+import { useT } from "@/lib/texts/provider";
+import { errorText } from "@/lib/api/client";
+import type { T } from "@/lib/texts/t";
 
-const schema = z.object({ email: z.email("Informe um e-mail válido") });
-type Values = z.infer<typeof schema>;
+const schema = (t: T) => z.object({ email: z.email(t("esqueci-senha.informe-um-e-mail-valido")) });
+type Values = z.infer<ReturnType<typeof schema>>;
 
 export default function ForgotPasswordPage() {
-  const form = useForm<Values>({ resolver: zodResolver(schema) });
+  const t = useT();
+  const form = useForm<Values>({ resolver: zodResolver(schema(t)) });
   const reset = useMutation({ mutationFn: auth.requestPasswordReset });
 
   return (
     <>
       <Link href="/entrar" className="mb-8 inline-flex items-center gap-1.5 text-sm text-ink-400 hover:text-white">
-        <ArrowLeft className="size-4" /> Voltar
+        <ArrowLeft className="size-4" />{" "}{t("esqueci-senha.voltar")}
       </Link>
       {reset.isSuccess ? (
         <>
           <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-brand-400/10 text-brand-300">
             <MailCheck className="size-7" />
           </div>
-          <AuthHeading title="Verifique sua caixa de entrada">
-            {reset.data?.message ?? "Se houver uma conta com esse e-mail, enviamos um link para redefinir a senha."}
+          <AuthHeading title={t("esqueci-senha.verifique-sua-caixa-de-entrada")}>
+            {reset.data?.message ?? t("esqueci-senha.se-houver-uma-conta-com-esse")}
           </AuthHeading>
         </>
       ) : (
         <>
-          <AuthHeading title="Esqueceu a senha?">Informe seu e-mail e enviaremos um link para criar uma nova.</AuthHeading>
+          <AuthHeading title={t("esqueci-senha.esqueceu-a-senha")}>{t("esqueci-senha.informe-seu-e-mail-e-enviaremos")}</AuthHeading>
           <form onSubmit={form.handleSubmit((v) => reset.mutate(v))} className="space-y-4" noValidate>
-            <FormError>{reset.error?.message}</FormError>
-            <Field label="E-mail" htmlFor="email" error={form.formState.errors.email?.message}>
+            <FormError>{reset.error && errorText(reset.error)}</FormError>
+            <Field label={t("esqueci-senha.e-mail")} htmlFor="email" error={form.formState.errors.email?.message}>
               <Input id="email" type="email" autoComplete="email" {...form.register("email")} />
             </Field>
             <Button type="submit" className="w-full" loading={reset.isPending}>
-              Enviar link
+              {t("esqueci-senha.enviar-link")}
             </Button>
           </form>
         </>

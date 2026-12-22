@@ -48,12 +48,12 @@ export type TermsResponse = Resp<S["TermsResponse"]>;
 export type PublicRecipientResponse = Resp<S["PublicRecipientResponse"]>;
 export type SocialLinkRequest = Required<S["SocialLinkRequest"]>;
 export type SocialLinkResponse = Resp<S["SocialLinkResponse"]>;
-/**
- * A voice on the donation page. The contract points this endpoint at the wrong schema: two backend
- * classes are called "Voice" and the one from the creator's rules won. The fields are the same as
- * RecipientVoice's, without `enabled`.
- */
-export type PublicVoice = Omit<RecipientVoice, "enabled">;
+export type PublicVoice = Resp<S["PublicVoice"]>;
+export type TermsDocument = "recipient" | "donor" | "privacy";
+export type Texts = Resp<S["Texts"]>;
+/** Only the limits a field has are sent. */
+export type FormRule = S["FormRule"];
+export type FormRules = Required<S["FormRules"]>;
 
 export type CreateDonation = S["CreateDonation"];
 export type Donation = Nullable<Resp<S["Donation"]>, "pix">;
@@ -63,6 +63,7 @@ export type DonationStatus = Donation["status"];
 
 export type ActivateRecipient = S["ActivateRecipient"];
 export type ActivationStatusResponse = Resp<S["ActivationStatusResponse"]>;
+export type ActivationRequirement = ActivationStatusResponse["requirements"][number]["code"];
 export type RecipientResponse = Resp<S["RecipientResponse"]>;
 export type UpdateRecipient = S["UpdateRecipient"];
 export type ChangeSlug = S["ChangeSlug"];
@@ -80,7 +81,7 @@ export type PixKeyView = Resp<S["PixKeyView"]>;
 export type PixKeyResponse = Nullable<Resp<S["PixKeyResponse"]>, "current">;
 
 export type PayoutView = Resp<S["PayoutView"]>;
-export type PayoutsResponse = Nullable<Resp<S["PayoutsResponse"]>, "pixKey">;
+export type PayoutsResponse = Nullable<Resp<S["PayoutsResponse"]>, "pixKey" | "verificationReminder">;
 export type PayoutBlocker = PayoutsResponse["blockers"][number];
 
 export type RecipientVoice = Resp<S["RecipientVoice"]>;

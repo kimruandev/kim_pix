@@ -1,7 +1,11 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
+import { useT } from "@/lib/texts/provider";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
+  const t = useT();
   return (
     <div className="relative grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
       <aside className="relative hidden overflow-hidden border-r border-white/6 bg-ink-900 lg:block">
@@ -12,15 +16,11 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <Logo />
           <div>
             <h2 className="font-display text-5xl leading-[1.02] font-extrabold tracking-tight text-white uppercase">
-              Cada Pix,
-              <br />
-              <span className="text-gradient">um momento</span>
-              <br />
-              na sua live.
+              {t.rich("site.layout.cada-pix-um-momento-na-sua", { span: (c) => <span className="text-gradient">{c}</span> })}
             </h2>
-            <p className="mt-5 max-w-sm text-ink-400">Alertas ao vivo, saque rápido e seus dados sempre protegidos.</p>
+            <p className="mt-5 max-w-sm text-ink-400">{t("site.layout.alertas-ao-vivo-saque-rapido-e")}</p>
           </div>
-          <p className="text-xs text-ink-400">© {new Date().getFullYear()} KimPix</p>
+          <p className="text-xs text-ink-400">{t("site.layout.kimpix", { year: new Date().getFullYear() })}</p>
         </div>
       </aside>
       <main className="flex flex-col px-5 py-10">

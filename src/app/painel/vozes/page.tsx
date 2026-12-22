@@ -9,23 +9,26 @@ import { RequireRecipient } from "@/components/dashboard/require-recipient";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, Skeleton } from "@/components/ui/card";
 import { Checkbox, FormError } from "@/components/ui/form";
-import { fromAmount, genderLabels, tierLabels } from "@/components/voices/labels";
+import { fromAmount } from "@/components/voices/labels";
 import { SampleButton } from "@/components/voices/sample-button";
 import { settings } from "@/lib/api/endpoints";
 import { qk, useRecipientVoices } from "@/lib/api/queries";
 import type { RecipientVoice } from "@/lib/api/types";
+import { errorText } from "@/lib/api/client";
+import { useT } from "@/lib/texts/provider";
 
 export default function VoicesPage() {
+  const t = useT();
   const { data, error } = useRecipientVoices();
   return (
     <RequireRecipient>
-      <PageTitle title="Vozes">
-        Escolha as vozes que seu público pode usar para ler as mensagens. Vozes novas do catálogo entram ligadas para você.
+      <PageTitle title={t("painel.vozes.vozes")}>
+        {t("painel.vozes.escolha-as-vozes-que-seu-publico")}
       </PageTitle>
       {data ? (
         <VoicesForm key={data.map((v) => `${v.id}${v.enabled}`).join()} voices={data} />
       ) : error ? (
-        <FormError>{error.message}</FormError>
+        <FormError>{errorText(error)}</FormError>
       ) : (
         <Skeleton className="h-96 rounded-2xl" />
       )}
@@ -34,6 +37,7 @@ export default function VoicesPage() {
 }
 
 function VoicesForm({ voices }: { voices: RecipientVoice[] }) {
+  const t = useT();
   const qc = useQueryClient();
   const [enabled, setEnabled] = useState(() => new Set(voices.filter((v) => v.enabled).map((v) => v.id)));
   const changed = voices.some((v) => v.enabled !== enabled.has(v.id));
@@ -42,7 +46,7 @@ function VoicesForm({ voices }: { voices: RecipientVoice[] }) {
     mutationFn: () => settings.saveVoices(voices.filter((v) => enabled.has(v.id)).map((v) => v.id)),
     onSuccess: (data) => {
       qc.setQueryData(qk.recipientVoices, data);
-      toast.success("Vozes salvas.");
+      toast.success(t("painel.vozes.vozes-salvas"));
     },
   });
 
@@ -71,11 +75,11 @@ function VoicesForm({ voices }: { voices: RecipientVoice[] }) {
                     <strong className="font-semibold text-white">{v.name}</strong>
                     {v.category === "CHARACTER" && (
                       <Badge tone="volt">
-                        <Sparkles className="size-3" /> personagem
+                        <Sparkles className="size-3" />{" "}{t("enum.VoiceCategory.CHARACTER")}
                       </Badge>
                     )}
                     <span className="text-xs text-ink-400">
-                      {genderLabels[v.gender]} · {tierLabels[v.tier]} · {fromAmount(v.minAmount)}
+                      {t.code("VoiceGender", v.gender)} · {t.code("VoiceTier", v.tier)} · {fromAmount(t, v.minAmount)}
                     </span>
                   </span>
                 }
@@ -86,10 +90,9 @@ function VoicesForm({ voices }: { voices: RecipientVoice[] }) {
         </ul>
       </Card>
       <div className="mt-6 space-y-4">
-        {enabled.size === 0 && <p className="text-sm text-amber-200">Deixe pelo menos uma voz ligada. Para não ouvir voz na live, use “Silenciar voz” na fila de alertas.</p>}
-        <FormError>{save.error?.message}</FormError>
-        <Button type="submit" disabled={!changed || enabled.size === 0} loading={save.isPending}>
-          Salvar vozes
+        <FormError>{save.error && errorText(save.error)}</FormError>
+        <Button type="submit" disabled={!changed} loading={save.isPending}>
+          {t("painel.vozes.salvar-vozes")}
         </Button>
       </div>
     </form>

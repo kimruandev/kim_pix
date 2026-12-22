@@ -16,6 +16,7 @@ import { openEventStream } from "@/lib/api/event-stream";
 import { qk } from "@/lib/api/queries";
 import type { AlertQueueState, AlertView } from "@/lib/api/types";
 import { formatBRL, formatDateTime } from "@/lib/format";
+import { useT } from "@/lib/texts/provider";
 
 export default function AlertsPage() {
   return (
@@ -26,6 +27,7 @@ export default function AlertsPage() {
 }
 
 function Queue() {
+  const t = useT();
   const qc = useQueryClient();
   const [connected, setConnected] = useState(true);
   const [clearing, setClearing] = useState(false);
@@ -55,30 +57,30 @@ function Queue() {
   });
 
   const s = state.data;
-  if (!s) return state.isError ? <FormError>{state.error.message}</FormError> : <Skeleton className="h-96 rounded-2xl" />;
+  if (!s) return state.isError ? <FormError>{errorText(state.error)}</FormError> : <Skeleton className="h-96 rounded-2xl" />;
 
   const skip = (a: AlertView) => (
     <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate(() => alerts.skip(a.id))}>
-      <SkipForward className="size-3.5" /> Pular
+      <SkipForward className="size-3.5" />{" "}{t("painel.alertas.pular")}
     </Button>
   );
 
   return (
     <>
-      <PageTitle title="Fila de alertas" action={s.live ? <Badge tone="brand">Overlay conectado</Badge> : <Badge tone="warn">Overlay desconectado</Badge>}>
-        Controle o que aparece na live, em tempo real.
+      <PageTitle title={t("painel.alertas.fila-de-alertas")} action={s.live ? <Badge tone="brand">{t("painel.alertas.overlay-conectado")}</Badge> : <Badge tone="warn">{t("painel.alertas.overlay-desconectado")}</Badge>}>
+        {t("painel.alertas.controle-o-que-aparece-na-live")}
       </PageTitle>
 
       {!connected && (
         <p role="status" className="mb-6 rounded-xl border border-amber-400/25 bg-amber-400/8 px-4 py-3 text-sm text-amber-200">
-          Sem conexão em tempo real. Tentando de novo…
+          {t("painel.alertas.sem-conexao-em-tempo-real-tentando")}
         </p>
       )}
       {!s.live && (
         <Card className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-sm text-ink-300">Doações pagas sem o overlay aberto não aparecem na live. Você pode reexibi-las depois.</p>
+          <p className="text-sm text-ink-300">{t("painel.alertas.doacoes-pagas-sem-o-overlay-aberto")}</p>
           <LinkButton href="/painel/overlay" size="sm" variant="outline">
-            Configurar overlay
+            {t("painel.alertas.configurar-overlay")}
           </LinkButton>
         </Card>
       )}
@@ -86,39 +88,39 @@ function Queue() {
       <div className="mb-4 flex flex-wrap gap-3">
         <Button variant={s.paused ? "primary" : "secondary"} disabled={act.isPending} onClick={() => act.mutate(s.paused ? alerts.resume : alerts.pause)}>
           {s.paused ? <Play className="size-4" /> : <Pause className="size-4" />}
-          {s.paused ? "Retomar fila" : "Pausar fila"}
+          {s.paused ? t("painel.alertas.retomar-fila") : t("painel.alertas.pausar-fila")}
         </Button>
         <Button variant="secondary" disabled={act.isPending} onClick={() => act.mutate(s.voiceMuted ? alerts.unmuteVoice : alerts.muteVoice)}>
           {s.voiceMuted ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
-          {s.voiceMuted ? "Ligar voz" : "Silenciar voz"}
+          {s.voiceMuted ? t("painel.alertas.ligar-voz") : t("painel.alertas.silenciar-voz")}
         </Button>
         <Button variant="danger" disabled={act.isPending || s.queued.length === 0} onClick={() => setClearing(true)}>
-          <Trash2 className="size-4" /> Limpar fila
+          <Trash2 className="size-4" />{" "}{t("painel.alertas.limpar-fila")}
         </Button>
       </div>
       <div className="mb-6 space-y-1 text-sm text-ink-400">
-        {s.paused && <p>Fila pausada: os alertas acumulam e tocam quando você retomar.</p>}
+        {s.paused && <p>{t("painel.alertas.fila-pausada-os-alertas-acumulam-e")}</p>}
         <p>
           {s.voiceMuted
-            ? "Voz silenciada: os alertas continuam aparecendo, só com texto."
-            : "Silenciar interrompe a leitura na hora. Os alertas continuam aparecendo, só com texto."}
+            ? t("painel.alertas.voz-silenciada-os-alertas-continuam-aparecendo")
+            : t("painel.alertas.silenciar-interrompe-a-leitura-na-hora")}
         </p>
       </div>
 
       <div className="space-y-6">
         <Card>
-          <CardHeader title="Na tela agora" />
+          <CardHeader title={t("painel.alertas.na-tela-agora")} />
           {s.showing ? (
             <ul>
               <Row a={s.showing}>{skip(s.showing)}</Row>
             </ul>
           ) : (
-            <Empty>Nenhum alerta na tela.</Empty>
+            <Empty>{t("painel.alertas.nenhum-alerta-na-tela")}</Empty>
           )}
         </Card>
 
         <Card>
-          <CardHeader title={`Na fila (${s.queued.length})`} />
+          <CardHeader title={t("painel.alertas.na-fila", { queuedCount: s.queued.length })} />
           {s.queued.length ? (
             <ul className="divide-y divide-white/6">
               {s.queued.map((a) => (
@@ -128,26 +130,26 @@ function Queue() {
               ))}
             </ul>
           ) : (
-            <Empty>A fila está vazia.</Empty>
+            <Empty>{t("painel.alertas.a-fila-esta-vazia")}</Empty>
           )}
         </Card>
 
         <Card>
-          <CardHeader title="Recentes" description="Os últimos que saíram da fila." />
+          <CardHeader title={t("painel.alertas.recentes")} description={t("painel.alertas.os-ultimos-que-sairam-da-fila")} />
           {s.recent.length ? (
             <ul className="divide-y divide-white/6">
               {s.recent.map((a) => (
                 <Row key={a.id} a={a} showStatus>
                   {a.canReplay && (
                     <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate(() => alerts.replay(a.id))}>
-                      <RotateCcw className="size-3.5" /> {a.voiceFailed ? "Tentar de novo" : "Reexibir"}
+                      <RotateCcw className="size-3.5" /> {a.voiceFailed ? t("painel.alertas.tentar-de-novo") : t("painel.alertas.reexibir")}
                     </Button>
                   )}
                 </Row>
               ))}
             </ul>
           ) : (
-            <Empty>Nada por aqui ainda.</Empty>
+            <Empty>{t("painel.alertas.nada-por-aqui-ainda")}</Empty>
           )}
         </Card>
       </div>
@@ -155,15 +157,15 @@ function Queue() {
       <Modal
         open={clearing}
         onClose={() => setClearing(false)}
-        title="Limpar a fila?"
-        description="Os alertas que estão esperando saem da fila sem aparecer. As doações continuam no seu saldo."
+        title={t("painel.alertas.limpar-a-fila")}
+        description={t("painel.alertas.os-alertas-que-estao-esperando-saem")}
       >
         <div className="flex justify-end gap-3">
           <Button variant="ghost" onClick={() => setClearing(false)}>
-            Cancelar
+            {t("painel.alertas.cancelar")}
           </Button>
           <Button variant="danger" loading={act.isPending} onClick={() => act.mutate(alerts.clear, { onSettled: () => setClearing(false) })}>
-            Limpar
+            {t("painel.alertas.limpar")}
           </Button>
         </div>
       </Modal>
@@ -171,21 +173,23 @@ function Queue() {
   );
 }
 
-const kindLabels: Partial<Record<AlertView["kind"], string>> = { REPLAY: "reexibido", TEST: "teste" };
-const statusLabels: Partial<Record<AlertView["status"], string>> = { SHOWN: "exibido", SKIPPED: "pulado", NOT_LIVE: "overlay fechado" };
+/** Only what is worth a badge: an ordinary donation, or an alert still in the queue, has none. */
+const SHOWN_KINDS: AlertView["kind"][] = ["REPLAY", "TEST"];
+const SHOWN_STATUSES: AlertView["status"][] = ["SHOWN", "SKIPPED", "NOT_LIVE"];
 
 function Row({ a, showStatus, children }: { a: AlertView; showStatus?: boolean; children?: ReactNode }) {
+  const t = useT();
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <strong className="break-all text-white">{a.donorName}</strong>
           <span className="font-semibold text-brand-300">{formatBRL(a.amount)}</span>
-          {kindLabels[a.kind] && <Badge>{kindLabels[a.kind]}</Badge>}
-          {showStatus && statusLabels[a.status] && <Badge>{statusLabels[a.status]}</Badge>}
+          {SHOWN_KINDS.includes(a.kind) && <Badge>{t.code("AlertKind", a.kind)}</Badge>}
+          {showStatus && SHOWN_STATUSES.includes(a.status) && <Badge>{t.code("AlertStatus", a.status)}</Badge>}
           {a.voiceFailed && (
             <Badge tone="warn">
-              <MicOff className="size-3" /> voz falhou
+              <MicOff className="size-3" />{" "}{t("painel.alertas.voz-falhou")}
             </Badge>
           )}
         </p>

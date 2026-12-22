@@ -16,11 +16,14 @@ import { Card, CardHeader, Skeleton } from "@/components/ui/card";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { errorText, isApiError } from "@/lib/api/client";
 import { recipients } from "@/lib/api/endpoints";
-import { qk, usePlatformInfo, useRecipientMe } from "@/lib/api/queries";
+import { qk, usePageAddress, usePlatformInfo, useRecipientMe } from "@/lib/api/queries";
 import type { RecipientResponse, SocialLinkRequest, SocialNetwork } from "@/lib/api/types";
 import { formatBRL, formatDateTime, toMoney, toNumber } from "@/lib/format";
+import { useFormRules, useT } from "@/lib/texts/provider";
 
 export default function PageSettings() {
+  const t = useT();
+  const pageAddress = usePageAddress();
   const router = useRouter();
   const recipient = useRecipientMe();
 
@@ -33,10 +36,10 @@ export default function PageSettings() {
 
   return (
     <>
-      <PageTitle title="Minha página">Personalize o que seu público vê em kimpix/doar/{r.slug}.</PageTitle>
+      <PageTitle title={t("painel.pagina.minha-pagina")}>{t("painel.pagina.personalize-o-que-seu-publico-ve", { pageAddress: pageAddress(r.slug) })}</PageTitle>
       <div className="space-y-6">
         <Card>
-          <CardHeader icon={<Store className="size-5" />} title="Link da página" description={`Documento ${r.documentMasked} · ${r.personType === "PF" ? "Pessoa física" : "Pessoa jurídica"}`} />
+          <CardHeader icon={<Store className="size-5" />} title={t("painel.pagina.link-da-pagina")} description={t("painel.pagina.documento", { documentMasked: r.documentMasked, personType: t.code("PersonType", r.personType) })} />
           <CopyLink url={r.pageUrl} href={`/doar/${r.slug}`} />
         </Card>
         <ProfileForm key={r.id + r.bio + r.minDonationAmount + r.socialLinks.length} r={r} />
@@ -51,6 +54,8 @@ export default function PageSettings() {
 /* ------------------------------------------------------------ profile */
 
 function ProfileForm({ r }: { r: RecipientResponse }) {
+  const t = useT();
+  const rules = useFormRules();
   const qc = useQueryClient();
   const { data: info } = usePlatformInfo();
   const [bio, setBio] = useState(r.bio ?? "");
@@ -66,16 +71,18 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
       }),
     onSuccess: (data) => {
       qc.setQueryData(qk.recipient, data);
-      toast.success("Página atualizada.");
+      toast.success(t("painel.pagina.pagina-atualizada"));
     },
   });
+
+  const minAmountError = isApiError(save.error) ? save.error.fieldErrors.minDonationAmount : undefined;
 
   const used = new Set(links.map((l) => l.network));
   const free = (Object.keys(networks) as SocialNetwork[]).filter((n) => !used.has(n));
 
   return (
     <Card>
-      <CardHeader title="Perfil" description="O nome exibido é o nome da sua conta (em Conta e segurança)." />
+      <CardHeader title={t("painel.pagina.perfil")} description={t("painel.pagina.o-nome-exibido-e-o-nome")} />
       <form
         className="space-y-5"
         onSubmit={(e) => {
@@ -83,16 +90,16 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
           save.mutate();
         }}
       >
-        <FormError>{save.error?.message}</FormError>
-        <Field label="Bio" htmlFor="bio" hint={`${bio.length}/300`}>
-          <Textarea id="bio" value={bio} maxLength={300} onChange={(e) => setBio(e.target.value)} placeholder="Lives de música toda sexta às 20h." />
+        <FormError>{save.error && !minAmountError && errorText(save.error)}</FormError>
+        <Field label={t("painel.pagina.bio")} htmlFor="bio" hint={`${bio.length}/${rules.bio.maxLength}`}>
+          <Textarea id="bio" value={bio} maxLength={rules.bio.maxLength} onChange={(e) => setBio(e.target.value)} placeholder={t("painel.pagina.lives-de-musica-toda-sexta-as")} />
         </Field>
 
         <Field
-          label="Valor mínimo de doação"
+          label={t("painel.pagina.valor-minimo-de-doacao")}
           htmlFor="min"
-          hint={info ? `Entre ${formatBRL(info.donationMinAmountFloor)} e ${formatBRL(info.donationMaxAmount)}` : undefined}
-          error={isApiError(save.error) ? save.error.fieldErrors.minDonationAmount : undefined}
+          hint={info ? t("painel.pagina.entre-e", { donationMinAmountFloor: formatBRL(info.donationMinAmountFloor), donationMaxAmount: formatBRL(info.donationMaxAmount) }) : undefined}
+          error={minAmountError}
         >
           <div className="relative max-w-xs">
             <span className="absolute top-1/2 left-4 -translate-y-1/2 text-sm text-ink-400">R$</span>
@@ -101,7 +108,7 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
         </Field>
 
         <div>
-          <p className="mb-2 text-sm font-medium text-ink-300">Redes sociais</p>
+          <p className="mb-2 text-sm font-medium text-ink-300">{t("painel.pagina.redes-sociais")}</p>
           <div className="space-y-2">
             {links.map((l, i) => (
               <div key={l.network} className="flex gap-2">
@@ -112,7 +119,7 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
                 >
                   {[l.network, ...free].map((n) => (
                     <option key={n} value={n}>
-                      {networks[n].label}
+                      {t.code("SocialNetwork", n)}
                     </option>
                   ))}
                 </Select>
@@ -120,27 +127,27 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
                   <span className="absolute top-1/2 left-4 -translate-y-1/2 text-sm text-ink-400">@</span>
                   <Input
                     className="pl-9"
-                    placeholder="seu_usuario"
+                    placeholder={t("painel.pagina.seu-usuario")}
                     value={l.handle}
                     onChange={(e) => setLinks(links.map((x, j) => (j === i ? { ...x, handle: e.target.value } : x)))}
                   />
                 </div>
-                <Button type="button" variant="ghost" className="px-3" onClick={() => setLinks(links.filter((_, j) => j !== i))} aria-label="Remover">
+                <Button type="button" variant="ghost" className="px-3" onClick={() => setLinks(links.filter((_, j) => j !== i))} aria-label={t("painel.pagina.remover")}>
                   <Trash2 className="size-4" />
                 </Button>
               </div>
             ))}
           </div>
-          {free.length > 0 && (
+          {free.length > 0 && links.length < (rules.socialLinks.maxItems ?? Infinity) && (
             <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setLinks([...links, { network: free[0], handle: "" }])}>
-              <Plus className="size-4" /> Adicionar rede
+              <Plus className="size-4" />{" "}{t("painel.pagina.adicionar-rede")}
             </Button>
           )}
         </div>
 
         <div className="flex justify-end">
           <Button type="submit" loading={save.isPending}>
-            Salvar alterações
+            {t("painel.pagina.salvar-alteracoes")}
           </Button>
         </div>
       </form>
@@ -151,6 +158,8 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
 /* ------------------------------------------------------------ slug */
 
 function SlugForm({ r }: { r: RecipientResponse }) {
+  const t = useT();
+  const pageAddress = usePageAddress();
   const qc = useQueryClient();
   const [slug, setSlug] = useState(r.slug);
   const changed = slug.trim().toLowerCase() !== r.slug;
@@ -161,21 +170,18 @@ function SlugForm({ r }: { r: RecipientResponse }) {
     mutationFn: () => recipients.changeSlug({ slug: slug.trim().toLowerCase() }),
     onSuccess: (data) => {
       qc.setQueryData(qk.recipient, data);
-      toast.success("Endereço alterado. O link antigo continua funcionando.");
+      toast.success(t("painel.pagina.endereco-alterado-o-link-antigo-continua"));
     },
   });
 
-  const err =
-    change.error && isApiError(change.error) && change.error.code === "slug-change-too-soon"
-      ? `Você poderá trocar de novo em ${formatDateTime(change.error.problem.availableAt)}.`
-      : change.error && errorText(change.error);
+  const err = change.error && errorText(change.error);
 
   return (
     <Card>
       <CardHeader
         icon={<Link2 className="size-5" />}
-        title="Endereço da página"
-        description="O endereço antigo continua levando para a sua página para sempre."
+        title={t("painel.pagina.endereco-da-pagina")}
+        description={t("painel.pagina.o-endereco-antigo-continua-levando-para")}
       />
       <form
         className="space-y-4"
@@ -185,10 +191,10 @@ function SlugForm({ r }: { r: RecipientResponse }) {
         }}
       >
         <FormError>{err}</FormError>
-        {locked && <p className="text-sm text-amber-300">Próxima troca liberada em {formatDateTime(r.slugChangeAvailableAt)}.</p>}
+        {locked && <p className="text-sm text-amber-300">{t("painel.pagina.proxima-troca-liberada-em", { slugChangeAvailableAt: formatDateTime(r.slugChangeAvailableAt) })}</p>}
         <div>
           <div className="flex items-center overflow-hidden rounded-xl border border-white/10 bg-ink-850 focus-within:border-brand-400/70">
-            <span className="pl-4 text-sm text-ink-400">kimpix/doar/</span>
+            <span className="pl-4 text-sm text-ink-400">{pageAddress("")}</span>
             <input
               className="h-11 flex-1 bg-transparent pr-4 text-sm text-white focus:outline-none disabled:opacity-60"
               value={slug}
@@ -196,11 +202,11 @@ function SlugForm({ r }: { r: RecipientResponse }) {
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
             />
           </div>
-          <SlugStatus data={check.data} checking={check.checking} show={changed && slug.length >= 3} />
+          <SlugStatus data={check.data} checking={check.checking} show={changed && check.ready} />
         </div>
         <div className="flex justify-end">
           <Button type="submit" variant="secondary" loading={change.isPending} disabled={!changed || locked || check.data?.available === false}>
-            Trocar endereço
+            {t("painel.pagina.trocar-endereco")}
           </Button>
         </div>
       </form>

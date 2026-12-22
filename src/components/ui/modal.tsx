@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useT } from "@/lib/texts/provider";
 
 export function Modal({
   open,
@@ -18,6 +19,7 @@ export function Modal({
   description?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useT();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -50,7 +52,7 @@ export function Modal({
             <button
               onClick={onClose}
               className="absolute top-4 right-4 rounded-lg p-1.5 text-ink-400 hover:bg-white/5 hover:text-white"
-              aria-label="Fechar"
+              aria-label={t("components.ui.modal.fechar")}
             >
               <X className="size-4" />
             </button>

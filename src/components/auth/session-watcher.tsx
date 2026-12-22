@@ -7,8 +7,7 @@ import { toast } from "sonner";
 import { resetCsrf, setSessionExpiredHandler } from "@/lib/api/client";
 import { qk } from "@/lib/api/queries";
 import type { MeResponse } from "@/lib/api/types";
-
-export const SESSION_EXPIRED_MESSAGE = "Sua sessão expirou. Entre novamente para continuar.";
+import { currentT } from "@/lib/texts/t";
 
 /**
  * Sends the user back to the home page when the session is lost while they are signed in:
@@ -26,7 +25,7 @@ export function SessionWatcher() {
       resetCsrf();
       qc.clear();
       qc.setQueryData(qk.me, null);
-      toast.info(SESSION_EXPIRED_MESSAGE, { id: "session-expired" });
+      toast.info(currentT()("components.auth.session-watcher.sua-sessao-expirou-entre-novamente-para"), { id: "session-expired" });
       router.replace("/");
     });
     return () => setSessionExpiredHandler(null);
