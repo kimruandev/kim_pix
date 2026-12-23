@@ -174,7 +174,7 @@ function Bento({ className, title, text, children }: { className?: string; title
         className,
       )}
     >
-      <div className="absolute -top-20 -right-20 size-48 rounded-full bg-brand-400/10 opacity-0 blur-3xl transition group-hover:opacity-100" />
+      <div className="pointer-events-none absolute -top-20 -right-20 size-48 rounded-full bg-brand-400/10 opacity-0 blur-3xl transition group-hover:opacity-100" />
       <h3 className="relative font-display text-2xl font-bold text-white">{title}</h3>
       <p className="relative mt-2 max-w-md text-ink-400">{text}</p>
       <div className="relative">{children}</div>
@@ -316,7 +316,7 @@ export function FinalCta() {
         {...reveal}
         className="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] border border-brand-400/20 bg-gradient-to-br from-brand-500/20 via-ink-900 to-volt-600/20 px-8 py-16 text-center"
       >
-        <div className="bg-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
+        <div className="pointer-events-none bg-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
         <h2 className="relative font-display text-4xl font-extrabold tracking-tight text-white md:text-6xl">
           {t("components.landing.sections.faca-parte-da-comunidade")}
         </h2>

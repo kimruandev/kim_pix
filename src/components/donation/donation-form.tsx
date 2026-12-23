@@ -38,7 +38,6 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
   const [link, setLink] = useState("");
   const recorder = useRecorder();
   const [terms, setTerms] = useState(false);
-  const [termsError, setTermsError] = useState(false);
 
   const value = toNumber(amount);
   const money = toMoney(value);
@@ -131,7 +130,6 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            setTermsError(!terms);
             if (terms && documents && !outOfRange) create.mutate();
           }}
         >
@@ -175,7 +173,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
               <Input id="donor" value={name} onChange={(e) => setName(e.target.value)} maxLength={info.donorNameMaxChars} className="pl-11" placeholder={info.anonymousDonorName} />
             </div>
             {me && (
-              <Checkbox className="mt-2.5" checked={name === me.displayName} onChange={(e) => setName(e.target.checked ? me.displayName : "")} label={`${t("painel.seguranca.nome-de-exibicao")}: ${me.displayName}`} />
+              <Checkbox className="mt-2.5" checked={name === me.displayName} onChange={(e) => setName(e.target.checked ? me.displayName : "")} label={t("components.donation.donation-form.usar-nome-da-minha-conta")} />
             )}
           </Field>
 
@@ -186,6 +184,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
           {!recording && !!voices.data?.length && (
             <>
               <VoicePicker voices={voices.data} selected={voice} replaced={replaced} onSelect={setVoiceId} />
+              {!hasMessage && <p className="text-xs text-ink-400">{t("components.donation.voice-picker.a-voz-so-le-com-mensagem")}</p>}
               {cutVoice && (
                 <p className="text-xs text-amber-200">
                   {t("components.donation.donation-form.abaixo-de-a-voz-le-so", { voiceFullLengthMinAmount: formatBRL(info.voiceFullLengthMinAmount), voiceReducedMaxChars: cutAt })}
@@ -235,25 +234,22 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
           <div>
             <Checkbox
               checked={terms}
-              onChange={(e) => {
-                setTerms(e.target.checked);
-                setTermsError(false);
-              }}
+              onChange={(e) => setTerms(e.target.checked)}
               label={t("components.donation.donation-form.li-e-aceito-os-termos-de")}
             />
             <p className="mt-1.5 ml-7.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
               <TermsLink document="donor" />
               <TermsLink document="privacy" />
             </p>
-            {(termsError || fields.acceptTerms) && (
+            {fields.acceptTerms && (
               <p role="alert" className="mt-1.5 text-xs text-red-300">
-                {fields.acceptTerms ?? t("components.donation.donation-form.e-preciso-aceitar-os-termos-para")}
+                {fields.acceptTerms}
               </p>
             )}
           </div>
 
           <FormError>{general ?? (termsFailure && errorText(termsFailure))}</FormError>
-          <Button type="submit" size="lg" className="w-full" loading={create.isPending} disabled={!!outOfRange || !documents || recorder.left !== null || (kind !== "none" && !attachments)}>
+          <Button type="submit" size="lg" className="w-full" loading={create.isPending} disabled={!terms || !!outOfRange || !documents || recorder.left !== null || (kind !== "none" && !attachments)}>
             <QrCode className="size-5" />{" "}{t("components.donation.donation-form.gerar-pix")}
           </Button>
         </form>
@@ -262,7 +258,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
       <motion.aside initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="min-w-0 lg:sticky lg:top-14">
         <p className="mb-3 text-xs font-bold tracking-[0.2em] text-ink-400 uppercase">{t("components.donation.donation-form.previa-do-alerta-na-live")}</p>
         <div className="relative grid aspect-video place-items-center overflow-hidden rounded-3xl border border-white/10 bg-ink-950 p-5">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(20,217,187,0.15),transparent_50%),radial-gradient(circle_at_80%_90%,rgba(168,85,247,0.2),transparent_50%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(20,217,187,0.15),transparent_50%),radial-gradient(circle_at_80%_90%,rgba(168,85,247,0.2),transparent_50%)]" />
           <AnimatePresence mode="popLayout">
             <motion.div
               key={`${total}-${shownName}`}

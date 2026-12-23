@@ -39,8 +39,8 @@ export default function DonatePage() {
 
   return (
     <div className="relative min-h-dvh overflow-hidden">
-      <div className="absolute inset-x-0 top-0 h-[420px] bg-gradient-to-b from-brand-500/20 via-volt-600/10 to-transparent" />
-      <div className="bg-grid absolute inset-x-0 top-0 h-[420px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-gradient-to-b from-brand-500/20 via-volt-600/10 to-transparent" />
+      <div className="pointer-events-none bg-grid absolute inset-x-0 top-0 h-[420px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
 
       <header className="relative mx-auto flex h-18 max-w-6xl items-center justify-between px-5">
         <Logo />
