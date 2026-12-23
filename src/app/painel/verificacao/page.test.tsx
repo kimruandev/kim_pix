@@ -26,6 +26,7 @@ const state = (extra: Partial<VerificationResponse> = {}): VerificationResponse 
   canStart: true,
   latest: null,
   maxAttemptsPerDay: 3,
+  attemptWindowHours: 12,
   nextAttemptAt: null,
   recipientStatus: "ACTIVE",
   ...extra,
@@ -45,6 +46,11 @@ beforeEach(() => {
 });
 
 describe("VerificationPage", () => {
+  it("shows the attempt window the backend sends", async () => {
+    renderWithClient(<VerificationPage />);
+    expect(await screen.findByText("Até 3 tentativas a cada 12 horas.")).toBeInTheDocument();
+  });
+
   it("starts and opens the simulated provider page", async () => {
     server.use(http.post("*/api/v1/recipients/me/verification", () => HttpResponse.json(state({ canStart: false, latest: attempt() }))));
     const { user } = renderWithClient(<VerificationPage />);

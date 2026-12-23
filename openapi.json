@@ -8667,12 +8667,12 @@
           "acceptedPrivacyVersion" : {
             "type" : [ "string", "null" ],
             "description" : "O version de GET /api/v1/public/terms/privacy que o doador leu. Opcional por enquanto; se vier e nao for a vigente, 409 terms-outdated.",
-            "example" : "rascunho-2026-12"
+            "example" : "rascunho-2026-12-v2"
           },
           "acceptedTermsVersion" : {
             "type" : [ "string", "null" ],
             "description" : "O version de GET /api/v1/public/terms/donor que o doador leu. Opcional por enquanto; se vier e nao for a vigente, 409 terms-outdated.",
-            "example" : "rascunho-2026-12"
+            "example" : "rascunho-2026-12-v2"
           },
           "amount" : {
             "type" : "string",
@@ -11206,6 +11206,12 @@
       "VerificationResponse" : {
         "type" : "object",
         "properties" : {
+          "attemptWindowHours" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Periodo do limite, em horas: contam as tentativas iniciadas nas ultimas attemptWindowHours, e nao no dia do calendario.",
+            "example" : 24
+          },
           "attemptsLast24h" : {
             "type" : "integer",
             "format" : "int32",
@@ -11223,7 +11229,7 @@
           "maxAttemptsPerDay" : {
             "type" : "integer",
             "format" : "int32",
-            "description" : "Limite de tentativas em 24 horas"
+            "description" : "Limite de tentativas a cada attemptWindowHours"
           },
           "nextAttemptAt" : {
             "type" : [ "string", "null" ],

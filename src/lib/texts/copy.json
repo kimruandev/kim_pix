@@ -1,6 +1,6 @@
 {
   "locale": "pt-BR",
-  "version": "6234070b315f1e04911d02d8",
+  "version": "939266a502669bff06e1b6d1",
   "texts": {
     "cadastro.ana-live": "Ana Live",
     "cadastro.as-senhas-nao-conferem": "As senhas não conferem",
@@ -148,6 +148,7 @@
     "components.donation.donation-form.e-preciso-aceitar-os-termos-para": "É preciso aceitar os termos para doar.",
     "components.donation.donation-form.gerar-pix": "Gerar Pix",
     "components.donation.donation-form.li-e-aceito-os-termos-de": "Li e aceito os termos de uso e a política de privacidade.",
+    "components.donation.donation-form.mensagem-de-exemplo": "Sua mensagem aparece aqui ✨",
     "components.donation.donation-form.mensagem-opcional": "Mensagem (opcional)",
     "components.donation.donation-form.minimo-maximo": "Mínimo {min} · máximo {max}",
     "components.donation.donation-form.nao-foi-possivel-calcular-a-taxa": "Não foi possível calcular a taxa agora.",
@@ -902,7 +903,7 @@
     "painel.verificacao.verificacao-reprovada": "Verificação reprovada",
     "painel.verificacao.verificar-identidade": "Verificar identidade",
     "painel.verificacao.verifique-sua-identidade": "Verifique sua identidade",
-    "painel.verificacao.voce-ja-usou-as-tentativas-de": "Você já usou as tentativas de hoje. Tente de novo a partir de {nextAttemptAt}.",
+    "painel.verificacao.voce-ja-usou-as-tentativas-de": "Você já usou todas as tentativas. Tente de novo a partir de {nextAttemptAt}.",
     "painel.vozes.deixe-pelo-menos-uma-voz-ligada": "Deixe pelo menos uma voz ligada. Para não ouvir voz na live, use “Silenciar voz” na fila de alertas.",
     "painel.vozes.escolha-as-vozes-que-seu-publico": "Escolha as vozes que seu público pode usar para ler as mensagens. Vozes novas do catálogo entram ligadas para você.",
     "painel.vozes.salvar-vozes": "Salvar vozes",
