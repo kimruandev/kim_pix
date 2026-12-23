@@ -27,9 +27,9 @@ export function Hero() {
   return (
     <section className="relative overflow-hidden pt-32 pb-20 md:pt-40 md:pb-28">
       {/* backdrop */}
-      <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
-      <div className="animate-pulse-glow absolute -top-40 left-1/2 h-[560px] w-[900px] -translate-x-1/2 rounded-full bg-brand-500/20 blur-[140px]" />
-      <div className="animate-pulse-glow absolute top-40 -right-40 h-[420px] w-[420px] rounded-full bg-volt-600/25 blur-[120px] [animation-delay:1.5s]" />
+      <div className="pointer-events-none bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+      <div className="pointer-events-none animate-pulse-glow absolute -top-40 left-1/2 h-[560px] w-[900px] -translate-x-1/2 rounded-full bg-brand-500/20 blur-[140px]" />
+      <div className="pointer-events-none animate-pulse-glow absolute top-40 -right-40 h-[420px] w-[420px] rounded-full bg-volt-600/25 blur-[120px] [animation-delay:1.5s]" />
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-5 lg:grid-cols-[1.15fr_1fr]">
         <div>
@@ -89,7 +89,7 @@ export function Hero() {
           className="relative"
         >
           <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-ink-800 via-ink-900 to-ink-950 shadow-2xl shadow-brand-500/10">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(20,217,187,0.18),transparent_55%),radial-gradient(circle_at_80%_80%,rgba(168,85,247,0.22),transparent_55%)]" />
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(20,217,187,0.18),transparent_55%),radial-gradient(circle_at_80%_80%,rgba(168,85,247,0.22),transparent_55%)]" />
             <div className="absolute top-4 left-4 flex items-center gap-2 rounded-md bg-red-500 px-2 py-0.5 text-[11px] font-bold text-white">
               <span className="size-1.5 animate-pulse rounded-full bg-white" />{" "}{t("components.landing.hero.ao-vivo")}
             </div>

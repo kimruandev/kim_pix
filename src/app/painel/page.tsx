@@ -43,7 +43,7 @@ export default function DashboardHome() {
         <Skeleton className="h-48 rounded-2xl" />
       ) : r ? (
         <Card className="relative overflow-hidden">
-          <div className="absolute -top-24 -right-24 size-64 rounded-full bg-brand-400/10 blur-3xl" />
+          <div className="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-brand-400/10 blur-3xl" />
           <CardHeader
             icon={<Store className="size-5" />}
             title={t("painel.sua-pagina-de-doacao")}

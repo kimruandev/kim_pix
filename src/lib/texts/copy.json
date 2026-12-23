@@ -1,6 +1,6 @@
 {
   "locale": "pt-BR",
-  "version": "939266a502669bff06e1b6d1",
+  "version": "63c126c809fb79a5fe82424f",
   "texts": {
     "cadastro.ana-live": "Ana Live",
     "cadastro.as-senhas-nao-conferem": "As senhas não conferem",
@@ -163,8 +163,10 @@
     "components.donation.donation-form.total-a-pagar": "Total a pagar",
     "components.donation.donation-form.usado-so-para-enviar-o-recibo": "Usado só para enviar o recibo.",
     "components.donation.donation-form.usar-e-mail-da-minha-conta": "Usar o e-mail da minha conta",
+    "components.donation.donation-form.usar-nome-da-minha-conta": "Usar o nome da minha conta",
     "components.donation.donation-form.valor": "Valor",
     "components.donation.donation-form.voce-exemplo-com": "voce@exemplo.com",
+    "components.donation.voice-picker.a-voz-so-le-com-mensagem": "Escreva uma mensagem para a voz ler. Sem mensagem, o alerta aparece sem voz.",
     "components.donation.voice-picker.aumente-o-valor-para-a-mensagem": "{name} vale {price}. Aumente o valor para a mensagem ser lida.",
     "components.donation.voice-picker.personagens": "Personagens",
     "components.donation.voice-picker.trocamos-para": "{name} vale {price}. Trocamos para {newName}.",
@@ -229,7 +231,7 @@
     "components.landing.sections.preciso-pagar-alguma-mensalidade": "Preciso pagar alguma mensalidade?",
     "components.landing.sections.pronto-para-o-obs": "Pronto para o OBS",
     "components.landing.sections.quando-posso-sacar": "Quando posso sacar?",
-    "components.landing.sections.quem-doa-escolhe-a-voz-inclusive": "Quem doa escolhe a voz, inclusive de personagens. Em breve: áudio gravado pelo próprio doador.",
+    "components.landing.sections.quem-doa-escolhe-a-voz-inclusive": "Quem doa escolhe a voz ou, se o criador aceitar, grava o próprio áudio.",
     "components.landing.sections.quem-doa-ve-meu-cpf-ou": "Quem doa vê meu CPF ou minha chave Pix?",
     "components.landing.sections.quem-somos": "Quem somos",
     "components.landing.sections.quero-receber": "Quero receber",

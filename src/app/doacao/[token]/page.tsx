@@ -26,7 +26,7 @@ export default function DonationPage() {
 
   return (
     <div className="relative min-h-dvh">
-      <div className="absolute inset-x-0 top-0 h-[360px] bg-gradient-to-b from-brand-500/15 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[360px] bg-gradient-to-b from-brand-500/15 to-transparent" />
       <header className="relative mx-auto flex h-18 max-w-lg items-center px-5">
         <Logo />
       </header>

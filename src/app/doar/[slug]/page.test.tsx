@@ -92,6 +92,7 @@ describe("DonatePage", () => {
 
   it("blocks amounts below the creator's minimum", async () => {
     const { user } = await open();
+    await user.click(screen.getByRole("checkbox", { name: /aceito os termos/ }));
     await setAmount(user, "1,50");
     expect(screen.getByText(/O valor mínimo é/)).toHaveTextContent(brl("2,00"));
     expect(screen.getByRole("button", { name: /Gerar Pix/ })).toBeDisabled();
@@ -113,8 +114,26 @@ describe("DonatePage", () => {
   });
 
   it("offers the voices before a message is written", async () => {
-    await open();
+    const { user } = await open();
     expect(await screen.findByRole("radio", { name: /Ana/ })).toBeChecked();
+    expect(screen.getByText(/Sem mensagem, o alerta aparece sem voz/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Mensagem/), "Oi");
+    expect(screen.queryByText(/Sem mensagem, o alerta aparece sem voz/)).not.toBeInTheDocument();
+  });
+
+  it("shrinks the voices to the chosen one, and opens them again", async () => {
+    const { user } = await open();
+    await user.click(await screen.findByRole("radio", { name: /Léo/ }));
+    expect(screen.queryByRole("radio", { name: /Ana/ })).not.toBeInTheDocument();
+    const chosen = screen.getByRole("button", { name: /^Léo/, expanded: false });
+    expect(chosen).toHaveFocus();
+
+    await user.click(chosen);
+    const leo = screen.getByRole("radio", { name: /Léo/ });
+    expect(leo).toBeChecked();
+    expect(leo).toHaveFocus();
+    await user.click(leo); // keeping the same voice also closes the list
+    expect(screen.getByRole("button", { name: /^Léo/, expanded: false })).toBeInTheDocument();
   });
 
   it("locks voices above the amount and switches when it drops", async () => {
@@ -127,10 +146,10 @@ describe("DonatePage", () => {
     await user.click(screen.getByRole("button", { name: /R\$\s20/ }));
     await waitFor(() => expect(robot).toBeEnabled());
     await user.click(robot);
-    expect(robot).toBeChecked();
+    expect(screen.getByRole("button", { name: /^Robô/, expanded: false })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /R\$\s10/ }));
-    await waitFor(() => expect(robot).not.toBeChecked());
+    expect(await screen.findByRole("button", { name: /^Ana/, expanded: false })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(/Trocamos para Ana/);
   });
 
@@ -146,11 +165,17 @@ describe("DonatePage", () => {
     await user.type(screen.getByLabelText("Seu nome"), "Marina");
     await user.type(screen.getByLabelText(/Mensagem/), "Bora!");
     await screen.findByRole("radio", { name: /Ana/ });
-    await user.click(screen.getByRole("button", { name: /Gerar Pix/ }));
-    expect(screen.getByText("É preciso aceitar os termos para doar.")).toBeInTheDocument();
+    const submit = screen.getByRole("button", { name: /Gerar Pix/ });
+    const accept = screen.getByRole("checkbox", { name: /aceito os termos/ });
+    expect(submit).toBeDisabled();
+    await user.type(screen.getByLabelText("Seu nome"), "{Enter}");
     expect(sent).toBeNull();
 
-    await user.click(screen.getByRole("checkbox", { name: /aceito os termos/ }));
+    await user.click(accept);
+    expect(submit).toBeEnabled();
+    await user.click(accept);
+    expect(submit).toBeDisabled();
+    await user.click(accept);
     await user.click(screen.getByRole("button", { name: /Gerar Pix/ }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/doacao/tok-1"));
     expect(sent).toEqual({
@@ -233,7 +258,7 @@ describe("DonatePage", () => {
   it("fills the name with the account's one when a signed-in donor asks for it", async () => {
     server.use(http.get("*/api/v1/me", () => HttpResponse.json(account)));
     const { user } = await open();
-    const box = await screen.findByRole("checkbox", { name: `Nome de exibição: ${account.displayName}` });
+    const box = await screen.findByRole("checkbox", { name: "Usar o nome da minha conta" });
     const donor = screen.getByLabelText("Seu nome");
     expect(donor).toHaveValue("");
 
