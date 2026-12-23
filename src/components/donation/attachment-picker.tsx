@@ -2,6 +2,7 @@
 
 import { CirclePlay, Loader2, Lock, Mic, Pause, Play, RotateCcw, Square, Trash2 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { SoundWaves } from "@/components/donation/sound-waves";
 import type { Recorder, Recording } from "@/components/donation/use-recorder";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
@@ -99,6 +100,7 @@ export function AttachmentPicker({
 
       {kind === "audio" && audio.available && (
         <Panel>
+          {recorder.microphone && <SoundWaves stream={recorder.microphone} />}
           {recorder.left !== null ? (
             <div className="flex flex-wrap items-center gap-3">
               <Button type="button" size="sm" variant="danger" onClick={recorder.stop}>
@@ -139,7 +141,6 @@ export function AttachmentPicker({
               {t(recorder.error)}
             </p>
           )}
-          <p className="text-xs text-ink-400">{t("components.donation.donation-attachment.audio-no-lugar-da-voz")}</p>
           <p className="text-xs text-amber-200">{t("components.donation.donation-attachment.audio-pode-ser-recusado", { displayName })}</p>
         </Panel>
       )}

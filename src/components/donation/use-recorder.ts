@@ -21,6 +21,8 @@ export function useRecorder() {
   const [recording, setRecording] = useState<Recording | null>(null);
   /** Seconds left while recording, otherwise null. */
   const [left, setLeft] = useState<number | null>(null);
+  /** The microphone while recording, to show its volume. */
+  const [microphone, setMicrophone] = useState<MediaStream | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<TextKey | null>(null);
   const active = useRef<{ stop: () => void; discard: () => void } | null>(null);
@@ -83,6 +85,7 @@ export function useRecorder() {
       const seconds = Math.max(1, Math.round(elapsed()));
       end();
       setLeft(null);
+      setMicrophone(null);
       const blob = new Blob(chunks, { type: mimeType });
       url.current = URL.createObjectURL(blob);
       setRecording({ blob, url: url.current, seconds });
@@ -96,9 +99,10 @@ export function useRecorder() {
       },
     };
     setLeft(maxSeconds);
+    setMicrophone(stream);
     recorder.start();
   }
 
-  return { recording, left, starting, error, start, stop: () => active.current?.stop(), clear };
+  return { recording, left, microphone, starting, error, start, stop: () => active.current?.stop(), clear };
 }
 export type Recorder = ReturnType<typeof useRecorder>;

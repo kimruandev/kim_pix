@@ -14,7 +14,7 @@ import { LinkButton } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/card";
 import { isApiError } from "@/lib/api/client";
 import { publicApi } from "@/lib/api/endpoints";
-import { qk, usePageAddress, usePlatformInfo } from "@/lib/api/queries";
+import { qk, useMe, usePageAddress, usePlatformInfo } from "@/lib/api/queries";
 import { useT } from "@/lib/texts/provider";
 
 export default function DonatePage() {
@@ -27,6 +27,7 @@ export default function DonatePage() {
     retry: (n, e) => !(isApiError(e) && e.status === 404) && n < 2,
   });
   const platform = usePlatformInfo();
+  const visitor = useMe().data === null; // undefined while the session is being checked
   const info = platform.data;
 
   // Old slug: the API answers with the canonical one, so update the address bar without reloading.
@@ -44,9 +45,11 @@ export default function DonatePage() {
 
       <header className="relative mx-auto flex h-18 max-w-6xl items-center justify-between px-5">
         <Logo />
-        <LinkButton href="/cadastro" variant="outline" size="sm">
-          {t("doar.slug.crie-sua-pagina")}
-        </LinkButton>
+        {visitor && (
+          <LinkButton href="/cadastro" variant="outline" size="sm">
+            {t("doar.slug.crie-sua-pagina")}
+          </LinkButton>
+        )}
       </header>
 
       <main className="relative mx-auto max-w-6xl px-5 pt-6 pb-20">
