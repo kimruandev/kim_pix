@@ -136,7 +136,7 @@ describe("donation attachments", () => {
     await record(user);
     const amount = screen.getByRole("textbox", { name: "Valor" });
     await user.clear(amount);
-    await user.type(amount, "5");
+    await user.type(amount, "5,00");
     expect(await screen.findByRole("status")).toHaveTextContent(/Disponível a partir de R\$\s7,00/);
     await donate(user);
     await waitFor(() => expect(sent).toHaveLength(1));
@@ -144,7 +144,7 @@ describe("donation attachments", () => {
     expect(uploads).toHaveLength(0);
 
     await user.clear(amount);
-    await user.type(amount, "9");
+    await user.type(amount, "9,00");
     expect(await screen.findByText(/Áudio pronto/)).toBeInTheDocument();
   });
 

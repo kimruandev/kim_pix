@@ -16,7 +16,7 @@ import { errorText, isApiError } from "@/lib/api/client";
 import { donations } from "@/lib/api/endpoints";
 import { qk, useMe, usePublicVoices, useQuote, useTerms } from "@/lib/api/queries";
 import type { PlatformInfoResponse, PublicRecipientResponse } from "@/lib/api/types";
-import { formatBRL, toMoney, toNumber } from "@/lib/format";
+import { formatBRL, maskMoney, toMoney, toNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/texts/provider";
 
@@ -28,7 +28,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
   const router = useRouter();
   const qc = useQueryClient();
   const { data: me } = useMe();
-  const [amount, setAmount] = useState(() => r.defaultAmount.replace(".", ","));
+  const [amount, setAmount] = useState(() => maskMoney(r.defaultAmount, r.maxDonationAmount));
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
@@ -97,7 +97,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
       donorPaysFee: payFee,
       donorName: name.trim() || null,
       message: hasMessage ? message.trim() : null,
-      voiceId: hasMessage && !recording && voice?.id === voiceId ? voiceId : null, // without a choice, the backend picks the default
+      voiceId: voice?.id === voiceId ? voiceId : null, // without a choice, the backend picks the default; without a message, it ignores this
       youtubeUrl: videoUrl || undefined,
       audioUploadToken,
       receiptEmail: email.trim() || null,
@@ -143,7 +143,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
                     key={p}
                     type="button"
                     aria-pressed={value === toNumber(p)}
-                    onClick={() => setAmount(p.replace(".", ","))}
+                    onClick={() => setAmount(maskMoney(p, r.maxDonationAmount))}
                     className={cn(
                       "cursor-pointer rounded-xl border px-4 py-2 text-sm font-semibold transition",
                       value === toNumber(p) ? "border-brand-400 bg-brand-400 text-ink-950" : "border-white/10 bg-ink-850 text-ink-100 hover:border-brand-400/50",
@@ -158,9 +158,11 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
               <span className="absolute top-1/2 left-4 -translate-y-1/2 font-semibold text-ink-400">R$</span>
               <Input
                 id="amount"
-                inputMode="decimal"
+                inputMode="numeric"
+                placeholder="0,00"
+                onFocus={(e) => e.target.select()} // typing replaces the amount instead of adding digits to it
                 value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
+                onChange={(e) => setAmount(maskMoney(e.target.value, r.maxDonationAmount))}
                 className="h-14 pl-12 font-display text-2xl font-bold"
                 aria-invalid={!!(amount && outOfRange)}
               />
@@ -172,13 +174,16 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
               <UserRound className="absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink-400" />
               <Input id="donor" value={name} onChange={(e) => setName(e.target.value)} maxLength={info.donorNameMaxChars} className="pl-11" placeholder={info.anonymousDonorName} />
             </div>
+            {me && (
+              <Checkbox className="mt-2.5" checked={name === me.displayName} onChange={(e) => setName(e.target.checked ? me.displayName : "")} label={`${t("painel.seguranca.nome-de-exibicao")}: ${me.displayName}`} />
+            )}
           </Field>
 
           <Field label={t("components.donation.donation-form.mensagem-opcional")} htmlFor="msg" error={fields.message} hint={`${message.length}/${info.messageMaxChars}`}>
             <Textarea id="msg" value={message} maxLength={info.messageMaxChars} onChange={(e) => setMessage(e.target.value)} placeholder={t("components.donation.donation-form.deixe-um-recado-para", { displayName: r.displayName })} />
           </Field>
 
-          {hasMessage && !recording && !!voices.data?.length && (
+          {!recording && !!voices.data?.length && (
             <>
               <VoicePicker voices={voices.data} selected={voice} replaced={replaced} onSelect={setVoiceId} />
               {cutVoice && (

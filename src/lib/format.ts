@@ -22,6 +22,14 @@ export const formatDate = (iso: string | null | undefined) =>
 
 export const onlyDigits = (s: string) => s.replace(/\D/g, "");
 
+/** Price as typed in Brazil: digits fill the cents first (1250 -> "12,50"). Drops digits that `max`, from the backend, does not have. */
+export function maskMoney(raw: string, max: string) {
+  const digits = onlyDigits(raw).replace(/^0+/, "").slice(0, onlyDigits(max).length);
+  if (!digits) return "";
+  const cents = digits.padStart(3, "0");
+  return `${cents.slice(0, -2).replace(/\B(?=(\d{3})+$)/g, ".")},${cents.slice(-2)}`;
+}
+
 type DocumentRules = Pick<FormRules, "cpf" | "cnpj">;
 
 /** Mask a CPF or CNPJ while the user types, dropping what goes past the backend's limit. */
