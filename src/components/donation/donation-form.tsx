@@ -12,6 +12,7 @@ import { useRecorder, type Recording } from "@/components/donation/use-recorder"
 import { resolveVoice, VoicePicker } from "@/components/donation/voice-picker";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, FormError, Input, Textarea } from "@/components/ui/form";
+import { MoneyInput } from "@/components/ui/money-input";
 import { errorText, isApiError } from "@/lib/api/client";
 import { donations } from "@/lib/api/endpoints";
 import { qk, useMe, usePublicVoices, useQuote, useTerms } from "@/lib/api/queries";
@@ -28,7 +29,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
   const router = useRouter();
   const qc = useQueryClient();
   const { data: me } = useMe();
-  const [amount, setAmount] = useState(() => maskMoney(r.defaultAmount, r.maxDonationAmount));
+  const [amount, setAmount] = useState(() => maskMoney(r.defaultAmount));
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
@@ -140,7 +141,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
                     key={p}
                     type="button"
                     aria-pressed={value === toNumber(p)}
-                    onClick={() => setAmount(maskMoney(p, r.maxDonationAmount))}
+                    onClick={() => setAmount(maskMoney(p))}
                     className={cn(
                       "cursor-pointer rounded-xl border px-4 py-2 text-sm font-semibold transition",
                       value === toNumber(p) ? "border-brand-400 bg-brand-400 text-ink-950" : "border-white/10 bg-ink-850 text-ink-100 hover:border-brand-400/50",
@@ -151,19 +152,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
                 ))}
               </div>
             )}
-            <div className="relative">
-              <span className="absolute top-1/2 left-4 -translate-y-1/2 font-semibold text-ink-400">R$</span>
-              <Input
-                id="amount"
-                inputMode="numeric"
-                placeholder="0,00"
-                onFocus={(e) => e.target.select()} // typing replaces the amount instead of adding digits to it
-                value={amount}
-                onChange={(e) => setAmount(maskMoney(e.target.value, r.maxDonationAmount))}
-                className="h-14 pl-12 font-display text-2xl font-bold"
-                aria-invalid={!!(amount && belowMin)}
-              />
-            </div>
+            <MoneyInput id="amount" value={amount} onChange={setAmount} className="h-14 pl-12 font-display text-2xl font-bold" aria-invalid={!!(amount && belowMin)} />
           </Field>
 
           <Field label={t("components.donation.donation-form.seu-nome")} htmlFor="donor" error={fields.donorName} hint={t("components.donation.donation-form.deixe-em-branco-para-aparecer-como", { anonymousDonorName: info.anonymousDonorName })}>

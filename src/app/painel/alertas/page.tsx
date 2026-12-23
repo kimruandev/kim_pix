@@ -96,6 +96,9 @@ function Queue() {
           {s.voiceMuted ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
           {s.voiceMuted ? t("painel.alertas.ligar-voz") : t("painel.alertas.silenciar-voz")}
         </Button>
+        <Button variant="secondary" disabled={act.isPending || !s.showing} onClick={() => s.showing && act.mutate(() => alerts.skip(s.showing!.id))}>
+          <SkipForward className="size-4" />{" "}{t("painel.alertas.pular")}
+        </Button>
         <Button variant="danger" disabled={act.isPending || (s.queued.length === 0 && awaiting.length === 0)} onClick={() => setClearing(true)}>
           <Trash2 className="size-4" />{" "}{t("painel.alertas.limpar-fila")}
         </Button>
@@ -145,7 +148,7 @@ function Queue() {
           <CardHeader title={t("painel.alertas.na-tela-agora")} />
           {s.showing ? (
             <ul>
-              <Row a={s.showing}>{skip(s.showing)}</Row>
+              <Row a={s.showing} />
             </ul>
           ) : (
             <Empty>{t("painel.alertas.nenhum-alerta-na-tela")}</Empty>

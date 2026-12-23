@@ -128,7 +128,7 @@ describe("test tools", () => {
     );
     const { user } = renderWithClient(<TestToolsPage />);
     await user.type(screen.getByLabelText("txid da cobrança"), "tx1");
-    await user.type(screen.getByLabelText("Valor (opcional)"), "5,5");
+    await user.type(screen.getByLabelText("Valor (opcional)"), "550");
     await user.click(screen.getByRole("button", { name: "Simular MED" }));
     expect(await screen.findByRole("status")).toHaveTextContent(/5,50/);
     expect(body).toEqual({ amount: "5.50" });

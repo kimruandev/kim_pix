@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, FormError, Input, Select } from "@/components/ui/form";
+import { MoneyInput } from "@/components/ui/money-input";
 import { PIX_KEY_TYPES, pixKeyPlaceholder } from "@/components/wallet/pix-key-card";
 import { simulator } from "@/lib/api/endpoints";
 import type { PixKeyType } from "@/lib/api/types";
@@ -116,7 +117,7 @@ function SimulateMed() {
           <Input id="m-txid" required autoComplete="off" value={txid} onChange={(e) => setTxid(e.target.value)} />
         </Field>
         <Field label={t("dev.ferramentas.valor-opcional")} htmlFor="m-amount" hint={t("dev.ferramentas.em-branco-devolve-tudo")}>
-          <Input id="m-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="0,00" />
+          <MoneyInput id="m-amount" value={amount} onChange={setAmount} />
         </Field>
         <FormError>{med.error && errorText(med.error)}</FormError>
         {med.data && <Done>{t("dev.ferramentas.devolvido", { amount: formatBRL(med.data.amount) })}</Done>}
