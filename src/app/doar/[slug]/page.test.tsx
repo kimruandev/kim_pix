@@ -59,7 +59,22 @@ async function open() {
   return r;
 }
 
+/** The voices start as one line: a click shows them all. */
+const openVoices = async (user: ReturnType<typeof renderWithClient>["user"]) => user.click(await screen.findByRole("button", { name: /^Ana/, expanded: false }));
+
 describe("DonatePage", () => {
+  it("invites only visitors to create a page", async () => {
+    await open();
+    expect(await screen.findByRole("link", { name: "Crie sua página" })).toBeInTheDocument();
+  });
+
+  it("does not invite someone who is signed in", async () => {
+    server.use(http.get("*/api/v1/me", () => HttpResponse.json(account)));
+    await open();
+    await screen.findByRole("checkbox", { name: "Usar o nome da minha conta" }); // the session is known
+    expect(screen.queryByRole("link", { name: "Crie sua página" })).not.toBeInTheDocument();
+  });
+
   it("shows the creator's public profile", async () => {
     await open();
     expect(screen.getByLabelText("Verificado")).toBeInTheDocument();
@@ -121,7 +136,11 @@ describe("DonatePage", () => {
 
   it("offers the voices before a message is written", async () => {
     const { user } = await open();
-    expect(await screen.findByRole("radio", { name: /Ana/ })).toBeChecked();
+    const ana = await screen.findByRole("button", { name: /^Ana/, expanded: false });
+    expect(ana).not.toHaveFocus(); // the page has just opened
+    expect(screen.queryByRole("radio", { name: /Ana/ })).not.toBeInTheDocument();
+    await user.click(ana);
+    expect(screen.getByRole("radio", { name: /Ana/ })).toBeChecked();
     expect(screen.getByText(/Sem mensagem, o alerta aparece sem voz/)).toBeInTheDocument();
     await user.type(screen.getByLabelText(/Mensagem/), "Oi");
     expect(screen.queryByText(/Sem mensagem, o alerta aparece sem voz/)).not.toBeInTheDocument();
@@ -129,7 +148,8 @@ describe("DonatePage", () => {
 
   it("shrinks the voices to the chosen one, and opens them again", async () => {
     const { user } = await open();
-    await user.click(await screen.findByRole("radio", { name: /Léo/ }));
+    await openVoices(user);
+    await user.click(screen.getByRole("radio", { name: /Léo/ }));
     expect(screen.queryByRole("radio", { name: /Ana/ })).not.toBeInTheDocument();
     const chosen = screen.getByRole("button", { name: /^Léo/, expanded: false });
     expect(chosen).toHaveFocus();
@@ -145,6 +165,7 @@ describe("DonatePage", () => {
   it("locks voices above the amount and switches when it drops", async () => {
     const { user } = await open();
     await user.type(screen.getByLabelText(/Mensagem/), "Oi");
+    await openVoices(user);
     const robot = await screen.findByRole("radio", { name: /Robô/ });
     expect(robot).toBeDisabled();
     expect(robot.closest("label")).toHaveTextContent(brl("15,00"));
@@ -170,7 +191,7 @@ describe("DonatePage", () => {
     const { user } = await open();
     await user.type(screen.getByLabelText("Seu nome"), "Marina");
     await user.type(screen.getByLabelText(/Mensagem/), "Bora!");
-    await screen.findByRole("radio", { name: /Ana/ });
+    await screen.findByRole("button", { name: /^Ana/, expanded: false });
     const submit = screen.getByRole("button", { name: /Gerar Pix/ });
     const accept = screen.getByRole("checkbox", { name: /aceito os termos/ });
     expect(submit).toBeDisabled();

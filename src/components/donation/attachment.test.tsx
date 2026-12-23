@@ -101,6 +101,9 @@ describe("donation attachments", () => {
     const { user } = await open();
     await user.type(screen.getByLabelText(/Mensagem/), "Oi");
     expect(await screen.findByText("Voz que lê sua mensagem")).toBeInTheDocument();
+    await user.click(option(/Áudio gravado/));
+    expect(screen.queryByLabelText(/Mensagem/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Gerar Pix/ })).toBeDisabled(); // nothing recorded yet
     await record(user);
     expect(track.stop).toHaveBeenCalled(); // microphone off
     expect(screen.queryByText("Voz que lê sua mensagem")).not.toBeInTheDocument();
@@ -108,7 +111,30 @@ describe("donation attachments", () => {
     await donate(user);
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(uploads[0]).toMatch(/^multipart\/form-data; boundary=/);
-    expect(sent[0]).toMatchObject({ audioUploadToken: "up1", voiceId: null, message: "Oi" });
+    expect(sent[0]).toMatchObject({ audioUploadToken: "up1", voiceId: null, message: null });
+  });
+
+  it("brings the message back when the donor gives up the audio", async () => {
+    const { user } = await open();
+    await user.type(screen.getByLabelText(/Mensagem/), "Oi");
+    await record(user);
+    await user.click(option(/Nada/));
+    expect(screen.getByLabelText(/Mensagem/)).toHaveValue("Oi");
+    expect(screen.getByText("Voz que lê sua mensagem")).toBeInTheDocument();
+    await donate(user);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ message: "Oi" });
+    expect(sent[0]).not.toHaveProperty("audioUploadToken");
+  });
+
+  it("shows the sound waves only while recording", async () => {
+    const { user } = await open();
+    await user.click(option(/Áudio gravado/));
+    expect(screen.queryByTestId("sound-waves")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Gravar" }));
+    expect(await screen.findByTestId("sound-waves")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Parar" }));
+    expect(screen.queryByTestId("sound-waves")).not.toBeInTheDocument();
   });
 
   it("reuses the upload after an unrelated refusal, and uploads again when it expired", async () => {

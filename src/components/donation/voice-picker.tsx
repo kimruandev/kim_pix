@@ -15,7 +15,7 @@ export function resolveVoice(voices: PublicVoice[], chosenId: string | null) {
   return { voice: voice ?? null, replaced: chosen && !chosen.available ? chosen : null };
 }
 
-/** The list shrinks to the chosen voice after a click. Arrow keys only move between voices, so they keep it open. */
+/** Starts as one line with the current voice, and shrinks back to it after a click. Arrow keys only move between voices, so they keep it open. */
 export function VoicePicker({
   voices,
   selected,
@@ -29,8 +29,9 @@ export function VoicePicker({
   onSelect: (id: string) => void;
 }) {
   const t = useT();
-  const [open, setOpen] = useState(true);
-  const [reopened, setReopened] = useState(false);
+  const [open, setOpen] = useState(false);
+  /** After the donor's first click here. Before it, nothing may take the focus. */
+  const [used, setUsed] = useState(false);
   const pointer = useRef(false);
   const characters = voices.filter((v) => v.category === "CHARACTER");
   const standard = voices.filter((v) => v.category !== "CHARACTER");
@@ -40,11 +41,12 @@ export function VoicePicker({
       voice={v}
       allowed={!!v.available}
       selected={v.id === selected?.id}
-      focus={reopened && v.id === selected?.id}
+      focus={used && v.id === selected?.id}
       onSelect={() => onSelect(v.id)}
       onClick={() => {
         if (!pointer.current) return;
         onSelect(v.id); // also when it was already selected as the default
+        setUsed(true);
         setOpen(false);
       }}
     />
@@ -63,8 +65,9 @@ export function VoicePicker({
       {!open && selected ? (
         <ChosenVoice
           voice={selected}
+          focus={used}
           onOpen={() => {
-            setReopened(true);
+            setUsed(true);
             setOpen(true);
           }}
         />
@@ -90,11 +93,11 @@ function useVoiceDetails(v: PublicVoice) {
   return v.category === "CHARACTER" ? t.code("VoiceCategory", v.category) : `${t.code("VoiceGender", v.gender)} · ${t.code("VoiceTier", v.tier)}`;
 }
 
-function ChosenVoice({ voice: v, onOpen }: { voice: PublicVoice; onOpen: () => void }) {
+function ChosenVoice({ voice: v, focus, onOpen }: { voice: PublicVoice; focus: boolean; onOpen: () => void }) {
   const details = useVoiceDetails(v);
   return (
     <div className="flex min-w-0 items-center gap-2 rounded-xl border border-brand-400 bg-brand-400/10 pr-2">
-      <button type="button" autoFocus aria-expanded={false} onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl py-2.5 pl-3 text-left">
+      <button type="button" autoFocus={focus} aria-expanded={false} onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl py-2.5 pl-3 text-left">
         <ChevronDown className="size-4 shrink-0 text-brand-300" />
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-white">{v.name}</span>

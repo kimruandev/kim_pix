@@ -55,8 +55,10 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
 
   // Chosen but no longer allowed by the amount: it stays on screen and is not sent.
   const attachments = quote.data?.attachments;
+  /** The audio takes the place of the message and of the voice that reads it. What was typed comes back if the donor changes their mind. */
+  const audioOnly = kind === "audio" && !!attachments?.audio.available;
   const videoUrl = kind === "youtube" && attachments?.youtube.available ? link.trim() : "";
-  const recording = kind === "audio" && attachments?.audio.available ? recorder.recording : null;
+  const recording = audioOnly ? recorder.recording : null;
   const upload = useMutation({ mutationFn: (rec: Recording) => donations.uploadAudio(r.slug, rec.blob) });
   const sent = recorder.recording && upload.variables === recorder.recording ? upload.data : undefined;
 
@@ -95,8 +97,8 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
       amount: money,
       donorPaysFee: payFee,
       donorName: name.trim() || null,
-      message: hasMessage ? message.trim() : null,
-      voiceId: voice?.id === voiceId ? voiceId : null, // without a choice, the backend picks the default; without a message, it ignores this
+      message: hasMessage && !audioOnly ? message.trim() : null,
+      voiceId: !audioOnly && voice?.id === voiceId ? voiceId : null, // without a choice, the backend picks the default; without a message, it ignores this
       youtubeUrl: videoUrl || undefined,
       audioUploadToken,
       receiptEmail: email.trim() || null,
@@ -106,6 +108,9 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
     });
   }
 
+  /** Whether there is something to send. An audio chosen but not recorded would become a donation without the message left behind. */
+  const ready = terms && !!documents && !belowMin && recorder.left === null && (kind === "none" || !!attachments) && (!audioOnly || !!recording);
+
   const termsFailure = donorTerms.error ?? privacy.error;
   const fields = isApiError(create.error) ? create.error.fieldErrors : {};
   const general = create.error && !(SHOWN_FIELDS.some((f) => fields[f]) || (videoUrl && fields.youtubeUrl)) ? errorText(create.error) : null;
@@ -113,7 +118,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
   const q = belowMin ? undefined : quote.data;
   const total = q?.total ?? money;
   const cutAt = q?.voiceMaxChars ?? null;
-  const cutVoice = !recording && cutAt !== null && message.trim().length > cutAt;
+  const cutVoice = cutAt !== null && message.trim().length > cutAt;
   const shownName = name.trim() || info.anonymousDonorName;
 
   return (
@@ -130,7 +135,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            if (terms && documents && !belowMin) create.mutate();
+            if (ready) create.mutate();
           }}
         >
           <Field label={t("components.donation.donation-form.valor")} htmlFor="amount" error={(amount && belowMin) || fields.amount} hint={t("components.donation.donation-form.minimo-maximo", { min: formatBRL(min) })}>
@@ -165,22 +170,6 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
             )}
           </Field>
 
-          <Field label={t("components.donation.donation-form.mensagem-opcional")} htmlFor="msg" error={fields.message} hint={`${message.length}/${info.messageMaxChars}`}>
-            <Textarea id="msg" value={message} maxLength={info.messageMaxChars} onChange={(e) => setMessage(e.target.value)} placeholder={t("components.donation.donation-form.deixe-um-recado-para", { displayName: r.displayName })} />
-          </Field>
-
-          {!recording && !!voices.data?.length && (
-            <>
-              <VoicePicker voices={voices.data} selected={voice} replaced={replaced} onSelect={setVoiceId} />
-              {!hasMessage && <p className="text-xs text-ink-400">{t("components.donation.voice-picker.a-voz-so-le-com-mensagem")}</p>}
-              {cutVoice && (
-                <p className="text-xs text-amber-200">
-                  {t("components.donation.donation-form.abaixo-de-a-voz-le-so", { voiceFullLengthMinAmount: formatBRL(info.voiceFullLengthMinAmount), voiceReducedMaxChars: cutAt })}
-                </p>
-              )}
-            </>
-          )}
-
           {attachments && (
             <AttachmentPicker
               options={attachments}
@@ -197,6 +186,24 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
               sending={upload.isPending}
               sentSeconds={sent?.durationSeconds}
             />
+          )}
+
+          {!audioOnly && (
+            <Field label={t("components.donation.donation-form.mensagem-opcional")} htmlFor="msg" error={fields.message} hint={`${message.length}/${info.messageMaxChars}`}>
+              <Textarea id="msg" value={message} maxLength={info.messageMaxChars} onChange={(e) => setMessage(e.target.value)} placeholder={t("components.donation.donation-form.deixe-um-recado-para", { displayName: r.displayName })} />
+            </Field>
+          )}
+
+          {!audioOnly && !!voices.data?.length && (
+            <>
+              <VoicePicker voices={voices.data} selected={voice} replaced={replaced} onSelect={setVoiceId} />
+              {!hasMessage && <p className="text-xs text-ink-400">{t("components.donation.voice-picker.a-voz-so-le-com-mensagem")}</p>}
+              {cutVoice && (
+                <p className="text-xs text-amber-200">
+                  {t("components.donation.donation-form.abaixo-de-a-voz-le-so", { voiceFullLengthMinAmount: formatBRL(info.voiceFullLengthMinAmount), voiceReducedMaxChars: cutAt })}
+                </p>
+              )}
+            </>
           )}
 
           <Field label={t("components.donation.donation-form.e-mail-para-o-recibo-opcional")} htmlFor="receipt" error={fields.receiptEmail} hint={t("components.donation.donation-form.usado-so-para-enviar-o-recibo")}>
@@ -237,7 +244,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
           </div>
 
           <FormError>{general ?? (termsFailure && errorText(termsFailure))}</FormError>
-          <Button type="submit" size="lg" className="w-full" loading={create.isPending} disabled={!terms || !!belowMin || !documents || recorder.left !== null || (kind !== "none" && !attachments)}>
+          <Button type="submit" size="lg" className="w-full" loading={create.isPending} disabled={!ready}>
             <QrCode className="size-5" />{" "}{t("components.donation.donation-form.gerar-pix")}
           </Button>
         </form>
@@ -256,7 +263,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
               transition={{ type: "spring", bounce: 0.4 }}
               className="relative w-full max-w-xs"
             >
-              <AlertCard name={shownName} amount={total} message={message || t("components.donation.donation-form.mensagem-de-exemplo")} />
+              <AlertCard name={shownName} amount={total} message={audioOnly ? null : message || t("components.donation.donation-form.mensagem-de-exemplo")} />
             </motion.div>
           </AnimatePresence>
         </div>
