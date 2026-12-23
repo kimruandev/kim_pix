@@ -132,7 +132,7 @@ function MinAmount({
       htmlFor={id}
       label={label}
       error={error}
-      hint={rule && t("components.account.creator-attachments.valor-minimo-ajuda", { min: formatBRL(rule.min), max: formatBRL(rule.max) })}
+      hint={rule && t("components.account.creator-attachments.valor-minimo-ajuda", { min: formatBRL(rule.min) })}
     >
       <div className="relative max-w-xs">
         <span className="absolute top-1/2 left-4 -translate-y-1/2 text-sm text-ink-400">R$</span>

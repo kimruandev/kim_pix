@@ -99,7 +99,6 @@ export default function RulesPage() {
           <ul className="space-y-2.5 text-sm text-ink-300">
             <Row label={t("painel.regras.sua-doacao-minima")} value={formatBRL(r.minimums.minDonationAmount)} />
             <Row label={t("painel.regras.piso-da-plataforma")} value={formatBRL(r.minimums.donationFloor)} />
-            <Row label={t("painel.regras.doacao-maxima")} value={formatBRL(r.minimums.donationMax)} />
           </ul>
         </Card>
 
@@ -108,7 +107,11 @@ export default function RulesPage() {
           <ul className="space-y-2.5 text-sm text-ink-300">
             <Row label={t("painel.regras.mensagem-lida-inteira-a-partir-de")} value={formatBRL(r.voice.fullLengthMinAmount)} />
             <Row label={t("painel.regras.tamanho-maximo-da-mensagem")} value={String(r.voice.messageMaxChars)} />
-            <Row label={t("painel.regras.leitura-reduzida-abaixo-do-valor")} value={String(r.voice.reducedMaxChars)} />
+            <Row label={t("painel.regras.caracteres-lidos-abaixo-de", { intermediateMinAmount: formatBRL(r.voice.intermediateMinAmount) })} value={String(r.voice.reducedMaxChars)} />
+            <Row
+              label={t("painel.regras.caracteres-lidos-de-ate", { intermediateMinAmount: formatBRL(r.voice.intermediateMinAmount), fullLengthMinAmount: formatBRL(r.voice.fullLengthMinAmount) })}
+              value={String(r.voice.intermediateMaxChars)}
+            />
           </ul>
         </Card>
 

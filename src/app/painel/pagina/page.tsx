@@ -79,7 +79,7 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
     },
   });
 
-  const minAmountError = isApiError(save.error) ? save.error.fieldErrors.minDonationAmount : undefined;
+  const { minDonationAmount: minAmountError, socialLinks: linksError } = isApiError(save.error) ? save.error.fieldErrors : {};
 
   const used = new Set(links.map((l) => l.network));
   const free = (Object.keys(networks) as SocialNetwork[]).filter((n) => !used.has(n));
@@ -94,7 +94,7 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
           save.mutate();
         }}
       >
-        <FormError>{save.error && !minAmountError && errorText(save.error)}</FormError>
+        <FormError>{save.error && !minAmountError && !linksError && errorText(save.error)}</FormError>
         <Field label={t("painel.pagina.bio")} htmlFor="bio" hint={`${bio.length}/${rules.bio.maxLength}`}>
           <Textarea id="bio" value={bio} maxLength={rules.bio.maxLength} onChange={(e) => setBio(e.target.value)} placeholder={t("painel.pagina.lives-de-musica-toda-sexta-as")} />
         </Field>
@@ -102,7 +102,7 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
         <Field
           label={t("painel.pagina.valor-minimo-de-doacao")}
           htmlFor="min"
-          hint={info ? t("painel.pagina.entre-e", { donationMinAmountFloor: formatBRL(info.donationMinAmountFloor), donationMaxAmount: formatBRL(info.donationMaxAmount) }) : undefined}
+          hint={info ? t("painel.pagina.entre-e", { donationMinAmountFloor: formatBRL(info.donationMinAmountFloor) }) : undefined}
           error={minAmountError}
         >
           <div className="relative max-w-xs">
@@ -142,6 +142,11 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
               </div>
             ))}
           </div>
+          {linksError && (
+            <p role="alert" className="mt-1.5 text-xs text-red-300">
+              {linksError}
+            </p>
+          )}
           {free.length > 0 && links.length < (rules.socialLinks.maxItems ?? Infinity) && (
             <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setLinks([...links, { network: free[0], handle: "" }])}>
               <Plus className="size-4" />{" "}{t("painel.pagina.adicionar-rede")}

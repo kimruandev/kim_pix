@@ -22,7 +22,7 @@ export const formatDate = (iso: string | null | undefined) =>
 
 export const onlyDigits = (s: string) => s.replace(/\D/g, "");
 
-/** Price as typed in Brazil: digits fill the cents first (1250 -> "12,50"). Drops digits that `max`, from the backend, does not have. */
+/** Price as typed in Brazil: digits fill the cents first (1250 -> "12,50"). Drops digits that do not fit in `max`, the largest Pix, from the backend. */
 export function maskMoney(raw: string, max: string) {
   const digits = onlyDigits(raw).replace(/^0+/, "").slice(0, onlyDigits(max).length);
   if (!digits) return "";
