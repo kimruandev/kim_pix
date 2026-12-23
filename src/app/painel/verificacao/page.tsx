@@ -16,9 +16,6 @@ import type { VerificationResponse } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/texts/provider";
 
-/** Fixed in the backend, which does not publish it yet. */
-const ATTEMPT_WINDOW_HOURS = 24;
-
 export default function VerificationPage() {
   const t = useT();
   return (
@@ -140,7 +137,7 @@ function StatusCard({ v, startButton, onContinue }: { v: VerificationResponse; s
           {t("painel.verificacao.tenha-em-maos-um-documento-com")}
           {limit}
           <div className="mt-5">{startButton(t("painel.verificacao.verificar-identidade"))}</div>
-          <p className="mt-4 text-xs text-ink-400">{t("painel.verificacao.ate-tentativas", { maxAttemptsPerDay: v.maxAttemptsPerDay, attemptWindowHours: ATTEMPT_WINDOW_HOURS })}</p>
+          <p className="mt-4 text-xs text-ink-400">{t("painel.verificacao.ate-tentativas", { maxAttemptsPerDay: v.maxAttemptsPerDay, attemptWindowHours: v.attemptWindowHours })}</p>
         </Notice>
       );
   }

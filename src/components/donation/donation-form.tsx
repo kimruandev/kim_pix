@@ -267,7 +267,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
               transition={{ type: "spring", bounce: 0.4 }}
               className="relative w-full max-w-xs"
             >
-              <AlertCard name={shownName} amount={total} message={message || t("components.donation.donation-form.deixe-um-recado-para", { displayName: r.displayName })} />
+              <AlertCard name={shownName} amount={total} message={message || t("components.donation.donation-form.mensagem-de-exemplo")} />
             </motion.div>
           </AnimatePresence>
         </div>

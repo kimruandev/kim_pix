@@ -2070,12 +2070,12 @@ export interface components {
             acceptTerms: boolean;
             /**
              * @description O version de GET /api/v1/public/terms/privacy que o doador leu. Opcional por enquanto; se vier e nao for a vigente, 409 terms-outdated.
-             * @example rascunho-2026-12
+             * @example rascunho-2026-12-v2
              */
             acceptedPrivacyVersion?: string | null;
             /**
              * @description O version de GET /api/v1/public/terms/donor que o doador leu. Opcional por enquanto; se vier e nao for a vigente, 409 terms-outdated.
-             * @example rascunho-2026-12
+             * @example rascunho-2026-12-v2
              */
             acceptedTermsVersion?: string | null;
             /**
@@ -3832,6 +3832,12 @@ export interface components {
         VerificationResponse: {
             /**
              * Format: int32
+             * @description Periodo do limite, em horas: contam as tentativas iniciadas nas ultimas attemptWindowHours, e nao no dia do calendario.
+             * @example 24
+             */
+            attemptWindowHours?: number;
+            /**
+             * Format: int32
              * @description Tentativas iniciadas nas ultimas 24 horas
              */
             attemptsLast24h?: number;
@@ -3841,7 +3847,7 @@ export interface components {
             latest?: components["schemas"]["VerificationAttempt"];
             /**
              * Format: int32
-             * @description Limite de tentativas em 24 horas
+             * @description Limite de tentativas a cada attemptWindowHours
              */
             maxAttemptsPerDay?: number;
             /**

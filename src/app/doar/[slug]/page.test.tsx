@@ -92,6 +92,13 @@ describe("DonatePage", () => {
     await waitFor(() => expect(screen.getByText("Total a pagar").nextElementSibling).toHaveTextContent(brl("88,88")));
   });
 
+  it("previews an example until the donor writes a message", async () => {
+    const { user } = await open();
+    expect(screen.getByText("Sua mensagem aparece aqui ✨")).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Mensagem/), "Oi");
+    expect(screen.queryByText("Sua mensagem aparece aqui ✨")).not.toBeInTheDocument();
+  });
+
   it("only offers voices when there is a message", async () => {
     const { user } = await open();
     expect(screen.queryByText("Voz que lê sua mensagem")).not.toBeInTheDocument();
