@@ -42,11 +42,10 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
   const value = toNumber(amount);
   const money = toMoney(value);
   const min = toNumber(r.minDonationAmount);
-  const max = toNumber(r.maxDonationAmount);
-  const outOfRange = value < min ? t("components.donation.donation-form.o-valor-minimo-e", { min: formatBRL(min) }) : value > max ? t("components.donation.donation-form.o-valor-maximo-e", { max: formatBRL(max) }) : null;
+  const belowMin = value < min ? t("components.donation.donation-form.o-valor-minimo-e", { min: formatBRL(min) }) : null;
 
-  const quote = useQuote({ slug: r.slug, amount: money, donorPaysFee: payFee, enabled: !outOfRange });
-  const voices = usePublicVoices(r.slug, money, !outOfRange);
+  const quote = useQuote({ slug: r.slug, amount: money, donorPaysFee: payFee, enabled: !belowMin });
+  const voices = usePublicVoices(r.slug, money, !belowMin);
   const donorTerms = useTerms("donor");
   const privacy = useTerms("privacy");
   const documents = donorTerms.data && privacy.data;
@@ -110,7 +109,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
   const fields = isApiError(create.error) ? create.error.fieldErrors : {};
   const general = create.error && !(SHOWN_FIELDS.some((f) => fields[f]) || (videoUrl && fields.youtubeUrl)) ? errorText(create.error) : null;
 
-  const q = outOfRange ? undefined : quote.data;
+  const q = belowMin ? undefined : quote.data;
   const total = q?.total ?? money;
   const cutAt = q?.voiceMaxChars ?? null;
   const cutVoice = !recording && cutAt !== null && message.trim().length > cutAt;
@@ -130,10 +129,10 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            if (terms && documents && !outOfRange) create.mutate();
+            if (terms && documents && !belowMin) create.mutate();
           }}
         >
-          <Field label={t("components.donation.donation-form.valor")} htmlFor="amount" error={(amount && outOfRange) || fields.amount} hint={t("components.donation.donation-form.minimo-maximo", { min: formatBRL(min), max: formatBRL(max) })}>
+          <Field label={t("components.donation.donation-form.valor")} htmlFor="amount" error={(amount && belowMin) || fields.amount} hint={t("components.donation.donation-form.minimo-maximo", { min: formatBRL(min) })}>
             {r.suggestedAmounts.length > 0 && (
               <div className="mb-3 flex flex-wrap gap-2">
                 {r.suggestedAmounts.map((p) => (
@@ -162,7 +161,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
                 value={amount}
                 onChange={(e) => setAmount(maskMoney(e.target.value, r.maxDonationAmount))}
                 className="h-14 pl-12 font-display text-2xl font-bold"
-                aria-invalid={!!(amount && outOfRange)}
+                aria-invalid={!!(amount && belowMin)}
               />
             </div>
           </Field>
@@ -228,7 +227,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
                 <span className="font-display text-xl font-extrabold text-brand-300">{q ? formatBRL(q.total) : "—"}</span>
               </div>
             </div>
-            {quote.isError && !outOfRange && <p className="text-xs text-red-300">{t("components.donation.donation-form.nao-foi-possivel-calcular-a-taxa")}</p>}
+            {quote.isError && !belowMin && <p className="text-xs text-red-300">{t("components.donation.donation-form.nao-foi-possivel-calcular-a-taxa")}</p>}
           </div>
 
           <div>
@@ -249,7 +248,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
           </div>
 
           <FormError>{general ?? (termsFailure && errorText(termsFailure))}</FormError>
-          <Button type="submit" size="lg" className="w-full" loading={create.isPending} disabled={!terms || !!outOfRange || !documents || recorder.left !== null || (kind !== "none" && !attachments)}>
+          <Button type="submit" size="lg" className="w-full" loading={create.isPending} disabled={!terms || !!belowMin || !documents || recorder.left !== null || (kind !== "none" && !attachments)}>
             <QrCode className="size-5" />{" "}{t("components.donation.donation-form.gerar-pix")}
           </Button>
         </form>

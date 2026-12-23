@@ -42,6 +42,38 @@ describe("creator page settings", () => {
     expect(await screen.findByText("bobo, feio")).toBeInTheDocument();
   });
 
+  it("sends the blocked words as one text and shows what the backend kept", async () => {
+    let refuse = true;
+    server.use(
+      http.put("*/api/v1/recipients/me/blocked-terms", async ({ request }) => {
+        terms = await request.json();
+        return refuse
+          ? problem(400, "validation-error", { detail: "Confira os campos.", fieldErrors: { terms: "São 501 palavras, e o máximo é 500." } })
+          : HttpResponse.json({ terms: ["beltrano", "fulano"], commonTermsEnabled: false, commonTerms: [] });
+      }),
+    );
+    const { user } = renderWithClient(<PageSettings />);
+    const field = await screen.findByLabelText("Separe as palavras por espaços");
+    await user.clear(field);
+    await user.type(field, "fulano, a{Enter}de beltrano");
+    await user.click(screen.getByRole("button", { name: "Salvar palavras" }));
+    expect(await screen.findByText("São 501 palavras, e o máximo é 500.")).toBeInTheDocument();
+    expect(screen.queryByText("Confira os campos.")).not.toBeInTheDocument();
+    expect(terms).toEqual({ terms: ["fulano, a\nde beltrano"] });
+
+    refuse = false;
+    await user.click(screen.getByRole("button", { name: "Salvar palavras" }));
+    await waitFor(() => expect(screen.getByLabelText("Separe as palavras por espaços")).toHaveValue("beltrano fulano"));
+  });
+
+  it("shows the exact problem of a social link", async () => {
+    server.use(http.patch("*/api/v1/recipients/me", () => problem(400, "validation-error", { detail: "Confira os campos.", fieldErrors: { socialLinks: "Twitch: use de 4 a 25 caracteres." } })));
+    const { user } = renderWithClient(<PageSettings />);
+    await user.click(await screen.findByRole("button", { name: "Salvar alterações" }));
+    expect(await screen.findByText("Twitch: use de 4 a 25 caracteres.")).toBeInTheDocument();
+    expect(screen.queryByText("Confira os campos.")).not.toBeInTheDocument();
+  });
+
   it("warns before audios are played without approval, then saves the choices", async () => {
     const { user } = renderWithClient(<PageSettings />);
     await user.click(await screen.findByRole("checkbox", { name: "Aceitar áudios gravados" }));

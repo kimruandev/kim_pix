@@ -39,7 +39,7 @@
     "components.account.creator-attachments.salvar": "Salvar",
     "components.account.creator-attachments.sem-aprovacao-aviso": "Sem aprovação, qualquer áudio toca direto na sua live, sem nenhum filtro. Ofensas ou conteúdo proibido podem causar punição no seu canal.",
     "components.account.creator-attachments.titulo": "Vídeo e áudio nas doações",
-    "components.account.creator-attachments.valor-minimo-ajuda": "Entre {min} e {max}.",
+    "components.account.creator-attachments.valor-minimo-ajuda": "A partir de {min}.",
     "components.account.creator-attachments.youtube-direitos-autorais": "Música e vídeos de outras pessoas podem gerar aviso de direitos autorais na sua live.",
     "components.account.creator-attachments.youtube-explicacao": "Quem doa escolhe o vídeo, e até {maxSeconds, plural, one {# segundo toca} other {# segundos tocam}} na sua live, depois da voz. O KimPix filtra o título, mas não vê o conteúdo: você pode pular o alerta a qualquer momento.",
     "components.account.creator-attachments.youtube-valor-minimo": "Doação mínima para mandar um vídeo",
@@ -77,7 +77,8 @@
     "components.account.creator-settings.palavras-comuns-titulo": "Palavrões e ofensas comuns",
     "components.account.creator-settings.receber-um-e-mail-a-cada": "Receber um e-mail a cada doação",
     "components.account.creator-settings.salvar-palavras": "Salvar palavras",
-    "components.account.creator-settings.uma-por-linha": "Uma por linha",
+    "components.account.creator-settings.separamos-por-espacos": "Escreva como quiser: separamos as palavras por espaços e bloqueamos cada uma. Palavras de ligação, como \"de\" e \"que\", são ignoradas.",
+    "components.account.creator-settings.uma-por-linha": "Separe as palavras por espaços",
     "components.account.creator-settings.use-de-a-caracteres": "\"{term}\": use de {min} a {max} caracteres.",
     "components.account.creator-settings.ver-as-palavras-comuns": "Ver as palavras da lista",
     "components.account.email-verification.confirme-seu-e-mail": "Confirme seu e-mail",
@@ -150,9 +151,9 @@
     "components.donation.donation-form.li-e-aceito-os-termos-de": "Li e aceito os termos de uso e a política de privacidade.",
     "components.donation.donation-form.mensagem-de-exemplo": "Sua mensagem aparece aqui ✨",
     "components.donation.donation-form.mensagem-opcional": "Mensagem (opcional)",
-    "components.donation.donation-form.minimo-maximo": "Mínimo {min} · máximo {max}",
+    "components.donation.donation-form.minimo-maximo": "Mínimo {min}",
     "components.donation.donation-form.nao-foi-possivel-calcular-a-taxa": "Não foi possível calcular a taxa agora.",
-    "components.donation.donation-form.o-valor-maximo-e": "O valor máximo é {max}",
+    "components.donation.donation-form.o-valor-maximo-e": "Esse valor é maior do que um Pix aceita",
     "components.donation.donation-form.o-valor-minimo-e": "O valor mínimo é {min}",
     "components.donation.donation-form.previa-do-alerta-na-live": "Prévia do alerta na live",
     "components.donation.donation-form.quero-pagar-a-taxa-para-receber": "Quero pagar a taxa para {displayName} receber o valor integral",
@@ -209,7 +210,7 @@
     "components.landing.sections.crie-sua-conta-em-menos-de": "Crie sua conta em menos de um minuto e comece a receber apoio do seu público hoje.",
     "components.landing.sections.defina-o-valor-minimo-de-doacao": "Defina o valor mínimo de doação e veja todas as regras e taxas vigentes no seu painel.",
     "components.landing.sections.do-cadastro-ao-saque-em-4": "Do cadastro ao saque em 4 passos",
-    "components.landing.sections.doacao-maxima": "• Doação máxima: {maxAmount}",
+    "components.landing.sections.doacao-maxima": "• Doação sem valor máximo",
     "components.landing.sections.doacao-minima": "• Doação mínima: {minAmount}",
     "components.landing.sections.escolha-seu-endereco-kimpix-doar-voce": "Escolha seu endereço {pageAddress} e compartilhe com o seu público.",
     "components.landing.sections.faca-parte-da-comunidade": "Faça parte da comunidade",
@@ -743,7 +744,7 @@
     "painel.pagina.documento": "Documento {documentMasked} · {personType}",
     "painel.pagina.endereco-alterado-o-link-antigo-continua": "Endereço alterado. O link antigo continua funcionando.",
     "painel.pagina.endereco-da-pagina": "Endereço da página",
-    "painel.pagina.entre-e": "Entre {donationMinAmountFloor} e {donationMaxAmount}",
+    "painel.pagina.entre-e": "A partir de {donationMinAmountFloor}",
     "painel.pagina.link-da-pagina": "Link da página",
     "painel.pagina.lives-de-musica-toda-sexta-as": "Lives de música toda sexta às 20h.",
     "painel.pagina.minha-pagina": "Minha página",
@@ -768,6 +769,8 @@
     "painel.regras.analise-de-devolucoes-dos-ultimos-dias": "• Análise de devoluções {medLookbackDays, plural, one {do último dia} other {dos últimos # dias}}",
     "painel.regras.apos-dias-sem-problemas-h": "• Após {trustAfterDays, plural, one {# dia} other {# dias}} sem problemas: {trustedRecipientHours}h",
     "painel.regras.ate-cada-doacao-ficar-disponivel-para": "É o tempo até cada doação ficar disponível para saque.",
+    "painel.regras.caracteres-lidos-abaixo-de": "Caracteres lidos abaixo de {intermediateMinAmount}",
+    "painel.regras.caracteres-lidos-de-ate": "Caracteres lidos de {intermediateMinAmount} até menos de {fullLengthMinAmount}",
     "painel.regras.chave-pix-e-termos": "Chave Pix e termos",
     "painel.regras.conta-confiavel": "Conta confiável",
     "painel.regras.conta-nova": "Conta nova",
@@ -1014,17 +1017,17 @@
     },
     "minDonationAmount": {
       "min": "1.00",
-      "max": "5000.00",
+      "max": "9999999999.99",
       "decimals": 2
     },
     "youtubeMinAmount": {
       "min": "5.00",
-      "max": "5000.00",
+      "max": "9999999999.99",
       "decimals": 2
     },
     "audioMessageMinAmount": {
       "min": "5.00",
-      "max": "5000.00",
+      "max": "9999999999.99",
       "decimals": 2
     },
     "alertDurationSeconds": {
@@ -1046,7 +1049,7 @@
     },
     "donationAmount": {
       "min": "1.00",
-      "max": "5000.00",
+      "max": "9999999999.99",
       "decimals": 2
     },
     "donorName": {

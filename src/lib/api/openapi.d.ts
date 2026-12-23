@@ -443,7 +443,7 @@ export interface paths {
         put?: never;
         /**
          * Cadastrar uma chave no diretorio do Pix falso
-         * @description Faz o papel de alguem cadastrar a chave no banco dele. Chaves CPF e CNPJ ja existem (o dono e o proprio documento); e-mail, celular e aleatoria precisam ser cadastradas aqui antes de virar chave de saque. Use um ownerDocument diferente do criador para testar a recusa por titular diferente. So dados de teste: use documentos ficticios.
+         * @description Faz o papel de alguem cadastrar a chave no banco dele. Chaves CPF e CNPJ ja existem (o dono e o proprio documento); e-mail, celular e aleatoria precisam ser cadastradas aqui antes de virar chave de saque. Use um ownerDocument diferente do criador para testar a recusa por titular diferente. Uma chave so tem um dono: cadastrar a mesma com outro documento e recusado, e com o mesmo documento nao muda nada. Em CPF e CNPJ, a chave e o ownerDocument precisam ser iguais. So dados de teste: use documentos ficticios.
          */
         post: operations["simulatePixKeyRegistration"];
         delete?: never;
@@ -953,7 +953,7 @@ export interface paths {
         };
         /**
          * Cotacao de uma doacao para este criador
-         * @description O que o doador paga, a taxa e o que o criador recebe, com o mesmo calculo da cobranca. O frontend mostra estes valores e nunca calcula taxa. Sem donorPaysFee, amount e o valor pago. Com donorPaysFee=true ("eu pago a taxa"), amount e o que o criador deve receber, e total e o menor valor que garante isso. amount precisa ser pelo menos o minimo do criador, e total no maximo o da plataforma. attachments diz o que da para anexar: enabled = mostrar a opcao; available = o valor atual ja libera.
+         * @description O que o doador paga, a taxa e o que o criador recebe, com o mesmo calculo da cobranca. O frontend mostra estes valores e nunca calcula taxa. Sem donorPaysFee, amount e o valor pago. Com donorPaysFee=true ("eu pago a taxa"), amount e o que o criador deve receber, e total e o menor valor que garante isso. amount precisa ser pelo menos o minimo do criador; nao ha maximo. attachments diz o que da para anexar: enabled = mostrar a opcao; available = o valor atual ja libera.
          */
         get: operations["recipientFeeQuote"];
         put?: never;
@@ -1446,7 +1446,7 @@ export interface paths {
         get: operations["recipientBlockedTerms"];
         /**
          * Trocar as palavras bloqueadas
-         * @description Substitui a lista inteira ([] apaga todas). Ate 500 termos, cada um com 2 a 50 caracteres. A comparacao ignora maiusculas, acentos, separadores ("p.a.l.a.v.r.a"), letras repetidas, trocas como 4->a e 0->o, e o plural com "s". Compara palavras inteiras, nunca um trecho dentro de outra palavra. Termos que so diferem nisso contam como um. Vale para as doacoes criadas depois. commonTermsEnabled liga ou desliga a lista pronta; ausente, fica como esta. As palavras dela nao entram em terms nem contam no limite.
+         * @description Substitui a lista inteira ([] apaga todas). Cada item de terms pode ser uma palavra ou um texto inteiro: separamos as palavras por espacos, quebras de linha, virgulas e ponto e virgula, e a resposta traz a lista que ficou. Ate 500 palavras, cada uma com ate 50 caracteres. Ignoramos as de ligacao ("de", "que"...) e as com menos de 2 letras ou numeros. A comparacao ignora maiusculas, acentos, separadores ("p.a.l.a.v.r.a"), letras repetidas, trocas como 4->a e 0->o, e o plural com "s". Compara palavras inteiras, nunca um trecho dentro de outra palavra. Palavras que so diferem nisso contam como um. Vale para as doacoes criadas depois. commonTermsEnabled liga ou desliga a lista pronta; ausente, fica como esta. As palavras dela nao entram em terms nem contam no limite.
          */
         put: operations["replaceRecipientBlockedTerms"];
         post?: never;
@@ -1948,7 +1948,7 @@ export interface components {
             decimals?: number;
             /**
              * Format: decimal
-             * @description Ausente = sem maximo fixo
+             * @description Ausente = sem maximo fixo. Nas doacoes, e o que cabe num Pix: nao mostre.
              * @example 5000.00
              */
             max?: string;
@@ -2036,6 +2036,7 @@ export interface components {
              * @example true
              */
             commonTermsEnabled?: boolean | null;
+            /** @description Palavras ou textos: o backend separa as palavras. */
             terms: string[];
         };
         BlockedTermsResponse: {
@@ -2043,7 +2044,7 @@ export interface components {
             commonTerms?: string[];
             /** @description A lista pronta de palavras comuns esta ligada. Desligada por padrao. */
             commonTermsEnabled?: boolean;
-            /** @description As palavras do proprio criador */
+            /** @description As palavras do proprio criador, em ordem alfabetica */
             terms?: string[];
         };
         ChangePixKey: {
@@ -2341,7 +2342,7 @@ export interface components {
             /** @description Imagem do criador */
             avatar?: components["schemas"]["ImageRule"];
             bio?: components["schemas"]["FormRule"];
-            /** @description Cada palavra bloqueada. O minimo conta so letras e numeros, depois de tirar separadores e letras repetidas. */
+            /** @description Cada palavra bloqueada, depois de separar o texto por espacos. O backend ignora as menores que o minimo e recusa as maiores que o maximo. */
             blockedTerm?: components["schemas"]["FormRule"];
             /** @description Quantas palavras bloqueadas */
             blockedTerms?: components["schemas"]["FormRule"];
@@ -2993,8 +2994,8 @@ export interface components {
             /** @description A calculadora de taxa da pagina inicial, dentro dos limites de uma doacao */
             calculator?: components["schemas"]["FeeCalculator"];
             /**
-             * @description Maior valor de doacao permitido, em R$
-             * @example 5000.00
+             * @description O maior valor que cabe num Pix, em R$. Uma doacao nao tem maximo: nao mostre este valor.
+             * @example 9999999999.99
              */
             donationMaxAmount?: string;
             /**
@@ -3039,13 +3040,13 @@ export interface components {
             /** @description Ambiente de teste: o Pix e/ou a verificacao de identidade sao simulados (nao ha banco nem provedor de verdade) e existem os endpoints /api/v1/dev/**. Mostre uma faixa "Ambiente de teste" e as ferramentas de teste so quando for true. Em producao e sempre false. */
             testMode?: boolean;
             /**
-             * @description Abaixo deste valor, a voz le so os primeiros voiceReducedMaxChars caracteres da mensagem (o texto aparece completo na tela). Em R$.
-             * @example 3.00
+             * @description A partir deste valor, a voz le a mensagem inteira. Abaixo dele, so o comeco (o texto aparece completo na tela): voiceMaxChars, na cotacao, diz quantos caracteres. Em R$.
+             * @example 5.00
              */
             voiceFullLengthMinAmount?: string;
             /**
              * Format: int32
-             * @description Caracteres lidos pela voz em doacoes abaixo de voiceFullLengthMinAmount
+             * @description Caracteres lidos pela voz nas doacoes de menor valor
              * @example 150
              */
             voiceReducedMaxChars?: number;
@@ -3062,7 +3063,7 @@ export interface components {
              * @example slug-taken
              * @enum {string}
              */
-            code: "account-suspended" | "age-not-confirmed" | "alert-not-awaiting-approval" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-amount-too-low" | "audio-invalid" | "audio-not-allowed" | "audio-not-found" | "audio-too-large" | "audio-too-long" | "audio-type-not-supported" | "audio-unavailable" | "audio-upload-expired" | "avatar-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "forbidden" | "idempotency-key-reused" | "image-animated" | "image-dimensions-invalid" | "image-invalid" | "image-too-large" | "image-type-not-supported" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "media-conflict" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-audio-uploads" | "too-many-image-changes" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable" | "youtube-amount-too-low" | "youtube-link-invalid" | "youtube-not-allowed" | "youtube-unavailable" | "youtube-video-unavailable";
+            code: "account-suspended" | "age-not-confirmed" | "alert-not-awaiting-approval" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-amount-too-low" | "audio-invalid" | "audio-not-allowed" | "audio-not-found" | "audio-too-large" | "audio-too-long" | "audio-type-not-supported" | "audio-unavailable" | "audio-upload-expired" | "avatar-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "forbidden" | "idempotency-key-reused" | "image-animated" | "image-dimensions-invalid" | "image-invalid" | "image-too-large" | "image-type-not-supported" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "media-conflict" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-already-registered" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-document-mismatch" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-audio-uploads" | "too-many-image-changes" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable" | "youtube-amount-too-low" | "youtube-link-invalid" | "youtube-not-allowed" | "youtube-unavailable" | "youtube-video-unavailable";
             /** @description Em terms-outdated: a versao que precisa ser aceita. */
             currentVersion?: string;
             /**
@@ -3086,7 +3087,7 @@ export interface components {
             instance: string;
             /**
              * Format: decimal
-             * @description Em invalid-amount: maior valor aceito, em R$.
+             * @description Em invalid-amount: maior valor aceito, em R$. Numa doacao, e o que cabe num Pix.
              * @example 5000.00
              */
             maxAmount?: string;
@@ -3179,8 +3180,8 @@ export interface components {
             displayName?: string;
             /**
              * Format: decimal
-             * @description Maior doacao aceita, em R$
-             * @example 5000.00
+             * @description O maior valor que cabe num Pix, em R$. Uma doacao nao tem maximo: nao mostre este valor.
+             * @example 9999999999.99
              */
             maxDonationAmount?: string;
             /**
@@ -3195,7 +3196,7 @@ export interface components {
              */
             slug?: string;
             socialLinks?: components["schemas"]["SocialLinkResponse"][];
-            /** @description Valores sugeridos para os botoes de valor, em R$ e em ordem crescente. Ja vem filtrados: so os que cabem entre o minimo deste criador e o maximo da plataforma (pode vir vazio). */
+            /** @description Valores sugeridos para os botoes de valor, em R$ e em ordem crescente. Ja vem filtrados: so os a partir do minimo deste criador (pode vir vazio). */
             suggestedAmounts?: string[];
             /** @description O criador ja passou pela verificacao de identidade (KYC) */
             verified?: boolean;
@@ -3865,12 +3866,35 @@ export interface components {
         VoiceRules: {
             /**
              * Format: decimal
-             * @example 20.00
+             * @description A partir deste valor a voz le a mensagem inteira
+             * @example 5.00
              */
             fullLengthMinAmount?: string;
+            /**
+             * Format: int32
+             * @description Caracteres lidos de intermediateMinAmount ate antes de fullLengthMinAmount
+             * @example 300
+             */
+            intermediateMaxChars?: number;
+            /**
+             * Format: decimal
+             * @description A partir deste valor valem as vozes intermediarias
+             * @example 3.00
+             */
+            intermediateMinAmount?: string;
             /** Format: int32 */
             messageMaxChars?: number;
-            /** Format: int32 */
+            /**
+             * Format: decimal
+             * @description A partir deste valor valem as vozes premium e os personagens
+             * @example 5.00
+             */
+            premiumMinAmount?: string;
+            /**
+             * Format: int32
+             * @description Caracteres lidos abaixo de intermediateMinAmount
+             * @example 150
+             */
             reducedMaxChars?: number;
         };
         VoiceSelection: {
@@ -5256,7 +5280,7 @@ export interface operations {
                     "application/json": components["schemas"]["RegisteredKey"];
                 };
             };
-            /** @description Bad Request. Codigos: validation-error, bad-request. */
+            /** @description Bad Request. Codigos: validation-error, bad-request, pix-key-document-mismatch. Chave CPF ou CNPJ diferente do ownerDocument (campo ownerDocument). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5264,7 +5288,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "validation-error" | "bad-request";
+                        code?: "validation-error" | "bad-request" | "pix-key-document-mismatch";
                     };
                 };
             };
@@ -5277,6 +5301,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Conflict. Codigos: pix-key-already-registered. A chave ja e de outro documento (campo key). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "pix-key-already-registered";
                     };
                 };
             };

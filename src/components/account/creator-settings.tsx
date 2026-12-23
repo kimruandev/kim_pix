@@ -8,11 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Skeleton } from "@/components/ui/card";
 import { Checkbox, Field, FormError, Textarea } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
-import { errorText } from "@/lib/api/client";
+import { errorText, isApiError } from "@/lib/api/client";
 import { recipients, settings } from "@/lib/api/endpoints";
 import { qk, useBlockedTerms } from "@/lib/api/queries";
 import type { BlockedTermsResponse, RecipientResponse } from "@/lib/api/types";
-import { useFormRules, useT } from "@/lib/texts/provider";
+import { useT } from "@/lib/texts/provider";
 
 export function NotifySettings({ r }: { r: RecipientResponse }) {
   const t = useT();
@@ -46,7 +46,7 @@ export function BlockedTermsSettings() {
         description={t("components.account.creator-settings.elas-nao-aparecem-no-nome-nem")}
       />
       {data && <CommonTerms data={data} />}
-      {data ? <TermsForm key={data.terms.join("\n")} terms={data.terms} /> : error ? <FormError>{errorText(error)}</FormError> : <Skeleton className="h-28" />}
+      {data ? <TermsForm key={data.terms.join(" ")} words={data.terms.join(" ")} /> : error ? <FormError>{errorText(error)}</FormError> : <Skeleton className="h-28" />}
     </Card>
   );
 }
@@ -85,44 +85,35 @@ function CommonTerms({ data }: { data: BlockedTermsResponse }) {
   );
 }
 
-function TermsForm({ terms: saved }: { terms: string[] }) {
+/** Free text: the backend splits it into words, and the field shows the ones it kept. */
+function TermsForm({ words: saved }: { words: string }) {
   const t = useT();
-  const { blockedTerm, blockedTerms } = useFormRules();
-  const { minLength: min = 0, maxLength: max = Infinity } = blockedTerm;
-  const { maxItems = Infinity } = blockedTerms;
   const qc = useQueryClient();
-  const [text, setText] = useState(saved.join("\n"));
-  const terms = text.split("\n").map((x) => x.trim()).filter(Boolean);
-  const bad = terms.find((x) => x.length < min || x.length > max);
-  const problem = bad
-    ? t("components.account.creator-settings.use-de-a-caracteres", { term: bad.slice(0, 60), min, max })
-    : terms.length > maxItems
-      ? t("components.account.creator-settings.no-maximo-palavras", { max: maxItems })
-      : undefined;
+  const [text, setText] = useState(saved);
 
   const save = useMutation({
-    mutationFn: () => settings.saveBlockedTerms({ terms }),
-    // The backend normalizes the list (repeated terms, for example): show what it saved.
+    mutationFn: () => settings.saveBlockedTerms({ terms: [text] }),
     onSuccess: (data) => {
       qc.setQueryData(qk.blockedTerms, data);
-      setText(data.terms.join("\n"));
+      setText(data.terms.join(" "));
       toast.success(t("components.account.creator-settings.palavras-bloqueadas-salvas"));
     },
   });
+  const problem = isApiError(save.error) ? save.error.fieldErrors.terms : undefined;
 
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!problem) save.mutate();
+        save.mutate();
       }}
     >
-      <Field label={t("components.account.creator-settings.uma-por-linha")} htmlFor="blocked-terms" error={problem} hint={`${terms.length}/${maxItems}`}>
+      <Field label={t("components.account.creator-settings.uma-por-linha")} htmlFor="blocked-terms" error={problem} hint={t("components.account.creator-settings.separamos-por-espacos")}>
         <Textarea id="blocked-terms" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={!!problem} />
       </Field>
-      <FormError>{save.error && errorText(save.error)}</FormError>
-      <Button type="submit" disabled={!!problem || terms.join("\n") === saved.join("\n")} loading={save.isPending}>
+      <FormError>{save.error && !problem && errorText(save.error)}</FormError>
+      <Button type="submit" disabled={text === saved} loading={save.isPending}>
         {t("components.account.creator-settings.salvar-palavras")}
       </Button>
     </form>

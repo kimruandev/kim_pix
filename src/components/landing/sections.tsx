@@ -206,7 +206,7 @@ export function Fees() {
           </p>
           <ul className="mt-6 space-y-2 text-sm text-ink-300">
             <li>{t("components.landing.sections.doacao-minima", { minAmount: info ? formatBRL(info.donationMinAmountFloor) : "—" })}</li>
-            <li>{t("components.landing.sections.doacao-maxima", { maxAmount: info ? formatBRL(info.donationMaxAmount) : "—" })}</li>
+            <li>{t("components.landing.sections.doacao-maxima")}</li>
           </ul>
         </motion.div>
 

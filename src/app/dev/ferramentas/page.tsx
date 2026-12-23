@@ -10,7 +10,7 @@ import { PIX_KEY_TYPES, pixKeyPlaceholder } from "@/components/wallet/pix-key-ca
 import { simulator } from "@/lib/api/endpoints";
 import type { PixKeyType } from "@/lib/api/types";
 import { formatBRL, maskCpfOrCnpj, maskPixKey, toMoney, toNumber } from "@/lib/format";
-import { errorText } from "@/lib/api/client";
+import { errorText, isApiError } from "@/lib/api/client";
 import { useFormRules, useT } from "@/lib/texts/provider";
 
 export default function TestToolsPage() {
@@ -42,6 +42,7 @@ function RegisterKey() {
   const [key, setKey] = useState("");
   const [ownerDocument, setOwner] = useState("");
   const save = useMutation({ mutationFn: () => simulator.registerKey({ type, key: key.trim(), ownerDocument: ownerDocument.trim() }) });
+  const fields = isApiError(save.error) ? save.error.fieldErrors : {};
 
   return (
     <Card>
@@ -74,14 +75,14 @@ function RegisterKey() {
               ))}
             </Select>
           </Field>
-          <Field label={t("dev.ferramentas.chave")} htmlFor="t-key">
+          <Field label={t("dev.ferramentas.chave")} htmlFor="t-key" error={fields.key}>
             <Input id="t-key" required autoComplete="off" value={key} onChange={(e) => setKey(maskPixKey(e.target.value, type, rules))} placeholder={pixKeyPlaceholder(t, type)} />
           </Field>
         </div>
-        <Field label={t("dev.ferramentas.cpf-ou-cnpj-do-dono")} htmlFor="t-owner" hint={t("dev.ferramentas.use-o-documento-do-criador-com")}>
+        <Field label={t("dev.ferramentas.cpf-ou-cnpj-do-dono")} htmlFor="t-owner" error={fields.ownerDocument} hint={t("dev.ferramentas.use-o-documento-do-criador-com")}>
           <Input id="t-owner" required autoComplete="off" value={ownerDocument} onChange={(e) => setOwner(maskCpfOrCnpj(e.target.value, rules))} />
         </Field>
-        <FormError>{save.error && errorText(save.error)}</FormError>
+        <FormError>{save.error && !fields.key && !fields.ownerDocument && errorText(save.error)}</FormError>
         {save.data && <Done>{t("dev.ferramentas.chave-cadastrada", { key: save.data.key })}</Done>}
         <Button type="submit" loading={save.isPending}>
           {t("dev.ferramentas.cadastrar-chave")}

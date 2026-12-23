@@ -77,17 +77,23 @@ describe("DonatePage", () => {
     expect(screen.getByRole("textbox", { name: "Valor" })).toHaveValue("2,00");
   });
 
-  it("masks the amount as a price, up to the size of the backend's maximum", async () => {
+  it("masks the amount as a price, with no maximum of its own", async () => {
     const { user } = await open();
     const input = screen.getByRole("textbox", { name: "Valor" });
     await user.click(input);
     await user.keyboard("1"); // replaces the initial amount
     expect(input).toHaveValue("0,01");
-    await user.keyboard("234a.56789");
+    await user.keyboard("234a.56");
     expect(input).toHaveValue("1.234,56");
     await user.keyboard("{Backspace}");
     expect(input).toHaveValue("123,45");
     await waitFor(() => expect(screen.getByText("Total a pagar").nextElementSibling).toHaveTextContent(brl("123,45")));
+
+    await user.click(screen.getByRole("checkbox", { name: /aceito os termos/ }));
+    await setAmount(user, "99.999,00");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Gerar Pix/ })).toBeEnabled();
+    expect(screen.queryByText(/máximo/)).not.toBeInTheDocument();
   });
 
   it("blocks amounts below the creator's minimum", async () => {
