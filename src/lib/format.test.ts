@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { copyFormRules } from "@/lib/texts/t";
-import { formatBRL, formatDate, formatDateTime, maskCpfOrCnpj, maskDocument, maskPixKey, onlyDigits, toMoney, toNumber } from "./format";
+import { formatBRL, formatDate, formatDateTime, maskCpfOrCnpj, maskDocument, maskPixKey, onlyDigits, toMoney, toNumber, maskMoney } from "./format";
 
 describe("toNumber", () => {
   it.each([
@@ -118,4 +118,16 @@ describe("date formatting", () => {
   it("formats ISO dates in Portuguese", () => {
     expect(formatDate("2026-12-09T12:00:00Z")).toMatch(/dezembro de 2026/);
   });
+});
+
+describe("maskMoney", () => {
+  it.each([
+    ["", ""],
+    ["0,0", ""],
+    ["5", "0,05"],
+    ["1250", "12,50"],
+    ["5.00", "5,00"],
+    ["500000", "5.000,00"],
+    ["5000001", "5.000,00"],
+  ])("%s -> %s", (raw, masked) => expect(maskMoney(raw, "5000.00")).toBe(masked));
 });

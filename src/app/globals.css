@@ -49,6 +49,11 @@
     @apply bg-ink-950 text-ink-100 antialiased;
     scroll-behavior: smooth;
   }
+  /* Everything clickable shows the hand. A disabled control does not. */
+  :is(button, select, input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"])):enabled,
+  summary {
+    cursor: pointer;
+  }
   ::selection {
     @apply bg-brand-400/30 text-white;
   }

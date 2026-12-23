@@ -77,6 +77,19 @@ describe("DonatePage", () => {
     expect(screen.getByRole("textbox", { name: "Valor" })).toHaveValue("2,00");
   });
 
+  it("masks the amount as a price, up to the size of the backend's maximum", async () => {
+    const { user } = await open();
+    const input = screen.getByRole("textbox", { name: "Valor" });
+    await user.click(input);
+    await user.keyboard("1"); // replaces the initial amount
+    expect(input).toHaveValue("0,01");
+    await user.keyboard("234a.56789");
+    expect(input).toHaveValue("1.234,56");
+    await user.keyboard("{Backspace}");
+    expect(input).toHaveValue("123,45");
+    await waitFor(() => expect(screen.getByText("Total a pagar").nextElementSibling).toHaveTextContent(brl("123,45")));
+  });
+
   it("blocks amounts below the creator's minimum", async () => {
     const { user } = await open();
     await setAmount(user, "1,50");
@@ -99,10 +112,8 @@ describe("DonatePage", () => {
     expect(screen.queryByText("Sua mensagem aparece aqui ✨")).not.toBeInTheDocument();
   });
 
-  it("only offers voices when there is a message", async () => {
-    const { user } = await open();
-    expect(screen.queryByText("Voz que lê sua mensagem")).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText(/Mensagem/), "Oi");
+  it("offers the voices before a message is written", async () => {
+    await open();
     expect(await screen.findByRole("radio", { name: /Ana/ })).toBeChecked();
   });
 
@@ -125,7 +136,7 @@ describe("DonatePage", () => {
 
   it("warns that a small donation is read only in part", async () => {
     const { user } = await open();
-    await setAmount(user, "5");
+    await setAmount(user, "5,00");
     await user.type(screen.getByLabelText(/Mensagem/), "uma mensagem com mais de vinte letras");
     expect(await screen.findByText(/lê só os primeiros 20 caracteres/)).toBeInTheDocument();
   });
@@ -219,7 +230,25 @@ describe("DonatePage", () => {
     await waitFor(() => expect(sent).toMatchObject({ receiptEmail: account.email }));
   });
 
-  it("does not offer an account e-mail to a visitor", async () => {
+  it("fills the name with the account's one when a signed-in donor asks for it", async () => {
+    server.use(http.get("*/api/v1/me", () => HttpResponse.json(account)));
+    const { user } = await open();
+    const box = await screen.findByRole("checkbox", { name: `Nome de exibição: ${account.displayName}` });
+    const donor = screen.getByLabelText("Seu nome");
+    expect(donor).toHaveValue("");
+
+    await user.click(box);
+    expect(donor).toHaveValue(account.displayName);
+    await user.type(donor, "x"); // typing another name takes the choice back
+    expect(box).not.toBeChecked();
+    await user.click(box);
+
+    await user.click(screen.getByRole("checkbox", { name: /aceito os termos/ }));
+    await user.click(screen.getByRole("button", { name: /Gerar Pix/ }));
+    await waitFor(() => expect(sent).toMatchObject({ donorName: account.displayName }));
+  });
+
+  it("does not offer the account's name or e-mail to a visitor", async () => {
     await open();
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
