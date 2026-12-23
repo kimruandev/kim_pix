@@ -6,15 +6,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { Checkbox, Field, FormError, Input } from "@/components/ui/form";
+import { Checkbox, Field, FormError } from "@/components/ui/form";
+import { MoneyInput } from "@/components/ui/money-input";
 import { errorText, isApiError } from "@/lib/api/client";
 import { recipients } from "@/lib/api/endpoints";
 import { qk, useRecipientRules } from "@/lib/api/queries";
 import type { FormRules, RecipientResponse } from "@/lib/api/types";
-import { formatBRL, toMoney, toNumber } from "@/lib/format";
+import { formatBRL, maskMoney, toMoney, toNumber } from "@/lib/format";
 import { useFormRules, useT } from "@/lib/texts/provider";
-
-const typed = (money: string) => toNumber(money).toFixed(2).replace(".", ",");
 
 /** What donors may send with the message. The backend says what the platform offers and the limits. */
 export function AttachmentSettings({ r }: { r: RecipientResponse }) {
@@ -23,9 +22,9 @@ export function AttachmentSettings({ r }: { r: RecipientResponse }) {
   const rules = useFormRules();
   const offer = useRecipientRules().data?.attachments;
   const [youtube, setYoutube] = useState(r.youtubeEnabled);
-  const [youtubeMin, setYoutubeMin] = useState(typed(r.youtubeMinAmount));
+  const [youtubeMin, setYoutubeMin] = useState(() => maskMoney(r.youtubeMinAmount));
   const [audio, setAudio] = useState(r.audioMessageEnabled);
-  const [audioMin, setAudioMin] = useState(typed(r.audioMessageMinAmount));
+  const [audioMin, setAudioMin] = useState(() => maskMoney(r.audioMessageMinAmount));
   const [approval, setApproval] = useState(r.audioMessageNeedsApproval);
 
   const save = useMutation({
@@ -134,10 +133,7 @@ function MinAmount({
       error={error}
       hint={rule && t("components.account.creator-attachments.valor-minimo-ajuda", { min: formatBRL(rule.min) })}
     >
-      <div className="relative max-w-xs">
-        <span className="absolute top-1/2 left-4 -translate-y-1/2 text-sm text-ink-400">R$</span>
-        <Input id={id} inputMode="decimal" className="pl-11" value={value} onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ""))} />
-      </div>
+      <MoneyInput id={id} wrapperClassName="max-w-xs" value={value} onChange={onChange} aria-invalid={!!error} />
     </Field>
   );
 }

@@ -16,11 +16,12 @@ import { networks } from "@/components/social";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Skeleton } from "@/components/ui/card";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
+import { MoneyInput } from "@/components/ui/money-input";
 import { errorText, isApiError } from "@/lib/api/client";
 import { recipients } from "@/lib/api/endpoints";
 import { qk, usePageAddress, usePlatformInfo, useRecipientMe } from "@/lib/api/queries";
 import type { RecipientResponse, SocialLinkRequest, SocialNetwork } from "@/lib/api/types";
-import { formatBRL, formatDateTime, toMoney, toNumber } from "@/lib/format";
+import { formatBRL, formatDateTime, maskMoney, toMoney, toNumber } from "@/lib/format";
 import { useFormRules, useT } from "@/lib/texts/provider";
 
 export default function PageSettings() {
@@ -63,7 +64,7 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
   const qc = useQueryClient();
   const { data: info } = usePlatformInfo();
   const [bio, setBio] = useState(r.bio ?? "");
-  const [minAmount, setMinAmount] = useState(toNumber(r.minDonationAmount).toFixed(2).replace(".", ","));
+  const [minAmount, setMinAmount] = useState(() => maskMoney(r.minDonationAmount));
   const [links, setLinks] = useState<SocialLinkRequest[]>(r.socialLinks.map(({ network, handle }) => ({ network, handle })));
 
   const save = useMutation({
@@ -105,10 +106,7 @@ function ProfileForm({ r }: { r: RecipientResponse }) {
           hint={info ? t("painel.pagina.entre-e", { donationMinAmountFloor: formatBRL(info.donationMinAmountFloor) }) : undefined}
           error={minAmountError}
         >
-          <div className="relative max-w-xs">
-            <span className="absolute top-1/2 left-4 -translate-y-1/2 text-sm text-ink-400">R$</span>
-            <Input id="min" inputMode="decimal" className="pl-11" value={minAmount} onChange={(e) => setMinAmount(e.target.value.replace(/[^\d.,]/g, ""))} />
-          </div>
+          <MoneyInput id="min" wrapperClassName="max-w-xs" value={minAmount} onChange={setMinAmount} aria-invalid={!!minAmountError} />
         </Field>
 
         <div>

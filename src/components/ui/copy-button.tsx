@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "./button";
 import { useT } from "@/lib/texts/provider";
 
-export function CopyButton({ text, children, ...props }: { text: string } & Omit<React.ComponentProps<typeof Button>, "onClick">) {
+export function CopyButton({ text, onCopyFailed, children, ...props }: { text: string; onCopyFailed?: () => void } & Omit<React.ComponentProps<typeof Button>, "onClick">) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   return (
@@ -19,6 +19,7 @@ export function CopyButton({ text, children, ...props }: { text: string } & Omit
           setCopied(true);
           setTimeout(() => setCopied(false), 1800);
         } catch {
+          onCopyFailed?.();
           toast.error(t("components.ui.copy-button.nao-deu-para-copiar-selecione-o"));
         }
       }}

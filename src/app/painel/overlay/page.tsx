@@ -72,11 +72,14 @@ function SecretCard({ o }: { o: OverlayResponse }) {
   const t = useT();
   const qc = useQueryClient();
   const [url, setUrl] = useState<string | null>(null);
+  /** Only when the browser refuses to copy: then the creator has to select the text. */
+  const [revealed, setRevealed] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const generate = useMutation({
     mutationFn: overlay.newSecret,
     onSuccess: (s) => {
       setUrl(s.overlayUrl);
+      setRevealed(false);
       setConfirm(false);
       qc.invalidateQueries({ queryKey: qk.overlay });
     },
@@ -97,9 +100,9 @@ function SecretCard({ o }: { o: OverlayResponse }) {
       />
       {url && (
         <div className="mb-5 rounded-2xl border border-brand-400/30 bg-brand-400/5 p-4">
-          <p className="font-mono text-sm break-all text-white">{url}</p>
+          <p className="font-mono text-sm break-all text-white">{revealed ? url : hideSecret(url)}</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <CopyButton text={url} size="sm">
+            <CopyButton text={url} size="sm" onCopyFailed={() => setRevealed(true)}>
               {t("painel.overlay.copiar-url")}
             </CopyButton>
             <p className="text-xs text-amber-200">{t("painel.overlay.copie-agora-ela-nao-aparece-de")}</p>
@@ -147,6 +150,9 @@ function SecretCard({ o }: { o: OverlayResponse }) {
     </Card>
   );
 }
+
+/** Whoever has the end of the URL controls the overlay, and this screen may be on the live. */
+const hideSecret = (url: string) => `${url.slice(0, url.lastIndexOf("/") + 1)}***`;
 
 /** The overlay page on this site, whatever address the backend put in the URL. */
 function overlayPath(url: string) {

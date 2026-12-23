@@ -50,6 +50,27 @@ beforeEach(() => {
 });
 
 describe("AlertsPage", () => {
+  it("skips the donation on screen, and only then", async () => {
+    document.cookie = "XSRF-TOKEN=t";
+    let skipped: unknown;
+    server.use(
+      http.post("*/api/v1/recipients/me/alerts/:id/skip", ({ params }) => {
+        skipped = params.id;
+        return HttpResponse.json(queue({ recent: [alert("Maria", { status: "SKIPPED" })] }));
+      }),
+    );
+    const { user } = renderWithClient(<AlertsPage />);
+    const button = await screen.findByRole("button", { name: "Pular" });
+    expect(button).toBeDisabled();
+    act(() => FakeEventSource.last.emit("queue", queue({ showing: alert("Maria", { status: "SHOWING" }) })));
+    await screen.findByText("Maria");
+    expect(button).toBeEnabled();
+    await user.click(button);
+    expect(await screen.findByText("Nenhum alerta na tela.")).toBeInTheDocument();
+    expect(skipped).toBe("Maria");
+    expect(button).toBeDisabled();
+  });
+
   it("follows the queue events in real time", async () => {
     renderWithClient(<AlertsPage />);
     await screen.findByText("Nenhum alerta na tela.");

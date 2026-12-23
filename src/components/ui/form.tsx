@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +16,12 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
 }
 
 export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cn(fieldBase, "h-11 appearance-none", className)} {...props} />;
+  return (
+    <span className={cn("relative block", className)}>
+      <select className={cn(fieldBase, "h-11 appearance-none pr-10")} {...props} />
+      <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-ink-400" />
+    </span>
+  );
 }
 
 export function Label({ className, ...props }: ComponentProps<"label">) {

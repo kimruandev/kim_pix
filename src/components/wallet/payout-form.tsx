@@ -5,13 +5,14 @@ import { Banknote } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { Field, FormError, Input } from "@/components/ui/form";
+import { Field, FormError } from "@/components/ui/form";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Modal } from "@/components/ui/modal";
 import { errorText, isApiError } from "@/lib/api/client";
 import { wallet } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/queries";
 import type { PayoutsResponse, PayoutView } from "@/lib/api/types";
-import { formatBRL, toMoney, toNumber } from "@/lib/format";
+import { formatBRL, maskMoney, toMoney, toNumber } from "@/lib/format";
 import { useT } from "@/lib/texts/provider";
 
 /** The request may have reached the backend without an answer, so the next try must be the same request. */
@@ -84,19 +85,8 @@ export function PayoutForm({ p, onRequested }: { p: PayoutsResponse; onRequested
           }
         >
           <div className="flex flex-wrap gap-3">
-            <div className="relative w-48">
-              <span className="absolute top-1/2 left-4 -translate-y-1/2 text-sm font-semibold text-ink-400">R$</span>
-              <Input
-                id="payout-amount"
-                inputMode="decimal"
-                className="pl-11 font-semibold"
-                placeholder="0,00"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))}
-                aria-invalid={!!amount && outOfRange}
-              />
-            </div>
-            <Button type="button" variant="secondary" onClick={() => setAmount(p.maxAmount.replace(".", ","))}>
+            <MoneyInput id="payout-amount" wrapperClassName="w-48" className="font-semibold" value={amount} onChange={setAmount} aria-invalid={!!amount && outOfRange} />
+            <Button type="button" variant="secondary" onClick={() => setAmount(maskMoney(p.maxAmount))}>
               {t("components.wallet.payout-form.sacar-tudo")}
             </Button>
             <Button type="submit" disabled={outOfRange}>

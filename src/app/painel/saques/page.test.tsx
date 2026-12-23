@@ -64,6 +64,17 @@ beforeEach(() => {
 });
 
 describe("PayoutsPage", () => {
+  it("masks the amount and still refuses more than the balance", async () => {
+    const { user } = renderWithClient(<PayoutsPage />);
+    const field = await screen.findByLabelText("Valor");
+    await user.type(field, "1a2345");
+    expect(field).toHaveValue("123,45"); // over the 120.00 available: refused, never cut to a smaller amount
+    expect(screen.getByRole("button", { name: "Continuar" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Sacar tudo" }));
+    expect(field).toHaveValue("120,00");
+    expect(screen.getByRole("button", { name: "Continuar" })).toBeEnabled();
+  });
+
   it("lists what is missing, with shortcuts", async () => {
     list = payouts({ canWithdraw: false, blockers: ["RECIPIENT_NOT_VERIFIED", "PIX_KEY_MISSING"], pixKey: null });
     renderWithClient(<PayoutsPage />);

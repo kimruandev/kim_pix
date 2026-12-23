@@ -66,6 +66,16 @@ describe("creator page settings", () => {
     await waitFor(() => expect(screen.getByLabelText("Separe as palavras por espaços")).toHaveValue("beltrano fulano"));
   });
 
+  it("masks the minimum donation and sends it in the API format", async () => {
+    const { user } = renderWithClient(<PageSettings />);
+    const field = await screen.findByLabelText("Valor mínimo de doação");
+    await user.clear(field);
+    await user.type(field, "123456");
+    expect(field).toHaveValue("1.234,56");
+    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await waitFor(() => expect(patched).toMatchObject({ minDonationAmount: "1234.56" }));
+  });
+
   it("shows the exact problem of a social link", async () => {
     server.use(http.patch("*/api/v1/recipients/me", () => problem(400, "validation-error", { detail: "Confira os campos.", fieldErrors: { socialLinks: "Twitch: use de 4 a 25 caracteres." } })));
     const { user } = renderWithClient(<PageSettings />);
@@ -82,7 +92,7 @@ describe("creator page settings", () => {
     expect(screen.getByText(/sem nenhum filtro/)).toBeInTheDocument();
     const min = screen.getByLabelText("Doação mínima para mandar um áudio");
     await user.clear(min);
-    await user.type(min, "12,5");
+    await user.type(min, "1250");
     await user.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() =>
       expect(patched).toEqual({ youtubeEnabled: false, youtubeMinAmount: "5.00", audioMessageEnabled: true, audioMessageMinAmount: "12.50", audioMessageNeedsApproval: false }),
