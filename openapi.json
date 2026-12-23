@@ -8418,6 +8418,10 @@
             "type" : "boolean",
             "description" : "Pode ser reexibido (doacao nao devolvida; o alerta de teste nao)"
           },
+          "canSkip" : {
+            "type" : "boolean",
+            "description" : "Pode ser pulado (POST .../{id}/skip): esta na tela, na fila ou esperando a aprovacao"
+          },
           "donorName" : {
             "type" : "string",
             "description" : "Nome moderado do doador, ou \"Anônimo\"",

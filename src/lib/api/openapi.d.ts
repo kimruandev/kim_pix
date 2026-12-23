@@ -1902,6 +1902,8 @@ export interface components {
             canReject?: boolean;
             /** @description Pode ser reexibido (doacao nao devolvida; o alerta de teste nao) */
             canReplay?: boolean;
+            /** @description Pode ser pulado (POST .../{id}/skip): esta na tela, na fila ou esperando a aprovacao */
+            canSkip?: boolean;
             /**
              * @description Nome moderado do doador, ou "Anônimo"
              * @example Maria

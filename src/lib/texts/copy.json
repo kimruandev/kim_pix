@@ -622,6 +622,8 @@
     "painel.alertas.overlay-desconectado": "Overlay desconectado",
     "painel.alertas.pausar-fila": "Pausar fila",
     "painel.alertas.pular": "Pular",
+    "painel.alertas.pular-doacao": "Pular doação",
+    "painel.alertas.pular-doacao-explicacao": "O alerta sai da tela na hora. A doação continua no seu saldo.",
     "painel.alertas.recentes": "Recentes",
     "painel.alertas.recusar-audio": "Recusar",
     "painel.alertas.recusar-audio-explicacao": "O alerta aparece só com texto. A doação continua no seu saldo.",
