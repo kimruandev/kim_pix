@@ -51,8 +51,8 @@ function Queue() {
     mutationFn: (action: () => Promise<AlertQueueState>) => action(),
     onSuccess: (s) => qc.setQueryData(qk.alerts, s),
     onError: (e) => {
-      // Someone else decided, or the time ran out: the fresh queue already tells it.
-      if (!isApiError(e, "alert-not-awaiting-approval")) toast.error(errorText(e));
+      // Someone else decided, the time ran out, or the alert ended by itself: the fresh queue already tells it.
+      if (!isApiError(e, "alert-not-awaiting-approval") && !isApiError(e, "alert-not-skippable")) toast.error(errorText(e));
       qc.invalidateQueries({ queryKey: qk.alerts });
     },
   });
@@ -61,7 +61,7 @@ function Queue() {
   if (!s) return state.isError ? <FormError>{errorText(state.error)}</FormError> : <Skeleton className="h-96 rounded-2xl" />;
 
   const awaiting = s.awaitingApproval;
-  const skip = (a: AlertView) => (
+  const skip = (a: AlertView) => canSkip(a) && (
     <Button size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate(() => alerts.skip(a.id))}>
       <SkipForward className="size-3.5" />{" "}{t("painel.alertas.pular")}
     </Button>
@@ -96,8 +96,13 @@ function Queue() {
           {s.voiceMuted ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
           {s.voiceMuted ? t("painel.alertas.ligar-voz") : t("painel.alertas.silenciar-voz")}
         </Button>
-        <Button variant="secondary" disabled={act.isPending || !s.showing} onClick={() => s.showing && act.mutate(() => alerts.skip(s.showing!.id))}>
-          <SkipForward className="size-4" />{" "}{t("painel.alertas.pular")}
+        <Button
+          variant="secondary"
+          title={t("painel.alertas.pular-doacao-explicacao")}
+          disabled={act.isPending || !s.showing || !canSkip(s.showing)}
+          onClick={() => s.showing && act.mutate(() => alerts.skip(s.showing!.id))}
+        >
+          <SkipForward className="size-4" />{" "}{t("painel.alertas.pular-doacao")}
         </Button>
         <Button variant="danger" disabled={act.isPending || (s.queued.length === 0 && awaiting.length === 0)} onClick={() => setClearing(true)}>
           <Trash2 className="size-4" />{" "}{t("painel.alertas.limpar-fila")}
@@ -208,6 +213,9 @@ function Queue() {
     </>
   );
 }
+
+/** The backend's rule. A backend that does not send it yet still accepts the skip, and refuses it when it can't. */
+const canSkip = (a: AlertView) => a.canSkip !== false;
 
 /** Only what is worth a badge: an ordinary donation, or an alert still in the queue, has none. */
 const SHOWN_KINDS: AlertView["kind"][] = ["REPLAY", "TEST"];

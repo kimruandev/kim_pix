@@ -1,11 +1,12 @@
 import { act, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AlertQueueState, AlertView } from "@/lib/api/types";
 import { FakeEventSource } from "@/test/fake-event-source";
 import { creator } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
-import { server } from "@/test/server";
+import { problem, server } from "@/test/server";
 import AlertsPage from "./page";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
@@ -18,6 +19,7 @@ const alert = (id: string, extra: Partial<AlertView> = {}): AlertView => ({
   amount: "10.00",
   message: null,
   canReplay: false,
+  canSkip: true,
   voiceFailed: false,
   hasRecordedAudio: false,
   canApprove: false,
@@ -50,6 +52,35 @@ beforeEach(() => {
 });
 
 describe("AlertsPage", () => {
+  it("lets the backend say what can be skipped", async () => {
+    server.use(
+      http.get("*/api/v1/recipients/me/alerts", () =>
+        HttpResponse.json(queue({ showing: alert("Maria", { status: "SHOWING", canSkip: false }), queued: [alert("João"), alert("Pedro", { canSkip: false })] })),
+      ),
+    );
+    renderWithClient(<AlertsPage />);
+    expect(await screen.findByRole("button", { name: "Pular doação" })).toBeDisabled();
+    expect(screen.getAllByRole("button", { name: "Pular" })).toHaveLength(1);
+  });
+
+  it("only refreshes the queue when the alert ended before the click", async () => {
+    document.cookie = "XSRF-TOKEN=t";
+    let ended = false;
+    server.use(
+      http.get("*/api/v1/recipients/me/alerts", () => HttpResponse.json(ended ? queue() : queue({ showing: alert("Maria", { status: "SHOWING" }) }))),
+      http.post("*/api/v1/recipients/me/alerts/:id/skip", () => {
+        ended = true;
+        return problem(409, "alert-not-skippable", { detail: "Este alerta já saiu da fila." });
+      }),
+    );
+    const error = vi.spyOn(toast, "error");
+    const { user } = renderWithClient(<AlertsPage />);
+    await screen.findByText("Maria");
+    await user.click(screen.getByRole("button", { name: "Pular doação" }));
+    expect(await screen.findByText("Nenhum alerta na tela.")).toBeInTheDocument();
+    expect(error).not.toHaveBeenCalled();
+  });
+
   it("skips the donation on screen, and only then", async () => {
     document.cookie = "XSRF-TOKEN=t";
     let skipped: unknown;
@@ -60,7 +91,7 @@ describe("AlertsPage", () => {
       }),
     );
     const { user } = renderWithClient(<AlertsPage />);
-    const button = await screen.findByRole("button", { name: "Pular" });
+    const button = await screen.findByRole("button", { name: "Pular doação" });
     expect(button).toBeDisabled();
     act(() => FakeEventSource.last.emit("queue", queue({ showing: alert("Maria", { status: "SHOWING" }) })));
     await screen.findByText("Maria");
