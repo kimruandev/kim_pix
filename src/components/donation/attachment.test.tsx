@@ -27,9 +27,11 @@ class FakeRecorder {
 
 let sent: Record<string, unknown>[];
 let uploads: string[];
+let messageAllowed: boolean;
 beforeEach(() => {
   sent = [];
   uploads = [];
+  messageAllowed = false;
   track.stop.mockReset();
   getUserMedia.mockReset().mockResolvedValue({ getTracks: () => [track] });
   vi.stubGlobal("MediaRecorder", FakeRecorder);
@@ -47,7 +49,7 @@ beforeEach(() => {
         amount, donorPaysFee: false, fee: "0.30", net: "9.70", total: amount, voiceMaxChars: null,
         attachments: {
           youtube: { enabled: true, available, minAmount: "7.00", maxSeconds: 30 },
-          audio: { enabled: true, available, minAmount: "7.00", maxSeconds: 45, maxBytes: 1000, contentTypes: ["audio/webm", "audio/mp4"] },
+          audio: { enabled: true, available, minAmount: "7.00", maxSeconds: 45, maxBytes: 1000, messageAllowed, contentTypes: ["audio/webm", "audio/mp4"] },
         },
       });
     }),
@@ -103,6 +105,7 @@ describe("donation attachments", () => {
     expect(await screen.findByText("Voz que lê sua mensagem")).toBeInTheDocument();
     await user.click(option(/Áudio gravado/));
     expect(screen.queryByLabelText(/Mensagem/)).not.toBeInTheDocument();
+    expect(screen.getByText(/toca no lugar da mensagem e da voz/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Gerar Pix/ })).toBeDisabled(); // nothing recorded yet
     await record(user);
     expect(track.stop).toHaveBeenCalled(); // microphone off
@@ -125,6 +128,39 @@ describe("donation attachments", () => {
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ message: "Oi" });
     expect(sent[0]).not.toHaveProperty("audioUploadToken");
+  });
+
+  it("sends the message with the audio if the backend allows it", async () => {
+    messageAllowed = true;
+    const { user } = await open();
+    await user.type(screen.getByLabelText(/Mensagem/), "Oi");
+    await record(user);
+    expect(screen.getByLabelText(/Mensagem/)).toHaveValue("Oi");
+    expect(screen.queryByText(/toca no lugar da mensagem e da voz/)).not.toBeInTheDocument();
+    await donate(user);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ audioUploadToken: "up1", message: "Oi" });
+  });
+
+  it("follows a rule that changed while the page was open, keeping the upload", async () => {
+    messageAllowed = true;
+    server.use(
+      http.post("*/api/v1/public/donations", async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        if (sent.length > 1) return HttpResponse.json(donation(), { status: 201 });
+        messageAllowed = false;
+        return problem(400, "audio-message-conflict", { detail: "O áudio vai no lugar da mensagem.", fieldErrors: { message: "O áudio vai no lugar da mensagem." } });
+      }),
+    );
+    const { user } = await open();
+    await user.type(screen.getByLabelText(/Mensagem/), "Oi");
+    await record(user);
+    await donate(user);
+    await waitFor(() => expect(screen.queryByLabelText(/Mensagem/)).not.toBeInTheDocument());
+    expect(screen.getByText("O áudio vai no lugar da mensagem.")).toBeInTheDocument();
+    await donate(user);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ audioUploadToken: "up1", message: null });
   });
 
   it("shows the sound waves only while recording", async () => {

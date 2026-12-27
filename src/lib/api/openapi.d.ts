@@ -2003,6 +2003,11 @@ export interface components {
              */
             maxSeconds?: number;
             /**
+             * @description A doacao com audio tambem pode levar message e ser lida por uma voz. Falso: esconda a mensagem e as vozes quando o doador escolher o audio; message com texto volta 400 audio-message-conflict.
+             * @example false
+             */
+            messageAllowed?: boolean;
+            /**
              * Format: decimal
              * @description A partir de que valor, em R$ (o mesmo amount das vozes, sem a taxa)
              * @example 5.00
@@ -2078,7 +2083,7 @@ export interface components {
             acceptedPrivacyVersion?: string | null;
             /**
              * @description O version de GET /api/v1/public/terms/donor que o doador leu. Opcional por enquanto; se vier e nao for a vigente, 409 terms-outdated.
-             * @example rascunho-2026-12-v2
+             * @example rascunho-2026-12-v3
              */
             acceptedTermsVersion?: string | null;
             /**
@@ -2087,7 +2092,7 @@ export interface components {
              * @example 10.00
              */
             amount: string;
-            /** @description Opcional: o uploadToken de POST /api/v1/public/recipients/{slug}/audio-messages, se attachments.audio.available na cotacao. Nao vai junto com youtubeUrl. Com audio, a voz nao le a mensagem. */
+            /** @description Opcional: o uploadToken de POST /api/v1/public/recipients/{slug}/audio-messages, se attachments.audio.available na cotacao. Nao vai junto com youtubeUrl nem com message. Com audio, voiceId e ignorado. */
             audioUploadToken?: string | null;
             /**
              * @description Nome mostrado no alerta e para o criador, ate 50 caracteres. Vazio = "Anônimo". Passa pela moderacao.
@@ -2100,7 +2105,7 @@ export interface components {
              */
             donorPaysFee?: boolean | null;
             /**
-             * @description Ate message.max_chars caracteres (500; ver /api/v1/public/platform-info). Passa pela moderacao: termos bloqueados viram *** e links viram [link removido].
+             * @description Ate message.max_chars caracteres (500; ver /api/v1/public/platform-info). Passa pela moderacao: termos bloqueados viram *** e links viram [link removido]. Nao vai junto com audioUploadToken (attachments.audio.messageAllowed na cotacao).
              * @example Boa live!
              */
             message?: string | null;
@@ -3065,7 +3070,7 @@ export interface components {
              * @example slug-taken
              * @enum {string}
              */
-            code: "account-suspended" | "age-not-confirmed" | "alert-not-awaiting-approval" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-amount-too-low" | "audio-invalid" | "audio-not-allowed" | "audio-not-found" | "audio-too-large" | "audio-too-long" | "audio-type-not-supported" | "audio-unavailable" | "audio-upload-expired" | "avatar-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "forbidden" | "idempotency-key-reused" | "image-animated" | "image-dimensions-invalid" | "image-invalid" | "image-too-large" | "image-type-not-supported" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "media-conflict" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-already-registered" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-document-mismatch" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-audio-uploads" | "too-many-image-changes" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable" | "youtube-amount-too-low" | "youtube-link-invalid" | "youtube-not-allowed" | "youtube-unavailable" | "youtube-video-unavailable";
+            code: "account-suspended" | "age-not-confirmed" | "alert-not-awaiting-approval" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-amount-too-low" | "audio-invalid" | "audio-message-conflict" | "audio-not-allowed" | "audio-not-found" | "audio-too-large" | "audio-too-long" | "audio-type-not-supported" | "audio-unavailable" | "audio-upload-expired" | "avatar-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "forbidden" | "idempotency-key-reused" | "image-animated" | "image-dimensions-invalid" | "image-invalid" | "image-too-large" | "image-type-not-supported" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "media-conflict" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-already-registered" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-document-mismatch" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-audio-uploads" | "too-many-image-changes" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable" | "youtube-amount-too-low" | "youtube-link-invalid" | "youtube-not-allowed" | "youtube-unavailable" | "youtube-video-unavailable";
             /** @description Em terms-outdated: a versao que precisa ser aceita. */
             currentVersion?: string;
             /**
@@ -6385,7 +6390,7 @@ export interface operations {
                     "application/json": components["schemas"]["Donation"];
                 };
             };
-            /** @description Bad Request. Codigos: validation-error, bad-request, invalid-amount, voice-unavailable, voice-amount-too-low, youtube-link-invalid, youtube-video-unavailable, youtube-not-allowed, youtube-amount-too-low, audio-upload-expired, audio-not-allowed, audio-amount-too-low, media-conflict. Traz minAmount e maxAmount. A voz foi desativada ou tirada da pagina pelo criador. Recarregue as vozes. A voz exige um valor maior. Traz minAmount. Os de youtube trazem fieldErrors.youtubeUrl e os de audio, fieldErrors.audioUploadToken; os amount-too-low trazem minAmount. youtube-video-unavailable: nao existe, e privado ou nao pode ser incorporado. audio-upload-expired: o token venceu, ja foi usado ou nao vale para este criador; grave de novo. media-conflict: video e audio na mesma doacao. */
+            /** @description Bad Request. Codigos: validation-error, bad-request, invalid-amount, voice-unavailable, voice-amount-too-low, youtube-link-invalid, youtube-video-unavailable, youtube-not-allowed, youtube-amount-too-low, audio-upload-expired, audio-not-allowed, audio-amount-too-low, media-conflict, audio-message-conflict. Traz minAmount e maxAmount. A voz foi desativada ou tirada da pagina pelo criador. Recarregue as vozes. A voz exige um valor maior. Traz minAmount. Os de youtube trazem fieldErrors.youtubeUrl e os de audio, fieldErrors.audioUploadToken; os amount-too-low trazem minAmount. youtube-video-unavailable: nao existe, e privado ou nao pode ser incorporado. audio-upload-expired: o token venceu, ja foi usado ou nao vale para este criador; grave de novo. media-conflict: video e audio na mesma doacao. audio-message-conflict: audio e mensagem na mesma doacao; traz fieldErrors.message, e o token do audio continua valendo. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6393,7 +6398,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "validation-error" | "bad-request" | "invalid-amount" | "voice-unavailable" | "voice-amount-too-low" | "youtube-link-invalid" | "youtube-video-unavailable" | "youtube-not-allowed" | "youtube-amount-too-low" | "audio-upload-expired" | "audio-not-allowed" | "audio-amount-too-low" | "media-conflict";
+                        code?: "validation-error" | "bad-request" | "invalid-amount" | "voice-unavailable" | "voice-amount-too-low" | "youtube-link-invalid" | "youtube-video-unavailable" | "youtube-not-allowed" | "youtube-amount-too-low" | "audio-upload-expired" | "audio-not-allowed" | "audio-amount-too-low" | "media-conflict" | "audio-message-conflict";
                     };
                 };
             };

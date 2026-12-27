@@ -55,10 +55,11 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
 
   // Chosen but no longer allowed by the amount: it stays on screen and is not sent.
   const attachments = quote.data?.attachments;
-  /** The audio takes the place of the message and of the voice that reads it. What was typed comes back if the donor changes their mind. */
-  const audioOnly = kind === "audio" && !!attachments?.audio.available;
+  const withAudio = kind === "audio" && !!attachments?.audio.available;
+  /** The backend says whether a message, and the voice that reads it, can go with the audio. What was typed comes back if the donor changes their mind. */
+  const audioOnly = withAudio && !attachments.audio.messageAllowed;
   const videoUrl = kind === "youtube" && attachments?.youtube.available ? link.trim() : "";
-  const recording = audioOnly ? recorder.recording : null;
+  const recording = withAudio ? recorder.recording : null;
   const upload = useMutation({ mutationFn: (rec: Recording) => donations.uploadAudio(r.slug, rec.blob) });
   const sent = recorder.recording && upload.variables === recorder.recording ? upload.data : undefined;
 
@@ -83,6 +84,8 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
       if (isApiError(e, "voice-unavailable") || isApiError(e, "voice-amount-too-low")) {
         qc.invalidateQueries({ queryKey: qk.voices(r.slug) });
       }
+      // The rule changed while the page was open: the new quote hides the message.
+      if (isApiError(e, "audio-message-conflict")) qc.invalidateQueries({ queryKey: ["quote"] });
       // The text changed while the page was open: load the new one and ask again.
       if (isApiError(e, "terms-outdated")) {
         qc.invalidateQueries({ queryKey: ["terms"] });
@@ -109,11 +112,11 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
   }
 
   /** Whether there is something to send. An audio chosen but not recorded would become a donation without the message left behind. */
-  const ready = terms && !!documents && !belowMin && recorder.left === null && (kind === "none" || !!attachments) && (!audioOnly || !!recording);
+  const ready = terms && !!documents && !belowMin && recorder.left === null && (kind === "none" || !!attachments) && (!withAudio || !!recording);
 
   const termsFailure = donorTerms.error ?? privacy.error;
   const fields = isApiError(create.error) ? create.error.fieldErrors : {};
-  const general = create.error && !(SHOWN_FIELDS.some((f) => fields[f]) || (videoUrl && fields.youtubeUrl)) ? errorText(create.error) : null;
+  const general = create.error && !(SHOWN_FIELDS.some((f) => fields[f] && !(f === "message" && audioOnly)) || (videoUrl && fields.youtubeUrl)) ? errorText(create.error) : null;
 
   const q = belowMin ? undefined : quote.data;
   const total = q?.total ?? money;

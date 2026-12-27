@@ -141,6 +141,7 @@ export function AttachmentPicker({
               {t(recorder.error)}
             </p>
           )}
+          {!audio.messageAllowed && <p className="text-xs text-ink-400">{t("components.donation.donation-attachment.audio-no-lugar-da-mensagem")}</p>}
           <p className="text-xs text-amber-200">{t("components.donation.donation-attachment.audio-pode-ser-recusado", { displayName })}</p>
         </Panel>
       )}
