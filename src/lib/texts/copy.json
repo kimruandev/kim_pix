@@ -1,6 +1,6 @@
 {
   "locale": "pt-BR",
-  "version": "63c126c809fb79a5fe82424f",
+  "version": "a361327cf2e3a2428d4ed06d",
   "texts": {
     "cadastro.ana-live": "Ana Live",
     "cadastro.as-senhas-nao-conferem": "As senhas não conferem",
@@ -32,7 +32,7 @@
     "components.account.creator-attachments.aceitar-youtube": "Aceitar vídeos do YouTube",
     "components.account.creator-attachments.aprovar-audio": "Ouvir e aprovar cada áudio antes de tocar",
     "components.account.creator-attachments.aprovar-audio-explicacao": "Você tem {approvalMinutes, plural, one {# minuto} other {# minutos}} para aprovar. Depois disso, o alerta aparece só com texto. Os outros alertas não esperam.",
-    "components.account.creator-attachments.audio-explicacao": "Quem doa grava até {maxSeconds, plural, one {# segundo} other {# segundos}}, e o áudio toca no alerta no lugar da voz que lê a mensagem.",
+    "components.account.creator-attachments.audio-explicacao": "Quem doa grava até {maxSeconds, plural, one {# segundo} other {# segundos}}, e o áudio toca no alerta no lugar da mensagem e da voz.",
     "components.account.creator-attachments.audio-valor-minimo": "Doação mínima para mandar um áudio",
     "components.account.creator-attachments.configuracoes-salvas": "Configurações salvas.",
     "components.account.creator-attachments.explicacao": "Escolha o que quem doa pode mandar junto com a mensagem.",
@@ -118,6 +118,7 @@
     "components.donation.creator-avatar.imagem-de": "Imagem de {displayName}",
     "components.donation.donation-attachment.apagar": "Apagar",
     "components.donation.donation-attachment.audio": "Áudio gravado",
+    "components.donation.donation-attachment.audio-no-lugar-da-mensagem": "Seu áudio toca no lugar da mensagem e da voz. Para escrever uma mensagem, escolha outra opção.",
     "components.donation.donation-attachment.audio-no-lugar-da-voz": "Seu áudio toca no lugar da voz que lê a mensagem. A mensagem continua aparecendo na tela.",
     "components.donation.donation-attachment.audio-pode-ser-recusado": "{displayName} pode não tocar o seu áudio. Nesse caso, o alerta aparece só com texto, e o valor não é devolvido.",
     "components.donation.donation-attachment.audio-pronto": "Áudio pronto ({durationSeconds, plural, one {# segundo} other {# segundos}})",
