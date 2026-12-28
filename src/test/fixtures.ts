@@ -1,4 +1,4 @@
-import type { Donation, Goal, MeResponse, PlatformInfoResponse, PublicRecipientResponse, PublicVoice, RecipientResponse } from "@/lib/api/types";
+import type { CreatorReport, Donation, Goal, MeResponse, PlatformInfoResponse, PublicRecipientResponse, PublicVoice, ReceivedDonation, RecipientResponse } from "@/lib/api/types";
 
 /** Test doubles in the shape of the contract. Typed, so a contract change breaks them at compile time. */
 export const platform: PlatformInfoResponse = {
@@ -119,5 +119,48 @@ export const goal = (extra: Partial<Goal> = {}): Goal => ({
   endsAt: null,
   finishedAt: null,
   status: "ACTIVE",
+  ...extra,
+});
+
+const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"] as const;
+
+/** Two days of December, with one donation on Sunday at 21h. */
+export const report = (extra: Partial<CreatorReport> = {}): CreatorReport => ({
+  from: "2026-12-26",
+  to: "2026-12-27",
+  groupBy: "DAY",
+  totals: { donations: 1, raisedAmount: "20.00", averageAmount: "20.00", grossAmount: "20.62", feeAmount: "0.62", netAmount: "20.00" },
+  timeline: [
+    { from: "2026-12-26", to: "2026-12-26", donations: 0, raisedAmount: "0.00", grossAmount: "0.00", feeAmount: "0.00", netAmount: "0.00" },
+    { from: "2026-12-27", to: "2026-12-27", donations: 1, raisedAmount: "20.00", grossAmount: "20.62", feeAmount: "0.62", netAmount: "20.00" },
+  ],
+  heatmap: DAYS.map((dayOfWeek) => ({
+    dayOfWeek,
+    hours: Array.from({ length: 24 }, (_, hour) => (dayOfWeek === "SUNDAY" && hour === 21 ? { hour, donations: 1, raisedAmount: "20.00" } : { hour, donations: 0, raisedAmount: "0.00" })),
+  })),
+  bestTime: { dayOfWeek: "SUNDAY", hour: 21, donations: 1, raisedAmount: "20.00" },
+  amountBands: [
+    { minAmount: "1.00", maxAmount: "19.99", donations: 0, raisedAmount: "0.00" },
+    { minAmount: "20.00", maxAmount: null, donations: 1, raisedAmount: "20.00" },
+  ],
+  topDonors: [{ position: 1, displayName: "Bia", amount: "20.00" }],
+  ...extra,
+});
+
+export const received = (extra: Partial<ReceivedDonation> = {}): ReceivedDonation => ({
+  id: "d1",
+  paidAt: "2026-12-28T01:30:00Z",
+  status: "PAID",
+  donorName: "Bia",
+  message: "Boa live!",
+  youtube: null,
+  recordedAudio: false,
+  amount: "10.00",
+  donorPaysFee: false,
+  refundedAmount: "0.00",
+  raisedAmount: "10.00",
+  grossAmount: "10.00",
+  feeAmount: "0.30",
+  netAmount: "9.70",
   ...extra,
 });

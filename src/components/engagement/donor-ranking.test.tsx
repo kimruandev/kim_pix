@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { RankingCard } from "@/components/account/ranking-preference";
-import type { MeResponse } from "@/lib/api/types";
+import type { PublicRankingResponse } from "@/lib/api/types";
 import { account } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
 import { problem, server } from "@/test/server";
@@ -16,7 +16,7 @@ describe("DonorRanking", () => {
         const period = new URL(request.url).searchParams.get("period");
         asked.push(period);
         const donors = period ? [] : [{ position: 1, displayName: "Bia", amount: "10.00" }, { position: 2, displayName: "Caio", amount: "90.00" }];
-        return HttpResponse.json({ period: period ?? "MONTH", startsAt: null, donors });
+        return HttpResponse.json({ period: period ?? "MONTH", startsAt: null, donors, viewer: "SIGNED_OUT" });
       }),
     );
     const { user } = renderWithClient(<DonorRanking slug="ana" me={null} anonymous />);
@@ -27,20 +27,17 @@ describe("DonorRanking", () => {
     expect(asked).toEqual([null, "WEEK"]);
   });
 
-  it.each<[string, MeResponse | null, boolean, RegExp]>([
-    ["a visitor", null, true, /Entre na sua conta/],
-    ["an unconfirmed e-mail", { ...account, emailVerified: false }, false, /Confirme seu e-mail/],
-    ["an empty name", account, true, /Sem nome/],
-    ["a donation that counts", account, false, /nome da sua conta: Ana/],
-  ])("explains the ranking to %s", async (_, me, anonymous, text) => {
-    renderWithClient(<DonorRanking slug="ana" me={me} anonymous={anonymous} />);
+  it.each<[PublicRankingResponse["viewer"], boolean, RegExp]>([
+    ["SIGNED_OUT", true, /Entre na sua conta/],
+    ["OWN_PAGE", true, /Esta é a sua página/],
+    ["HIDDEN", false, /Você escolheu não aparecer/],
+    ["EMAIL_UNCONFIRMED", false, /Confirme seu e-mail/],
+    ["ELIGIBLE", true, /Sem nome/],
+    ["ELIGIBLE", false, /nome da sua conta: Ana/],
+  ])("explains the ranking to %s (anonymous: %s) as the backend answers", async (viewer, anonymous, text) => {
+    server.use(http.get("*/api/v1/public/recipients/ana/ranking", () => HttpResponse.json({ period: "MONTH", startsAt: null, donors: [], viewer })));
+    renderWithClient(<DonorRanking slug="ana" me={account} anonymous={anonymous} />);
     expect(await screen.findByText(text)).toBeInTheDocument();
-  });
-
-  it("promises nothing to someone who left the rankings", async () => {
-    renderWithClient(<DonorRanking slug="ana" me={{ ...account, showInRankings: false }} anonymous={false} />);
-    await screen.findByText("Maiores doadores");
-    expect(screen.queryByText(/nome da sua conta/)).not.toBeInTheDocument();
   });
 
   it("does not appear while the backend has no ranking", async () => {

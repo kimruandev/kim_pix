@@ -61,6 +61,7 @@ export type PublicGoal = Resp<S["PublicGoal"]>;
 export type PublicGoalResponse = Nullable<Resp<S["PublicGoalResponse"]>, "goal">;
 export type PublicRankingResponse = Resp<S["PublicRankingResponse"]>;
 export type RankingPeriod = PublicRankingResponse["period"];
+export type RankedDonor = PublicRankingResponse["donors"][number];
 
 export type CreateDonation = S["CreateDonation"];
 export type Donation = Nullable<Resp<S["Donation"]>, "pix" | "youtube">;
@@ -98,6 +99,24 @@ export type RecipientVoice = Resp<S["RecipientVoice"]>;
 export type Goal = Resp<S["Goal"]>;
 export type Goals = Nullable<Resp<S["Goals"]>, "active">;
 export type SaveGoal = S["SaveGoal"];
+
+export type CreatorReport = Nullable<Resp<S["CreatorReport"]>, "bestTime">;
+export type ReportGrouping = CreatorReport["groupBy"];
+export interface ReportFilters {
+  from?: string;
+  to?: string;
+  groupBy?: ReportGrouping;
+}
+export type ReceivedDonation = Nullable<Resp<S["ReceivedDonation"]>, "youtube">;
+export type DonationHistory = Omit<Resp<S["DonationHistory"]>, "donations"> & { donations: ReceivedDonation[] };
+export interface HistoryFilters {
+  from?: string;
+  to?: string;
+  status?: ReceivedDonation["status"];
+  minAmount?: string;
+  maxAmount?: string;
+  search?: string;
+}
 
 export type OverlayResponse = Resp<S["OverlayResponse"]>;
 export type OverlaySecretResponse = Resp<S["OverlaySecretResponse"]>;

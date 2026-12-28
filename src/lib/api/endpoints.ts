@@ -1,4 +1,4 @@
-import { api, request, resetCsrf } from "./client";
+import { api, request, resetCsrf, type DownloadedFile } from "./client";
 import type * as T from "./types";
 
 const V1 = "/api/v1";
@@ -140,6 +140,15 @@ export const goals = {
   create: (body: T.SaveGoal) => api<T.Goal>(`${RM}/goals`, { method: "POST", body }),
   update: (id: string, body: T.SaveGoal) => api<T.Goal>(`${RM}/goals/${id}`, { method: "PUT", body }),
   finish: (id: string) => api<T.Goal>(`${RM}/goals/${id}/finish`, { method: "POST" }),
+};
+
+/** Without dates, the backend picks the period. It answers the one it used. */
+export const reports = {
+  report: (filters: T.ReportFilters, signal?: AbortSignal) => api<T.CreatorReport>(`${RM}/report`, { query: { ...filters }, signal }),
+  donations: (filters: T.HistoryFilters, cursor?: string, signal?: AbortSignal) =>
+    api<T.DonationHistory>(`${RM}/donations`, { query: { ...filters, cursor }, signal }),
+  exportDonations: (filters: T.HistoryFilters) =>
+    api<DownloadedFile>(`${RM}/donations/export`, { query: { ...filters }, file: true, headers: { Accept: "text/csv, application/problem+json" } }),
 };
 
 export const overlay = {
