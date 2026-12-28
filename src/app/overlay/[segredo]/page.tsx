@@ -5,6 +5,7 @@ import { Volume2 } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { AlertCard } from "@/components/donation/alert-card";
+import { FitToScreen } from "@/components/overlay/fit-to-screen";
 import { startOverlay, type OverlayView } from "@/components/overlay/overlay-player";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/texts/provider";
@@ -28,7 +29,7 @@ function Overlay() {
 
   const alert = view.alert;
   return (
-    <div className="grid min-h-dvh place-items-center p-6" onClick={() => setClicked(true)}>
+    <div data-screen className="grid min-h-dvh place-items-center p-6" onClick={() => setClicked(true)}>
       <AnimatePresence mode="wait">
         {alert && (
           <motion.div
@@ -37,19 +38,21 @@ function Overlay() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.2 } }}
             transition={{ type: "spring", bounce: 0.4 }}
-            className="w-full max-w-xl"
+            className="w-full"
           >
-            {alert.youtube && view.video && (
-              // YouTube refuses to play without a referrer (error 153). This one only sends the site's address, never the secret.
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(alert.youtube.videoId)}?autoplay=1&start=${alert.youtube.startSeconds}&end=${alert.youtube.startSeconds + alert.youtube.playSeconds}&controls=0`}
-                title={alert.youtube.title}
-                allow="autoplay"
-                referrerPolicy="strict-origin-when-cross-origin"
-                className="mx-auto mb-4 aspect-video max-h-[50dvh] max-w-full rounded-2xl"
-              />
-            )}
-            <AlertCard large={!alert.youtube} name={alert.donorName} amount={alert.amount} message={alert.message} />
+            <FitToScreen>
+              {alert.youtube && view.video && (
+                // YouTube refuses to play without a referrer (error 153). This one only sends the site's address, never the secret.
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(alert.youtube.videoId)}?autoplay=1&start=${alert.youtube.startSeconds}&end=${alert.youtube.startSeconds + alert.youtube.playSeconds}&controls=0`}
+                  title={alert.youtube.title}
+                  allow="autoplay"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  className="mx-auto mb-4 aspect-video h-[50dvh] max-w-full rounded-2xl"
+                />
+              )}
+              <AlertCard name={alert.donorName} amount={alert.amount} message={alert.message} />
+            </FitToScreen>
           </motion.div>
         )}
       </AnimatePresence>
