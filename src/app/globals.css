@@ -62,6 +62,11 @@
   }
 }
 
+/* A dark outline that follows the shape, for text over any image. Not text-shadow: it would show through text-gradient. */
+@utility outlined {
+  filter: drop-shadow(0.05em 0.05em 0 var(--color-ink-950)) drop-shadow(-0.05em -0.05em 0 var(--color-ink-950)) drop-shadow(0 0 0.2em rgb(0 0 0 / 0.75));
+}
+
 @utility text-gradient {
   background-image: linear-gradient(100deg, var(--color-brand-300), var(--color-brand-500) 40%, var(--color-volt-400));
   background-clip: text;
