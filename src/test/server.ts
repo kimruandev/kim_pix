@@ -7,7 +7,7 @@ export const CSRF_TOKEN = "test-csrf-token";
 export const server = setupServer(
   http.get("*/api/v1/auth/csrf", () => HttpResponse.json({ headerName: "X-XSRF-TOKEN", token: CSRF_TOKEN })),
   http.get("*/api/v1/public/recipients/:slug/goal", () => HttpResponse.json({ goal: null })),
-  http.get("*/api/v1/public/recipients/:slug/ranking", () => HttpResponse.json({ period: "MONTH", startsAt: null, donors: [] })),
+  http.get("*/api/v1/public/recipients/:slug/ranking", () => HttpResponse.json({ period: "MONTH", startsAt: null, donors: [], viewer: "SIGNED_OUT" })),
 );
 
 /** RFC 9457 Problem Details response, as the KimPix backend sends it. */

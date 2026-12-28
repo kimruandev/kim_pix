@@ -1033,7 +1033,7 @@ export interface paths {
         };
         /**
          * Ranking de doadores da pagina de doacao
-         * @description Os 10 maiores doadores do criador no periodo, do maior para o menor. So entra quem doou logado, com o nome preenchido na doacao, tem o e-mail confirmado e nao desligou showInRankings (PUT /api/v1/me/ranking). Doacoes feitas antes de confirmar o e-mail passam a contar na hora em que ele e confirmado. A soma e do valor que o doador digitou, sem o que foi devolvido. O nome e o da conta, e nao o digitado na doacao. donors vazio = ninguem no periodo.
+         * @description Os 10 maiores doadores do criador no periodo, do maior para o menor. So entra quem doou logado, com o nome preenchido na doacao, tem o e-mail confirmado e nao desligou showInRankings (PUT /api/v1/me/ranking). Doacoes feitas antes de confirmar o e-mail passam a contar na hora em que ele e confirmado. A soma e do valor que o doador digitou, sem o que foi devolvido. O nome e o da conta, e nao o digitado na doacao. donors vazio = ninguem no periodo. viewer depende do cookie de sessao, por isso a resposta sai com Cache-Control no-store: consulte de novo quando a pessoa entrar, sair, confirmar o e-mail ou mudar showInRankings.
          */
         get: operations["publicRecipientRanking"];
         put?: never;
@@ -1536,6 +1536,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipients/me/donations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historico de doacoes recebidas
+         * @description Uma a uma, da mais recente para a mais antiga, inclusive as devolvidas; as que ninguem pagou nao aparecem. As datas seguem o relatorio: dias de Brasilia, as duas inclusive, e sem elas os ultimos 30 dias. Para a proxima pagina, repita os mesmos filtros com cursor = nextCursor. 400 validation-error traz fieldErrors com o nome do parametro (menos em limit).
+         */
+        get: operations["donationHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipients/me/donations/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Baixar o historico em CSV
+         * @description Os mesmos filtros da lista, sem paginas. Abre direto no Excel em portugues (ponto e virgula, virgula nos centavos, UTF-8), com data e hora de Brasilia. Ate 20.000 doacoes por arquivo: acima disso, 400 export-too-large; mostre detail.
+         */
+        get: operations["exportDonationHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipients/me/goals": {
         parameters: {
             query?: never;
@@ -1725,6 +1765,26 @@ export interface paths {
          * @description Sempre exige step-up (403 step-up-required). A chave precisa ser do mesmo titular do criador: o CPF da pessoa fisica ou o CNPJ da empresa (409 pix-key-other-holder). O backend confere o dono no diretorio do Pix (400 pix-key-not-found se a chave nao existir). A primeira chave libera os saques na hora; uma troca (ou uma chave nova depois de uma bloqueada) bloqueia os saques por changeCooldownHours (horas) e avisa o criador por e-mail. Com o Pix falso, chaves CPF e CNPJ ja existem; e-mail, celular e aleatoria precisam ser cadastradas antes em POST /api/v1/dev/pix/keys.
          */
         put: operations["changeRecipientPixKey"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipients/me/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meu relatorio de doacoes
+         * @description Tudo que a tela de relatorios mostra de um periodo, numa consulta so. Conta as doacoes pagas no periodo, em dias de Brasilia; o que foi devolvido sai de todos os numeros, no dia em que a doacao foi paga. Datas no formato AAAA-MM-DD, as duas inclusive. Sem from e to, os ultimos 30 dias. 400 validation-error traz fieldErrors.from, fieldErrors.to ou fieldErrors.groupBy.
+         */
+        get: operations["creatorReport"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2085,6 +2145,27 @@ export interface components {
             /** @description Video do YouTube do alerta */
             youtube?: components["schemas"]["YouTubeClip"];
         };
+        AmountBand: {
+            /** Format: int64 */
+            donations?: number;
+            /**
+             * Format: decimal
+             * @description Maior valor, inclusive. null = sem limite
+             * @example 19.99
+             */
+            maxAmount?: string | null;
+            /**
+             * Format: decimal
+             * @description Menor valor digitado da faixa, inclusive
+             * @example 10.00
+             */
+            minAmount?: string;
+            /**
+             * Format: decimal
+             * @example 20.00
+             */
+            raisedAmount?: string;
+        };
         AmountRule: {
             /**
              * Format: int32
@@ -2181,6 +2262,22 @@ export interface components {
              */
             balance?: string;
         };
+        BestTime: {
+            /** @enum {string} */
+            dayOfWeek?: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+            /** Format: int64 */
+            donations?: number;
+            /**
+             * Format: int32
+             * @example 21
+             */
+            hour?: number;
+            /**
+             * Format: decimal
+             * @example 20.00
+             */
+            raisedAmount?: string;
+        };
         BlockedTerms: {
             /**
              * @description Usar tambem a lista pronta de palavras comuns (commonTerms). Ausente = nao muda.
@@ -2275,6 +2372,34 @@ export interface components {
              */
             youtubeUrl?: string | null;
         };
+        CreatorReport: {
+            /** @description As 6 faixas de valor, da menor para a maior, inclusive as vazias */
+            amountBands?: components["schemas"]["AmountBand"][];
+            /** @description A hora da semana em que o criador mais arrecadou: o maior valor do mapa de calor, para a escala de cores. null = sem doacoes */
+            bestTime?: components["schemas"]["BestTime"];
+            /**
+             * Format: date
+             * @description Primeiro dia considerado
+             */
+            from?: string;
+            /**
+             * @description Tamanho de cada ponto de timeline: a semana comeca na segunda-feira
+             * @enum {string}
+             */
+            groupBy?: "DAY" | "WEEK" | "MONTH";
+            /** @description Mapa de calor: 7 linhas, de segunda a domingo */
+            heatmap?: components["schemas"]["ReportWeekday"][];
+            /** @description Um ponto por dia, semana ou mes, em ordem, inclusive os sem doacao */
+            timeline?: components["schemas"]["ReportPoint"][];
+            /**
+             * Format: date
+             * @description Ultimo dia considerado, inclusive (nunca depois de hoje)
+             */
+            to?: string;
+            /** @description Os 10 maiores doadores do periodo, com as regras do ranking publico: so contas com e-mail confirmado que aceitam aparecer, em doacoes feitas com nome. A soma e a de raisedAmount */
+            topDonors?: components["schemas"]["ReportDonor"][];
+            totals?: components["schemas"]["ReportTotals"];
+        };
         CsrfResponse: {
             headerName?: string;
             token?: string;
@@ -2355,6 +2480,39 @@ export interface components {
             voiceId?: string | null;
             /** @description Video que toca no alerta. null = sem video */
             youtube?: components["schemas"]["YouTubeClip"];
+        };
+        DonationHistory: {
+            /**
+             * Format: int64
+             * @description Doacoes do filtro inteiro, em todas as paginas
+             * @example 42
+             */
+            count?: number;
+            donations?: components["schemas"]["ReceivedDonation"][];
+            /**
+             * Format: date
+             * @description Primeiro dia considerado
+             */
+            from?: string;
+            /**
+             * Format: decimal
+             * @description Soma de netAmount do filtro inteiro
+             * @example 407.40
+             */
+            netAmount?: string;
+            /** @description Mande em cursor para a proxima pagina. null = acabou */
+            nextCursor?: string | null;
+            /**
+             * Format: decimal
+             * @description Soma de raisedAmount do filtro inteiro
+             * @example 420.00
+             */
+            raisedAmount?: string;
+            /**
+             * Format: date
+             * @description Ultimo dia considerado, inclusive (nunca depois de hoje)
+             */
+            to?: string;
         };
         DonationRecipient: {
             /** @example Ana Live */
@@ -3295,7 +3453,7 @@ export interface components {
              * @example slug-taken
              * @enum {string}
              */
-            code: "account-suspended" | "age-not-confirmed" | "alert-not-awaiting-approval" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-amount-too-low" | "audio-invalid" | "audio-message-conflict" | "audio-not-allowed" | "audio-not-found" | "audio-too-large" | "audio-too-long" | "audio-type-not-supported" | "audio-unavailable" | "audio-upload-expired" | "avatar-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "forbidden" | "goal-already-active" | "goal-finished" | "goal-not-found" | "idempotency-key-reused" | "image-animated" | "image-dimensions-invalid" | "image-invalid" | "image-too-large" | "image-type-not-supported" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "media-conflict" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-already-registered" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-document-mismatch" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-audio-uploads" | "too-many-image-changes" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable" | "youtube-amount-too-low" | "youtube-link-invalid" | "youtube-not-allowed" | "youtube-unavailable" | "youtube-video-unavailable";
+            code: "account-suspended" | "age-not-confirmed" | "alert-not-awaiting-approval" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-amount-too-low" | "audio-invalid" | "audio-message-conflict" | "audio-not-allowed" | "audio-not-found" | "audio-too-large" | "audio-too-long" | "audio-type-not-supported" | "audio-unavailable" | "audio-upload-expired" | "avatar-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "export-too-large" | "forbidden" | "goal-already-active" | "goal-finished" | "goal-not-found" | "idempotency-key-reused" | "image-animated" | "image-dimensions-invalid" | "image-invalid" | "image-too-large" | "image-type-not-supported" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "media-conflict" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-already-registered" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-document-mismatch" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-audio-uploads" | "too-many-image-changes" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable" | "youtube-amount-too-low" | "youtube-link-invalid" | "youtube-not-allowed" | "youtube-unavailable" | "youtube-video-unavailable";
             /** @description Em terms-outdated: a versao que precisa ser aceita. */
             currentVersion?: string;
             /**
@@ -3465,6 +3623,11 @@ export interface components {
              * @description Quando o periodo comecou (meia-noite de Brasilia). null em ALL
              */
             startsAt?: string | null;
+            /**
+             * @description A situacao de quem consulta. SIGNED_OUT = sem login; OWN_PAGE = e o proprio criador, que nunca entra no ranking dele; HIDDEN = desligou showInRankings (vem antes de EMAIL_UNCONFIRMED); EMAIL_UNCONFIRMED = falta confirmar o e-mail; ELIGIBLE = as doacoes feitas com nome contam
+             * @enum {string}
+             */
+            viewer?: "SIGNED_OUT" | "OWN_PAGE" | "HIDDEN" | "EMAIL_UNCONFIRMED" | "ELIGIBLE";
         };
         PublicRecipientResponse: {
             /**
@@ -3541,6 +3704,65 @@ export interface components {
              * @enum {string}
              */
             tier?: "BASIC" | "INTERMEDIATE" | "PREMIUM";
+        };
+        ReceivedDonation: {
+            /**
+             * Format: decimal
+             * @description O valor que o doador digitou, mesmo que depois devolvido
+             * @example 10.00
+             */
+            amount?: string;
+            /**
+             * @description O nome digitado na doacao, moderado, ou "Anônimo"
+             * @example Fulano
+             */
+            donorName?: string;
+            /** @description O doador pagou a taxa por cima do valor */
+            donorPaysFee?: boolean;
+            /**
+             * Format: decimal
+             * @description Taxa do KimPix
+             * @example 0.31
+             */
+            feeAmount?: string;
+            /**
+             * Format: decimal
+             * @description Bruto
+             * @example 10.31
+             */
+            grossAmount?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @description Moderada */
+            message?: string | null;
+            /**
+             * Format: decimal
+             * @description Liquido: o que ficou no saldo
+             * @example 10.00
+             */
+            netAmount?: string;
+            /** Format: date-time */
+            paidAt?: string;
+            /**
+             * Format: decimal
+             * @description O que ficou de amount: a soma da lista da o raisedAmount do relatorio. Este e os tres de baixo ja vem sem o que foi devolvido
+             * @example 10.00
+             */
+            raisedAmount?: string;
+            /** @description A doacao veio com um audio gravado pelo doador */
+            recordedAudio?: boolean;
+            /**
+             * Format: decimal
+             * @description Quanto do que o doador pagou voltou para ele. Maior que zero com status PAID = devolvida em parte
+             * @example 0.00
+             */
+            refundedAmount?: string;
+            /**
+             * @description REFUNDED = devolvida por inteiro
+             * @enum {string}
+             */
+            status?: "PAID" | "REFUNDED";
+            youtube?: components["schemas"]["YouTubeClip"];
         };
         /** @description Saldos do criador, calculados a partir do livro-caixa */
         RecipientBalance: {
@@ -3772,6 +3994,113 @@ export interface components {
             key?: string;
             /** @enum {string} */
             type?: "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "RANDOM";
+        };
+        ReportDonor: {
+            /**
+             * Format: decimal
+             * @example 150.00
+             */
+            amount?: string;
+            /**
+             * @description Nome da conta, moderado com as palavras do criador
+             * @example Fulano
+             */
+            displayName?: string;
+            /**
+             * Format: int32
+             * @example 1
+             */
+            position?: number;
+        };
+        ReportHour: {
+            /** Format: int64 */
+            donations?: number;
+            /**
+             * Format: int32
+             * @description 21 = das 21:00 as 21:59, em Brasilia
+             * @example 21
+             */
+            hour?: number;
+            /**
+             * Format: decimal
+             * @example 20.00
+             */
+            raisedAmount?: string;
+        };
+        ReportPoint: {
+            /** Format: int64 */
+            donations?: number;
+            /**
+             * Format: decimal
+             * @example 20.00
+             */
+            feeAmount?: string;
+            /** Format: date */
+            from?: string;
+            /**
+             * Format: decimal
+             * @example 20.00
+             */
+            grossAmount?: string;
+            /**
+             * Format: decimal
+             * @example 20.00
+             */
+            netAmount?: string;
+            /**
+             * Format: decimal
+             * @example 20.00
+             */
+            raisedAmount?: string;
+            /**
+             * Format: date
+             * @description Ultimo dia do ponto, inclusive. O primeiro e o ultimo ponto podem ser semanas ou meses incompletos
+             */
+            to?: string;
+        };
+        ReportTotals: {
+            /**
+             * Format: decimal
+             * @description Ticket medio de raisedAmount. 0.00 sem doacoes
+             * @example 10.00
+             */
+            averageAmount?: string;
+            /**
+             * Format: int64
+             * @description Doacoes pagas. A devolvida por inteiro nao conta
+             * @example 12
+             */
+            donations?: number;
+            /**
+             * Format: decimal
+             * @description Taxa do KimPix
+             * @example 3.62
+             */
+            feeAmount?: string;
+            /**
+             * Format: decimal
+             * @description Bruto: o que os doadores pagaram, com a taxa de quem escolheu paga-la
+             * @example 120.62
+             */
+            grossAmount?: string;
+            /**
+             * Format: decimal
+             * @description Liquido: o que entrou no saldo (grossAmount - feeAmount)
+             * @example 117.00
+             */
+            netAmount?: string;
+            /**
+             * Format: decimal
+             * @description O valor que os doadores digitaram, como nas metas e no ranking
+             * @example 120.00
+             */
+            raisedAmount?: string;
+        };
+        ReportWeekday: {
+            /** @enum {string} */
+            dayOfWeek?: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+            /** @description As 24 horas, de 0 a 23 */
+            hours?: components["schemas"]["ReportHour"][];
         };
         Retention: {
             /**
@@ -8855,6 +9184,153 @@ export interface operations {
             };
         };
     };
+    donationHistory: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Primeiro dia. Ausente = 30 dias ate to
+                 * @example 2026-12-01
+                 */
+                from?: string;
+                /**
+                 * @description Ultimo dia. Ausente ou no futuro = hoje. O periodo vai ate 5 anos
+                 * @example 2026-12-31
+                 */
+                to?: string;
+                /** @description PAID inclui as devolvidas so em parte. Ausente = todas */
+                status?: "PAID" | "REFUNDED";
+                /**
+                 * @description Menor valor digitado pelo doador, inclusive
+                 * @example 10
+                 */
+                minAmount?: string;
+                /**
+                 * @description Maior valor digitado pelo doador, inclusive
+                 * @example 50
+                 */
+                maxAmount?: string;
+                /** @description Trecho do nome ou da mensagem, sem diferenciar maiusculas. Ate 100 caracteres */
+                search?: string;
+                /** @description nextCursor da pagina anterior. Ausente = a primeira */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DonationHistory"];
+                };
+            };
+            /** @description Bad Request. Codigos: bad-request, validation-error. bad-request: parametro que nao da para ler, ou cursor invalido. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "bad-request" | "validation-error";
+                    };
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient";
+                    };
+                };
+            };
+        };
+    };
+    exportDonationHistory: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                status?: "PAID" | "REFUNDED";
+                minAmount?: string;
+                maxAmount?: string;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A planilha */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Bad Request. Codigos: bad-request, validation-error, export-too-large. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "bad-request" | "validation-error" | "export-too-large";
+                    };
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient";
+                    };
+                };
+            };
+        };
+    };
     goals: {
         parameters: {
             query?: never;
@@ -9692,6 +10168,75 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "pix-unavailable";
+                    };
+                };
+            };
+        };
+    };
+    creatorReport: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Primeiro dia. Ausente = 30 dias ate to
+                 * @example 2026-12-01
+                 */
+                from?: string;
+                /**
+                 * @description Ultimo dia. Ausente ou no futuro = hoje. O periodo vai ate 5 anos
+                 * @example 2026-12-31
+                 */
+                to?: string;
+                /** @description Tamanho de cada ponto de timeline. Ausente = o servidor escolhe pelo tamanho do periodo. DAY vale ate 366 dias */
+                groupBy?: "DAY" | "WEEK" | "MONTH";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatorReport"];
+                };
+            };
+            /** @description Bad Request. Codigos: bad-request, validation-error. bad-request: data ou groupBy que nao da para ler. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "bad-request" | "validation-error";
+                    };
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient";
                     };
                 };
             };

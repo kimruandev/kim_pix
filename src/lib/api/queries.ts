@@ -1,10 +1,10 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useDebounced } from "@/lib/hooks";
 import { isApiError } from "./client";
-import type { FeeQuote, RankingPeriod, RecipientFeeQuote, TermsDocument } from "./types";
-import { admin, donations, goals, me, mfa, overlay, publicApi, recipients, settings, wallet } from "./endpoints";
+import type { FeeQuote, HistoryFilters, RankingPeriod, RecipientFeeQuote, ReportFilters, TermsDocument } from "./types";
+import { admin, donations, goals, me, mfa, overlay, publicApi, recipients, reports, settings, wallet } from "./endpoints";
 
 export const qk = {
   me: ["me"] as const,
@@ -29,6 +29,8 @@ export const qk = {
   blockedTerms: ["recipient", "blocked-terms"] as const,
   recipientVoices: ["recipient", "voices"] as const,
   goals: ["recipient", "goals"] as const,
+  report: (filters: ReportFilters) => ["recipient", "report", filters] as const,
+  history: (filters: HistoryFilters) => ["recipient", "donations", filters] as const,
   overlay: ["recipient", "overlay"] as const,
   alerts: ["recipient", "alerts"] as const,
   ledger: ["admin", "ledger"] as const,
@@ -130,11 +132,15 @@ export function usePublicGoal(slug: string) {
   return useQuery({ queryKey: qk.publicGoal(slug), queryFn: () => publicApi.goal(slug), refetchOnWindowFocus: true });
 }
 
-/** The biggest donors of a period. Like the goal, it follows the donations paid meanwhile. */
+/**
+ * The biggest donors of a period. Like the goal, it follows the donations paid meanwhile. It also says how the
+ * viewer stands, which changes with the session and the account: never fresh, so every visit asks again.
+ */
 export function useRanking(slug: string, period?: RankingPeriod) {
   return useQuery({
     queryKey: qk.ranking(slug, period),
     queryFn: () => publicApi.ranking(slug, period),
+    staleTime: 0,
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: true,
   });
@@ -169,6 +175,19 @@ export function usePayout(id: string | null) {
 export const useBlockedTerms = () => useQuery({ queryKey: qk.blockedTerms, queryFn: settings.blockedTerms });
 export const useRecipientVoices = () => useQuery({ queryKey: qk.recipientVoices, queryFn: settings.voices });
 export const useGoals = () => useQuery({ queryKey: qk.goals, queryFn: goals.list, refetchInterval: 15_000 });
+export const useReport = (filters: ReportFilters) =>
+  useQuery({ queryKey: qk.report(filters), queryFn: ({ signal }) => reports.report(filters, signal), placeholderData: keepPreviousData });
+
+/** The donations received, one page at a time. A new filter starts again from the first page. */
+export const useDonationHistory = (filters: HistoryFilters) =>
+  useInfiniteQuery({
+    queryKey: qk.history(filters),
+    queryFn: ({ pageParam, signal }) => reports.donations(filters, pageParam, signal),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+
 export const useOverlay = () => useQuery({ queryKey: qk.overlay, queryFn: overlay.get, refetchInterval: 10_000 });
 
 export const useLedger = () => useQuery({ queryKey: qk.ledger, queryFn: admin.ledger });

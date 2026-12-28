@@ -20,6 +20,25 @@ export const formatDateTime = (iso: string | null | undefined) =>
 export const formatDate = (iso: string | null | undefined) =>
   iso ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(new Date(iso)) : "—";
 
+/** The backend counts days in Brasília, wherever the creator is. */
+const BRASILIA = "America/Sao_Paulo";
+
+export const formatBrasiliaDateTime = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: BRASILIA }).format(new Date(iso));
+
+/** Today in Brasília, as "2026-12-31". */
+export const brasiliaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: BRASILIA }).format(new Date());
+
+/** A calendar day ("2026-12-31"), shown as it came: it has no time zone to convert. */
+export const formatDay = (day: string, options: Intl.DateTimeFormatOptions = { dateStyle: "short" }) =>
+  new Intl.DateTimeFormat("pt-BR", { ...options, timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+
+export function addDays(day: string, days: number) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 /** A date from the API in the format of <input type="datetime-local">, in the browser's time zone. */
 export function toDateTimeInput(iso: string | null | undefined) {
   if (!iso) return "";

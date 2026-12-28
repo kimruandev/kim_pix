@@ -55,6 +55,9 @@
     "description" : "Regras publicas da plataforma",
     "name" : "Plataforma"
   }, {
+    "description" : "Quanto o criador arrecadou, quando e de quem",
+    "name" : "Relatorios"
+  }, {
     "description" : "Moderacao dos perfis de criador. So para admin.",
     "name" : "Admin - Criadores"
   }, {
@@ -4581,7 +4584,7 @@
     },
     "/api/v1/public/recipients/{slug}/ranking" : {
       "get" : {
-        "description" : "Os 10 maiores doadores do criador no periodo, do maior para o menor. So entra quem doou logado, com o nome preenchido na doacao, tem o e-mail confirmado e nao desligou showInRankings (PUT /api/v1/me/ranking). Doacoes feitas antes de confirmar o e-mail passam a contar na hora em que ele e confirmado. A soma e do valor que o doador digitou, sem o que foi devolvido. O nome e o da conta, e nao o digitado na doacao. donors vazio = ninguem no periodo.",
+        "description" : "Os 10 maiores doadores do criador no periodo, do maior para o menor. So entra quem doou logado, com o nome preenchido na doacao, tem o e-mail confirmado e nao desligou showInRankings (PUT /api/v1/me/ranking). Doacoes feitas antes de confirmar o e-mail passam a contar na hora em que ele e confirmado. A soma e do valor que o doador digitou, sem o que foi devolvido. O nome e o da conta, e nao o digitado na doacao. donors vazio = ninguem no periodo. viewer depende do cookie de sessao, por isso a resposta sai com Cache-Control no-store: consulte de novo quando a pessoa entrar, sair, confirmar o e-mail ou mudar showInRankings.",
         "operationId" : "publicRecipientRanking",
         "parameters" : [ {
           "in" : "path",
@@ -6909,6 +6912,295 @@
         "tags" : [ "Criador" ]
       }
     },
+    "/api/v1/recipients/me/donations" : {
+      "get" : {
+        "description" : "Uma a uma, da mais recente para a mais antiga, inclusive as devolvidas; as que ninguem pagou nao aparecem. As datas seguem o relatorio: dias de Brasilia, as duas inclusive, e sem elas os ultimos 30 dias. Para a proxima pagina, repita os mesmos filtros com cursor = nextCursor. 400 validation-error traz fieldErrors com o nome do parametro (menos em limit).",
+        "operationId" : "donationHistory",
+        "parameters" : [ {
+          "description" : "Primeiro dia. Ausente = 30 dias ate to",
+          "example" : "2026-12-01",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Ultimo dia. Ausente ou no futuro = hoje. O periodo vai ate 5 anos",
+          "example" : "2026-12-31",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "PAID inclui as devolvidas so em parte. Ausente = todas",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PAID", "REFUNDED" ]
+          }
+        }, {
+          "description" : "Menor valor digitado pelo doador, inclusive",
+          "example" : 10.0,
+          "in" : "query",
+          "name" : "minAmount",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "20.00"
+          }
+        }, {
+          "description" : "Maior valor digitado pelo doador, inclusive",
+          "example" : 50.0,
+          "in" : "query",
+          "name" : "maxAmount",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "20.00"
+          }
+        }, {
+          "description" : "Trecho do nome ou da mensagem, sem diferenciar maiusculas. Ate 100 caracteres",
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "nextCursor da pagina anterior. Ausente = a primeira",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DonationHistory"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "bad-request", "validation-error" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request. Codigos: bad-request, validation-error. bad-request: parametro que nao da para ler, ou cursor invalido."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "unauthenticated" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized. Codigos: unauthenticated."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "not-a-recipient" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found. Codigos: not-a-recipient."
+          }
+        },
+        "summary" : "Historico de doacoes recebidas",
+        "tags" : [ "Relatorios" ]
+      }
+    },
+    "/api/v1/recipients/me/donations/export" : {
+      "get" : {
+        "description" : "Os mesmos filtros da lista, sem paginas. Abre direto no Excel em portugues (ponto e virgula, virgula nos centavos, UTF-8), com data e hora de Brasilia. Ate 20.000 doacoes por arquivo: acima disso, 400 export-too-large; mostre detail.",
+        "operationId" : "exportDonationHistory",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "PAID", "REFUNDED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "minAmount",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "20.00"
+          }
+        }, {
+          "in" : "query",
+          "name" : "maxAmount",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "20.00"
+          }
+        }, {
+          "in" : "query",
+          "name" : "search",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "A planilha"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "bad-request", "validation-error", "export-too-large" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request. Codigos: bad-request, validation-error, export-too-large."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "unauthenticated" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized. Codigos: unauthenticated."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "not-a-recipient" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found. Codigos: not-a-recipient."
+          }
+        },
+        "summary" : "Baixar o historico em CSV",
+        "tags" : [ "Relatorios" ]
+      }
+    },
     "/api/v1/recipients/me/goals" : {
       "get" : {
         "description" : "A meta ativa (no maximo uma) e as 10 ultimas encerradas, com o progresso calculado agora. Conta o valor que cada doador digitou nas doacoes pagas no periodo, sem as devolvidas: o total pode descer.",
@@ -8161,6 +8453,116 @@
         "tags" : [ "Verificacao do criador" ]
       }
     },
+    "/api/v1/recipients/me/report" : {
+      "get" : {
+        "description" : "Tudo que a tela de relatorios mostra de um periodo, numa consulta so. Conta as doacoes pagas no periodo, em dias de Brasilia; o que foi devolvido sai de todos os numeros, no dia em que a doacao foi paga. Datas no formato AAAA-MM-DD, as duas inclusive. Sem from e to, os ultimos 30 dias. 400 validation-error traz fieldErrors.from, fieldErrors.to ou fieldErrors.groupBy.",
+        "operationId" : "creatorReport",
+        "parameters" : [ {
+          "description" : "Primeiro dia. Ausente = 30 dias ate to",
+          "example" : "2026-12-01",
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Ultimo dia. Ausente ou no futuro = hoje. O periodo vai ate 5 anos",
+          "example" : "2026-12-31",
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "Tamanho de cada ponto de timeline. Ausente = o servidor escolhe pelo tamanho do periodo. DAY vale ate 366 dias",
+          "in" : "query",
+          "name" : "groupBy",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "DAY", "WEEK", "MONTH" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatorReport"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "bad-request", "validation-error" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request. Codigos: bad-request, validation-error. bad-request: data ou groupBy que nao da para ler."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "unauthenticated" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized. Codigos: unauthenticated."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "not-a-recipient" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found. Codigos: not-a-recipient."
+          }
+        },
+        "summary" : "Meu relatorio de doacoes",
+        "tags" : [ "Relatorios" ]
+      }
+    },
     "/api/v1/recipients/me/rules" : {
       "get" : {
         "description" : "Tudo o que afeta o dinheiro e os alertas do criador, com os valores vigentes: taxa (com exemplos), retencao, minimos, voz, saque, troca de chave Pix e termos aceitos. Os numeros vem dos parametros do sistema; o texto explicativo fica no frontend.",
@@ -9200,6 +9602,32 @@
           }
         }
       },
+      "AmountBand" : {
+        "type" : "object",
+        "properties" : {
+          "donations" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "maxAmount" : {
+            "type" : [ "string", "null" ],
+            "format" : "decimal",
+            "description" : "Maior valor, inclusive. null = sem limite",
+            "example" : "19.99"
+          },
+          "minAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "Menor valor digitado da faixa, inclusive",
+            "example" : "10.00"
+          },
+          "raisedAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "20.00"
+          }
+        }
+      },
       "AmountRule" : {
         "type" : "object",
         "properties" : {
@@ -9330,6 +9758,29 @@
             "format" : "decimal",
             "description" : "Saldo da conta no banco falso",
             "example" : "25.31"
+          }
+        }
+      },
+      "BestTime" : {
+        "type" : "object",
+        "properties" : {
+          "dayOfWeek" : {
+            "type" : "string",
+            "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
+          },
+          "donations" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hour" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 21
+          },
+          "raisedAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "20.00"
           }
         }
       },
@@ -9488,6 +9939,62 @@
         },
         "required" : [ "acceptTerms", "amount", "slug" ]
       },
+      "CreatorReport" : {
+        "type" : "object",
+        "properties" : {
+          "amountBands" : {
+            "type" : "array",
+            "description" : "As 6 faixas de valor, da menor para a maior, inclusive as vazias",
+            "items" : {
+              "$ref" : "#/components/schemas/AmountBand"
+            }
+          },
+          "bestTime" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/BestTime",
+            "description" : "A hora da semana em que o criador mais arrecadou: o maior valor do mapa de calor, para a escala de cores. null = sem doacoes"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Primeiro dia considerado"
+          },
+          "groupBy" : {
+            "type" : "string",
+            "description" : "Tamanho de cada ponto de timeline: a semana comeca na segunda-feira",
+            "enum" : [ "DAY", "WEEK", "MONTH" ]
+          },
+          "heatmap" : {
+            "type" : "array",
+            "description" : "Mapa de calor: 7 linhas, de segunda a domingo",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportWeekday"
+            }
+          },
+          "timeline" : {
+            "type" : "array",
+            "description" : "Um ponto por dia, semana ou mes, em ordem, inclusive os sem doacao",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportPoint"
+            }
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Ultimo dia considerado, inclusive (nunca depois de hoje)"
+          },
+          "topDonors" : {
+            "type" : "array",
+            "description" : "Os 10 maiores doadores do periodo, com as regras do ranking publico: so contas com e-mail confirmado que aceitam aparecer, em doacoes feitas com nome. A soma e a de raisedAmount",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportDonor"
+            }
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/ReportTotals"
+          }
+        }
+      },
       "CsrfResponse" : {
         "type" : "object",
         "properties" : {
@@ -9601,6 +10108,49 @@
             "type" : "null",
             "$ref" : "#/components/schemas/YouTubeClip",
             "description" : "Video que toca no alerta. null = sem video"
+          }
+        }
+      },
+      "DonationHistory" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Doacoes do filtro inteiro, em todas as paginas",
+            "example" : 42
+          },
+          "donations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReceivedDonation"
+            }
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Primeiro dia considerado"
+          },
+          "netAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "Soma de netAmount do filtro inteiro",
+            "example" : "407.40"
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ],
+            "description" : "Mande em cursor para a proxima pagina. null = acabou"
+          },
+          "raisedAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "Soma de raisedAmount do filtro inteiro",
+            "example" : "420.00"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Ultimo dia considerado, inclusive (nunca depois de hoje)"
           }
         }
       },
@@ -10939,7 +11489,7 @@
           "code" : {
             "type" : "string",
             "description" : "Codigo estavel do erro. Use este campo para decidir o que mostrar.",
-            "enum" : [ "account-suspended", "age-not-confirmed", "alert-not-awaiting-approval", "alert-not-found", "alert-not-replayable", "alert-not-skippable", "already-recipient", "already-verified", "audio-amount-too-low", "audio-invalid", "audio-message-conflict", "audio-not-allowed", "audio-not-found", "audio-too-large", "audio-too-long", "audio-type-not-supported", "audio-unavailable", "audio-upload-expired", "avatar-not-found", "bad-request", "charge-not-found", "charge-not-paid", "charge-not-payable", "conflict", "csrf-invalid", "display-name-taken", "document-in-use", "donation-not-found", "email-already-verified", "email-not-verified", "forbidden", "goal-already-active", "goal-finished", "goal-not-found", "idempotency-key-reused", "image-animated", "image-dimensions-invalid", "image-invalid", "image-too-large", "image-type-not-supported", "insufficient-balance", "internal-error", "invalid-amount", "invalid-credentials", "invalid-document", "invalid-idempotency-key", "invalid-mfa-code", "invalid-pix-key", "invalid-slug", "invalid-token", "kyc-unavailable", "media-conflict", "method-not-allowed", "mfa-login-expired", "mfa-method-is-app", "mfa-not-enabled", "mfa-required", "negative-balance", "not-a-recipient", "not-found", "overlay-key-invalid", "overlay-offline", "payout-not-found", "pix-key-already-registered", "pix-key-blocked", "pix-key-cooldown", "pix-key-document-mismatch", "pix-key-missing", "pix-key-not-found", "pix-key-other-holder", "pix-key-unchanged", "pix-unavailable", "recipient-not-eligible", "recipient-not-found", "recipient-not-verified", "recovery-codes-unavailable", "refund-already-completed", "refund-exceeds-payment", "refund-not-found", "slug-change-too-soon", "slug-reserved", "slug-taken", "step-up-required", "terms-not-found", "terms-outdated", "too-many-audio-uploads", "too-many-image-changes", "too-many-login-attempts", "too-many-mfa-attempts", "too-many-requests", "too-many-verification-attempts", "totp-setup-expired", "transfer-already-completed", "transfer-not-found", "unauthenticated", "unsupported-media-type", "validation-error", "verification-already-completed", "verification-in-progress", "verification-not-found", "voice-already-exists", "voice-amount-too-low", "voice-not-found", "voice-sample-unavailable", "voice-unavailable", "youtube-amount-too-low", "youtube-link-invalid", "youtube-not-allowed", "youtube-unavailable", "youtube-video-unavailable" ],
+            "enum" : [ "account-suspended", "age-not-confirmed", "alert-not-awaiting-approval", "alert-not-found", "alert-not-replayable", "alert-not-skippable", "already-recipient", "already-verified", "audio-amount-too-low", "audio-invalid", "audio-message-conflict", "audio-not-allowed", "audio-not-found", "audio-too-large", "audio-too-long", "audio-type-not-supported", "audio-unavailable", "audio-upload-expired", "avatar-not-found", "bad-request", "charge-not-found", "charge-not-paid", "charge-not-payable", "conflict", "csrf-invalid", "display-name-taken", "document-in-use", "donation-not-found", "email-already-verified", "email-not-verified", "export-too-large", "forbidden", "goal-already-active", "goal-finished", "goal-not-found", "idempotency-key-reused", "image-animated", "image-dimensions-invalid", "image-invalid", "image-too-large", "image-type-not-supported", "insufficient-balance", "internal-error", "invalid-amount", "invalid-credentials", "invalid-document", "invalid-idempotency-key", "invalid-mfa-code", "invalid-pix-key", "invalid-slug", "invalid-token", "kyc-unavailable", "media-conflict", "method-not-allowed", "mfa-login-expired", "mfa-method-is-app", "mfa-not-enabled", "mfa-required", "negative-balance", "not-a-recipient", "not-found", "overlay-key-invalid", "overlay-offline", "payout-not-found", "pix-key-already-registered", "pix-key-blocked", "pix-key-cooldown", "pix-key-document-mismatch", "pix-key-missing", "pix-key-not-found", "pix-key-other-holder", "pix-key-unchanged", "pix-unavailable", "recipient-not-eligible", "recipient-not-found", "recipient-not-verified", "recovery-codes-unavailable", "refund-already-completed", "refund-exceeds-payment", "refund-not-found", "slug-change-too-soon", "slug-reserved", "slug-taken", "step-up-required", "terms-not-found", "terms-outdated", "too-many-audio-uploads", "too-many-image-changes", "too-many-login-attempts", "too-many-mfa-attempts", "too-many-requests", "too-many-verification-attempts", "totp-setup-expired", "transfer-already-completed", "transfer-not-found", "unauthenticated", "unsupported-media-type", "validation-error", "verification-already-completed", "verification-in-progress", "verification-not-found", "voice-already-exists", "voice-amount-too-low", "voice-not-found", "voice-sample-unavailable", "voice-unavailable", "youtube-amount-too-low", "youtube-link-invalid", "youtube-not-allowed", "youtube-unavailable", "youtube-video-unavailable" ],
             "example" : "slug-taken"
           },
           "currentVersion" : {
@@ -11145,6 +11695,11 @@
             "type" : [ "string", "null" ],
             "format" : "date-time",
             "description" : "Quando o periodo comecou (meia-noite de Brasilia). null em ALL"
+          },
+          "viewer" : {
+            "type" : "string",
+            "description" : "A situacao de quem consulta. SIGNED_OUT = sem login; OWN_PAGE = e o proprio criador, que nunca entra no ranking dele; HIDDEN = desligou showInRankings (vem antes de EMAIL_UNCONFIRMED); EMAIL_UNCONFIRMED = falta confirmar o e-mail; ELIGIBLE = as doacoes feitas com nome contam",
+            "enum" : [ "SIGNED_OUT", "OWN_PAGE", "HIDDEN", "EMAIL_UNCONFIRMED", "ELIGIBLE" ]
           }
         }
       },
@@ -11253,6 +11808,81 @@
             "description" : "Nivel de preco. BASIC vale para qualquer valor; INTERMEDIATE e PREMIUM so a partir de minAmount.",
             "enum" : [ "BASIC", "INTERMEDIATE", "PREMIUM" ],
             "example" : "BASIC"
+          }
+        }
+      },
+      "ReceivedDonation" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "O valor que o doador digitou, mesmo que depois devolvido",
+            "example" : "10.00"
+          },
+          "donorName" : {
+            "type" : "string",
+            "description" : "O nome digitado na doacao, moderado, ou \"Anônimo\"",
+            "example" : "Fulano"
+          },
+          "donorPaysFee" : {
+            "type" : "boolean",
+            "description" : "O doador pagou a taxa por cima do valor"
+          },
+          "feeAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "Taxa do KimPix",
+            "example" : "0.31"
+          },
+          "grossAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "Bruto",
+            "example" : "10.31"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "message" : {
+            "type" : [ "string", "null" ],
+            "description" : "Moderada"
+          },
+          "netAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "Liquido: o que ficou no saldo",
+            "example" : "10.00"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "raisedAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "O que ficou de amount: a soma da lista da o raisedAmount do relatorio. Este e os tres de baixo ja vem sem o que foi devolvido",
+            "example" : "10.00"
+          },
+          "recordedAudio" : {
+            "type" : "boolean",
+            "description" : "A doacao veio com um audio gravado pelo doador"
+          },
+          "refundedAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "Quanto do que o doador pagou voltou para ele. Maior que zero com status PAID = devolvida em parte",
+            "example" : "0.00"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "REFUNDED = devolvida por inteiro",
+            "enum" : [ "PAID", "REFUNDED" ]
+          },
+          "youtube" : {
+            "type" : "null",
+            "$ref" : "#/components/schemas/YouTubeClip"
           }
         }
       },
@@ -11598,6 +12228,141 @@
           "type" : {
             "type" : "string",
             "enum" : [ "CPF", "CNPJ", "EMAIL", "PHONE", "RANDOM" ]
+          }
+        }
+      },
+      "ReportDonor" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "150.00"
+          },
+          "displayName" : {
+            "type" : "string",
+            "description" : "Nome da conta, moderado com as palavras do criador",
+            "example" : "Fulano"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 1
+          }
+        }
+      },
+      "ReportHour" : {
+        "type" : "object",
+        "properties" : {
+          "donations" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hour" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "21 = das 21:00 as 21:59, em Brasilia",
+            "example" : 21
+          },
+          "raisedAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "20.00"
+          }
+        }
+      },
+      "ReportPoint" : {
+        "type" : "object",
+        "properties" : {
+          "donations" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "feeAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "20.00"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "grossAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "20.00"
+          },
+          "netAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "20.00"
+          },
+          "raisedAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "example" : "20.00"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "Ultimo dia do ponto, inclusive. O primeiro e o ultimo ponto podem ser semanas ou meses incompletos"
+          }
+        }
+      },
+      "ReportTotals" : {
+        "type" : "object",
+        "properties" : {
+          "averageAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "Ticket medio de raisedAmount. 0.00 sem doacoes",
+            "example" : "10.00"
+          },
+          "donations" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Doacoes pagas. A devolvida por inteiro nao conta",
+            "example" : 12
+          },
+          "feeAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "Taxa do KimPix",
+            "example" : "3.62"
+          },
+          "grossAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "Bruto: o que os doadores pagaram, com a taxa de quem escolheu paga-la",
+            "example" : "120.62"
+          },
+          "netAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "Liquido: o que entrou no saldo (grossAmount - feeAmount)",
+            "example" : "117.00"
+          },
+          "raisedAmount" : {
+            "type" : "string",
+            "format" : "decimal",
+            "description" : "O valor que os doadores digitaram, como nas metas e no ranking",
+            "example" : "120.00"
+          }
+        }
+      },
+      "ReportWeekday" : {
+        "type" : "object",
+        "properties" : {
+          "dayOfWeek" : {
+            "type" : "string",
+            "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
+          },
+          "hours" : {
+            "type" : "array",
+            "description" : "As 24 horas, de 0 a 23",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportHour"
+            }
           }
         }
       },

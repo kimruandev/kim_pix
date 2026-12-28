@@ -113,8 +113,16 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Extra headers. Kept when the request is repeated after a step-up (e.g. Idempotency-Key). */
   headers?: Record<string, string>;
+  /** The answer is a file: `data` is a DownloadedFile. Errors still come as Problem Details. */
+  file?: boolean;
   /** Skip the automatic step-up dialog (used by the step-up endpoints themselves). */
   noStepUp?: boolean;
+}
+
+export interface DownloadedFile {
+  blob: Blob;
+  /** From Content-Disposition. */
+  name: string;
 }
 
 export interface ApiResponse<T> {
@@ -149,6 +157,13 @@ export async function request<T>(path: string, opts: RequestOptions = {}, attemp
     signal: opts.signal,
   });
 
+  const retryAfter = Number(res.headers.get("Retry-After")) || null;
+  if (res.ok && opts.file) {
+    // As a blob, not text: reading it as text would drop the mark that tells Excel it is UTF-8.
+    const name = /filename="?([^";]+)/i.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "";
+    return { status: res.status, data: { blob: await res.blob(), name } as T, retryAfter };
+  }
+
   const text = await res.text();
   let data: unknown = undefined;
   if (text) {
@@ -159,7 +174,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}, attemp
     }
   }
 
-  if (res.ok) return { status: res.status, data: data as T, retryAfter: Number(res.headers.get("Retry-After")) || null };
+  if (res.ok) return { status: res.status, data: data as T, retryAfter };
 
   const err = new ApiError(res.status, (data as ProblemDetails) ?? { status: res.status });
 

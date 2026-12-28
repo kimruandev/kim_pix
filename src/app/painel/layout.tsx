@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AudioLines, BadgeCheck, Banknote, BellRing, Home, ListMusic, Loader2, LogOut, MailWarning, MonitorPlay, Receipt, Rocket, Scale, ShieldCheck, Store, Target, Wallet } from "lucide-react";
+import { AudioLines, BadgeCheck, Banknote, BellRing, ChartColumn, History, Home, ListMusic, Loader2, LogOut, MailWarning, MonitorPlay, Receipt, Rocket, Scale, ShieldCheck, Store, Target, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -56,6 +56,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           { href: "/painel/alertas", label: t("painel.layout.fila-de-alertas"), icon: BellRing },
           { href: "/painel/overlay", label: t("painel.layout.overlay-da-live"), icon: MonitorPlay },
           { href: "/painel/metas", label: t("painel.metas.titulo"), icon: Target },
+          { href: "/painel/relatorios", label: t("painel.relatorios.titulo"), icon: ChartColumn },
+          { href: "/painel/historico", label: t("painel.historico.titulo"), icon: History },
           { href: "/painel/vozes", label: t("painel.layout.vozes"), icon: AudioLines },
           { href: "/painel/saldo", label: t("painel.layout.saldo"), icon: Wallet },
           { href: "/painel/saques", label: t("painel.layout.saques-e-chave-pix"), icon: Banknote },
