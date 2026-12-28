@@ -52,6 +52,7 @@ export const auth = {
 export const me = {
   get: () => api<T.MeResponse>(`${V1}/me`),
   update: (body: T.UpdateMe) => api<T.MeResponse>(`${V1}/me`, { method: "PATCH", body }),
+  setRanking: (showInRankings: boolean) => api<T.MeResponse>(`${V1}/me/ranking`, { method: "PUT", body: { showInRankings } }),
   confirmAge: () => api<T.MeResponse>(`${V1}/me/age-confirmation`, { method: "POST" }),
   changePassword: (body: T.NewPassword) => api<void>(`${V1}/me/password`, { method: "PUT", body }),
 
@@ -83,6 +84,10 @@ export const publicApi = {
       query: { amount, donorPaysFee: String(donorPaysFee) },
       signal,
     }),
+  goal: (slug: string) => api<T.PublicGoalResponse>(`${V1}/public/recipients/${encodeURIComponent(slug)}/goal`),
+  /** Without a period, the backend picks it. */
+  ranking: (slug: string, period?: T.RankingPeriod) =>
+    api<T.PublicRankingResponse>(`${V1}/public/recipients/${encodeURIComponent(slug)}/ranking`, { query: { period } }),
   feeQuote: (amount: string, signal?: AbortSignal) => api<T.FeeQuote>(`${V1}/public/fee-quote`, { query: { amount }, signal }),
   /** Without a version, the current one. */
   terms: (document: T.TermsDocument, version?: string) => api<T.TermsResponse>(`${V1}/public/terms/${document}`, { query: { version } }),
@@ -128,6 +133,13 @@ export const settings = {
   saveBlockedTerms: (body: T.BlockedTerms) => api<T.BlockedTermsResponse>(`${RM}/blocked-terms`, { method: "PUT", body }),
   voices: () => api<T.RecipientVoice[]>(`${RM}/voices`),
   saveVoices: (enabledVoiceIds: string[]) => api<T.RecipientVoice[]>(`${RM}/voices`, { method: "PUT", body: { enabledVoiceIds } }),
+};
+
+export const goals = {
+  list: () => api<T.Goals>(`${RM}/goals`),
+  create: (body: T.SaveGoal) => api<T.Goal>(`${RM}/goals`, { method: "POST", body }),
+  update: (id: string, body: T.SaveGoal) => api<T.Goal>(`${RM}/goals/${id}`, { method: "PUT", body }),
+  finish: (id: string) => api<T.Goal>(`${RM}/goals/${id}/finish`, { method: "POST" }),
 };
 
 export const overlay = {

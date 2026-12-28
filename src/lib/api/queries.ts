@@ -3,8 +3,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDebounced } from "@/lib/hooks";
 import { isApiError } from "./client";
-import type { FeeQuote, RecipientFeeQuote, TermsDocument } from "./types";
-import { admin, donations, me, mfa, overlay, publicApi, recipients, settings, wallet } from "./endpoints";
+import type { FeeQuote, RankingPeriod, RecipientFeeQuote, TermsDocument } from "./types";
+import { admin, donations, goals, me, mfa, overlay, publicApi, recipients, settings, wallet } from "./endpoints";
 
 export const qk = {
   me: ["me"] as const,
@@ -17,6 +17,8 @@ export const qk = {
   activation: ["recipient", "activation"] as const,
   rules: ["recipient", "rules"] as const,
   voices: (slug: string, amount?: string) => (amount ? (["public-recipient", slug, "voices", amount] as const) : (["public-recipient", slug, "voices"] as const)),
+  publicGoal: (slug: string) => ["public-recipient", slug, "goal"] as const,
+  ranking: (slug: string, period?: RankingPeriod) => ["public-recipient", slug, "ranking", period ?? "default"] as const,
   terms: (document: TermsDocument, version?: string) => ["terms", document, version ?? "current"] as const,
   donation: (token: string) => ["donation", token] as const,
   balance: ["recipient", "balance"] as const,
@@ -26,6 +28,7 @@ export const qk = {
   payout: (id: string) => ["recipient", "payouts", id] as const,
   blockedTerms: ["recipient", "blocked-terms"] as const,
   recipientVoices: ["recipient", "voices"] as const,
+  goals: ["recipient", "goals"] as const,
   overlay: ["recipient", "overlay"] as const,
   alerts: ["recipient", "alerts"] as const,
   ledger: ["admin", "ledger"] as const,
@@ -122,6 +125,21 @@ export function usePublicVoices(slug: string, amount: string, enabled = true) {
   });
 }
 
+/** The creator's goal, asked again when the donor comes back to the page: a donation may have been paid meanwhile. */
+export function usePublicGoal(slug: string) {
+  return useQuery({ queryKey: qk.publicGoal(slug), queryFn: () => publicApi.goal(slug), refetchOnWindowFocus: true });
+}
+
+/** The biggest donors of a period. Like the goal, it follows the donations paid meanwhile. */
+export function useRanking(slug: string, period?: RankingPeriod) {
+  return useQuery({
+    queryKey: qk.ranking(slug, period),
+    queryFn: () => publicApi.ranking(slug, period),
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: true,
+  });
+}
+
 /** A donation, asked again every 3 s while the Pix is pending. */
 export function useDonation(token: string) {
   return useQuery({
@@ -150,6 +168,7 @@ export function usePayout(id: string | null) {
 
 export const useBlockedTerms = () => useQuery({ queryKey: qk.blockedTerms, queryFn: settings.blockedTerms });
 export const useRecipientVoices = () => useQuery({ queryKey: qk.recipientVoices, queryFn: settings.voices });
+export const useGoals = () => useQuery({ queryKey: qk.goals, queryFn: goals.list, refetchInterval: 15_000 });
 export const useOverlay = () => useQuery({ queryKey: qk.overlay, queryFn: overlay.get, refetchInterval: 10_000 });
 
 export const useLedger = () => useQuery({ queryKey: qk.ledger, queryFn: admin.ledger });

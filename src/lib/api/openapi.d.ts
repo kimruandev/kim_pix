@@ -680,6 +680,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Aparecer ou nao nos rankings de doadores
+         * @description Vale para os rankings de todos os criadores, na hora e tambem para as doacoes antigas. O padrao e aparecer (true). Voltar a true devolve a pessoa aos rankings.
+         */
+        put: operations["updateRankingVisibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/step-up": {
         parameters: {
             query?: never;
@@ -764,6 +784,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/overlay/goal/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Barra da meta em tempo real (SSE)
+         * @description Abrir com EventSource: new EventSource('/api/v1/overlay/goal/stream?key=' + segredo), com o segredo da URL do overlay. Eventos: "connected" (logo ao abrir) e "goal" (dado no schema PublicGoalResponse), ate 1 s depois de abrir e a cada mudanca: doacao paga, devolucao, edicao, encerramento ou data de fim. goal null = nenhuma meta ativa: deixe a tela vazia e a conexao aberta, porque a proxima meta chega por ela. Comentarios a cada 15 s mantem a conexao viva. So esta barra aberta nao deixa o criador "ao vivo".
+         */
+        get: operations["overlayGoalStream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/overlay/stream": {
         parameters: {
             query?: never;
@@ -795,7 +835,7 @@ export interface paths {
         put?: never;
         /**
          * Criar uma doacao
-         * @description Nao exige login; se o doador estiver logado, a doacao fica ligada a conta dele (ranking, PR 14). Calcula os valores com a mesma cotacao de GET /api/v1/public/recipients/{slug}/quote, modera o nome e a mensagem (so a versao moderada e gravada e devolvida) e gera a cobranca Pix. Devolve o token de acesso: guarde-o (ex.: na URL da tela de pagamento). Ele e a unica forma de acompanhar a doacao e ver o recibo, por donation.access_days (30 dias). A cobranca vence em pix.expiration_seconds (15 min).
+         * @description Nao exige login; se o doador estiver logado, a doacao fica ligada a conta dele (ranking, se o nome estiver preenchido). Calcula os valores com a mesma cotacao de GET /api/v1/public/recipients/{slug}/quote, modera o nome e a mensagem (so a versao moderada e gravada e devolvida) e gera a cobranca Pix. Devolve o token de acesso: guarde-o (ex.: na URL da tela de pagamento). Ele e a unica forma de acompanhar a doacao e ver o recibo, por donation.access_days (30 dias). A cobranca vence em pix.expiration_seconds (15 min).
          */
         post: operations["createDonation"];
         delete?: never;
@@ -893,7 +933,7 @@ export interface paths {
         };
         /**
          * Pagina de doacao de um criador
-         * @description Nao exige login. Aceita o slug atual ou um antigo: se slug na resposta for diferente do pedido, o criador trocou de endereco e o frontend deve trocar a URL para /doar/{slug} (sem recarregar). 404 (recipient-not-found) se o slug nao existir ou o criador nao puder receber doacoes (suspenso ou reprovado). As vozes ficam em GET /api/v1/public/recipients/{slug}/voices; meta e "ao vivo" entram nos proximos PRs.
+         * @description Nao exige login. Aceita o slug atual ou um antigo: se slug na resposta for diferente do pedido, o criador trocou de endereco e o frontend deve trocar a URL para /doar/{slug} (sem recarregar). 404 (recipient-not-found) se o slug nao existir ou o criador nao puder receber doacoes (suspenso ou reprovado). Em /api/v1/public/recipients/{slug} ficam tambem as vozes (/voices), a meta (/goal) e o ranking de doadores (/ranking).
          */
         get: operations["publicRecipient"];
         put?: never;
@@ -944,6 +984,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/recipients/{slug}/goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meta da pagina de doacao
+         * @description A meta ativa do criador, com o progresso calculado agora. Sem meta ativa, goal vem null: nao mostre nada. Consulte de novo depois que uma doacao for paga para a barra subir.
+         */
+        get: operations["publicRecipientGoal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/recipients/{slug}/quote": {
         parameters: {
             query?: never;
@@ -956,6 +1016,26 @@ export interface paths {
          * @description O que o doador paga, a taxa e o que o criador recebe, com o mesmo calculo da cobranca. O frontend mostra estes valores e nunca calcula taxa. Sem donorPaysFee, amount e o valor pago. Com donorPaysFee=true ("eu pago a taxa"), amount e o que o criador deve receber, e total e o menor valor que garante isso. amount precisa ser pelo menos o minimo do criador; nao ha maximo. attachments diz o que da para anexar: enabled = mostrar a opcao; available = o valor atual ja libera.
          */
         get: operations["recipientFeeQuote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/recipients/{slug}/ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ranking de doadores da pagina de doacao
+         * @description Os 10 maiores doadores do criador no periodo, do maior para o menor. So entra quem doou logado, com o nome preenchido na doacao, tem o e-mail confirmado e nao desligou showInRankings (PUT /api/v1/me/ranking). Doacoes feitas antes de confirmar o e-mail passam a contar na hora em que ele e confirmado. A soma e do valor que o doador digitou, sem o que foi devolvido. O nome e o da conta, e nao o digitado na doacao. donors vazio = ninguem no periodo.
+         */
+        get: operations["publicRecipientRanking"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1456,6 +1536,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recipients/me/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Minhas metas
+         * @description A meta ativa (no maximo uma) e as 10 ultimas encerradas, com o progresso calculado agora. Conta o valor que cada doador digitou nas doacoes pagas no periodo, sem as devolvidas: o total pode descer.
+         */
+        get: operations["goals"];
+        put?: never;
+        /**
+         * Criar uma meta
+         * @description So uma meta ativa por vez (409 goal-already-active). Ela aparece na hora na pagina de doacao. Batida, continua ativa e passa de 100% ate o criador encerrar ou a data de fim chegar.
+         */
+        post: operations["createGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipients/me/goals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Editar a meta ativa
+         * @description Troca todos os campos: mande tambem os que nao mudaram. Sem startsAt, o inicio fica como esta; sem endsAt, a meta fica sem data de fim. Uma meta encerrada nao muda (409 goal-finished).
+         */
+        put: operations["updateGoal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recipients/me/goals/{id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Encerrar a meta
+         * @description Ela sai da pagina de doacao e vai para as encerradas. Nao da para reabrir. Doacoes pagas depois disso nao contam para ela.
+         */
+        post: operations["finishGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recipients/me/overlay": {
         parameters: {
             query?: never;
@@ -1491,7 +1635,7 @@ export interface paths {
         put?: never;
         /**
          * Gerar a URL do overlay
-         * @description Gera um segredo novo e devolve a URL para colar no OBS (Browser Source). O segredo so aparece nesta resposta. A URL anterior deixa de funcionar na hora e os overlays abertos com ela desconectam: use se a URL vazar na live.
+         * @description Gera um segredo novo e devolve as URLs para colar no OBS (Browser Source): a dos alertas e a da barra da meta. O segredo so aparece nesta resposta. As URLs anteriores deixam de funcionar na hora e os overlays abertos com elas desconectam: use se a URL vazar na live.
          */
         post: operations["regenerateOverlaySecret"];
         delete?: never;
@@ -2078,7 +2222,7 @@ export interface components {
             acceptTerms: boolean;
             /**
              * @description O version de GET /api/v1/public/terms/privacy que o doador leu. Opcional por enquanto; se vier e nao for a vigente, 409 terms-outdated.
-             * @example rascunho-2026-12-v2
+             * @example rascunho-2026-12-v3
              */
             acceptedPrivacyVersion?: string | null;
             /**
@@ -2367,6 +2511,10 @@ export interface components {
             donorName?: components["schemas"]["FormRule"];
             /** @description Quantas vozes na pagina do criador */
             enabledVoices?: components["schemas"]["FormRule"];
+            /** @description Valor da meta do criador */
+            goalTargetAmount?: components["schemas"]["AmountRule"];
+            /** @description Nome da meta do criador */
+            goalTitle?: components["schemas"]["FormRule"];
             /** @description Menor doacao que o criador pode escolher aceitar */
             minDonationAmount?: components["schemas"]["AmountRule"];
             /** @description Codigo do aplicativo ou do e-mail */
@@ -2401,6 +2549,64 @@ export interface components {
             youtubeMinAmount?: components["schemas"]["AmountRule"];
             /** @description Link do video do YouTube na doacao */
             youtubeUrl?: components["schemas"]["FormRule"];
+        };
+        Goal: {
+            /**
+             * Format: date-time
+             * @description Data de fim escolhida. null = ate o criador encerrar
+             */
+            endsAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Quando terminou. null = ainda ativa
+             */
+            finishedAt?: string | null;
+            /** Format: uuid */
+            id?: string;
+            /**
+             * Format: int64
+             * @description Porcentagem inteira, para baixo. Passa de 100: limite so a largura da barra.
+             * @example 25
+             */
+            percentage?: number;
+            /**
+             * Format: decimal
+             * @description Quanto ja foi arrecadado
+             * @example 125.00
+             */
+            raisedAmount?: string;
+            /** @description Meta batida */
+            reached?: boolean;
+            /**
+             * Format: decimal
+             * @description Quanto falta. 0.00 = meta batida
+             * @example 375.00
+             */
+            remainingAmount?: string;
+            /**
+             * Format: date-time
+             * @description Contam as doacoes pagas a partir daqui
+             */
+            startsAt?: string;
+            /**
+             * @example ACTIVE
+             * @enum {string}
+             */
+            status?: "ACTIVE" | "FINISHED";
+            /**
+             * Format: decimal
+             * @description Valor da meta
+             * @example 500.00
+             */
+            targetAmount?: string;
+            /** @example Microfone novo */
+            title?: string;
+        };
+        Goals: {
+            /** @description A meta que vale agora. null = nenhuma */
+            active?: components["schemas"]["Goal"];
+            /** @description As 10 ultimas encerradas, a mais recente primeiro */
+            finished?: components["schemas"]["Goal"][];
         };
         Hold: {
             /** Format: int32 */
@@ -2529,6 +2735,8 @@ export interface components {
              * @enum {string}
              */
             role?: "USER" | "ADMIN";
+            /** @description A conta pode aparecer nos rankings de doadores (PUT /api/v1/me/ranking) */
+            showInRankings?: boolean;
         };
         MessageResponse: {
             message?: string;
@@ -2662,6 +2870,18 @@ export interface components {
             /** @description A duracao e o padrao da plataforma (o criador nao escolheu) */
             defaultAlertDuration?: boolean;
             /**
+             * Format: int32
+             * @description Altura da fonte da barra da meta no OBS, em pixels
+             * @example 150
+             */
+            goalRecommendedHeight?: number;
+            /**
+             * Format: int32
+             * @description Largura da fonte da barra da meta no OBS, em pixels
+             * @example 800
+             */
+            goalRecommendedWidth?: number;
+            /**
              * Format: date-time
              * @description Ultimo sinal de um overlay conectado
              */
@@ -2693,6 +2913,11 @@ export interface components {
             secretCreatedAt?: string | null;
         };
         OverlaySecretResponse: {
+            /**
+             * @description URL da barra da meta, para outro Browser Source. E a do overlay com /meta no fim: quem ja tem a do overlay no OBS nao precisa gerar outra.
+             * @example https://kimpix.com.br/overlay/AbC.../meta
+             */
+            goalUrl?: string;
             /**
              * @description URL para o Browser Source do OBS
              * @example https://kimpix.com.br/overlay/AbC...
@@ -3070,7 +3295,7 @@ export interface components {
              * @example slug-taken
              * @enum {string}
              */
-            code: "account-suspended" | "age-not-confirmed" | "alert-not-awaiting-approval" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-amount-too-low" | "audio-invalid" | "audio-message-conflict" | "audio-not-allowed" | "audio-not-found" | "audio-too-large" | "audio-too-long" | "audio-type-not-supported" | "audio-unavailable" | "audio-upload-expired" | "avatar-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "forbidden" | "idempotency-key-reused" | "image-animated" | "image-dimensions-invalid" | "image-invalid" | "image-too-large" | "image-type-not-supported" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "media-conflict" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-already-registered" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-document-mismatch" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-audio-uploads" | "too-many-image-changes" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable" | "youtube-amount-too-low" | "youtube-link-invalid" | "youtube-not-allowed" | "youtube-unavailable" | "youtube-video-unavailable";
+            code: "account-suspended" | "age-not-confirmed" | "alert-not-awaiting-approval" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-amount-too-low" | "audio-invalid" | "audio-message-conflict" | "audio-not-allowed" | "audio-not-found" | "audio-too-large" | "audio-too-long" | "audio-type-not-supported" | "audio-unavailable" | "audio-upload-expired" | "avatar-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "forbidden" | "goal-already-active" | "goal-finished" | "goal-not-found" | "idempotency-key-reused" | "image-animated" | "image-dimensions-invalid" | "image-invalid" | "image-too-large" | "image-type-not-supported" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "media-conflict" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-already-registered" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-document-mismatch" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-audio-uploads" | "too-many-image-changes" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable" | "youtube-amount-too-low" | "youtube-link-invalid" | "youtube-not-allowed" | "youtube-unavailable" | "youtube-video-unavailable";
             /** @description Em terms-outdated: a versao que precisa ser aceita. */
             currentVersion?: string;
             /**
@@ -3169,6 +3394,77 @@ export interface components {
         ProvidersResponse: {
             google?: boolean;
             googleLoginUrl?: string;
+        };
+        PublicGoal: {
+            /**
+             * Format: date-time
+             * @description Quando termina. null = sem data
+             */
+            endsAt?: string | null;
+            /**
+             * Format: int64
+             * @description Porcentagem inteira, para baixo. Passa de 100: limite so a largura da barra.
+             * @example 25
+             */
+            percentage?: number;
+            /**
+             * Format: decimal
+             * @description Quanto ja foi arrecadado
+             * @example 125.00
+             */
+            raisedAmount?: string;
+            /** @description Meta batida. Ela continua recebendo doacoes */
+            reached?: boolean;
+            /**
+             * Format: decimal
+             * @description Quanto falta. 0.00 = meta batida
+             * @example 375.00
+             */
+            remainingAmount?: string;
+            /**
+             * Format: decimal
+             * @description Valor da meta
+             * @example 500.00
+             */
+            targetAmount?: string;
+            /** @example Microfone novo */
+            title?: string;
+        };
+        PublicGoalResponse: {
+            /** @description null = sem meta ativa */
+            goal?: components["schemas"]["PublicGoal"];
+        };
+        PublicRankedDonor: {
+            /**
+             * Format: decimal
+             * @description Soma do periodo
+             * @example 150.00
+             */
+            amount?: string;
+            /**
+             * @description Nome da conta, moderado com as palavras do criador
+             * @example Fulano
+             */
+            displayName?: string;
+            /**
+             * Format: int32
+             * @description Posicao, a partir de 1. No empate, vem antes quem chegou primeiro
+             * @example 1
+             */
+            position?: number;
+        };
+        PublicRankingResponse: {
+            donors?: components["schemas"]["PublicRankedDonor"][];
+            /**
+             * @description WEEK = desde segunda-feira; MONTH = desde o dia 1; ALL = desde sempre
+             * @enum {string}
+             */
+            period?: "WEEK" | "MONTH" | "ALL";
+            /**
+             * Format: date-time
+             * @description Quando o periodo comecou (meia-noite de Brasilia). null em ALL
+             */
+            startsAt?: string | null;
         };
         PublicRecipientResponse: {
             /**
@@ -3487,6 +3783,29 @@ export interface components {
             /** @description O criador ja e confiavel (retencao menor) */
             trusted?: boolean;
         };
+        SaveGoal: {
+            /**
+             * Format: date-time
+             * @description Quando a meta termina sozinha (ate 5 anos). Ausente = ate o criador encerrar.
+             */
+            endsAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Contam as doacoes pagas a partir daqui: pode ser no passado (ate 1 ano), mas nao no futuro. Ausente = agora; ao editar, ausente = nao muda. Para comecar agora, nao envie: o relogio do navegador pode estar adiantado.
+             */
+            startsAt?: string | null;
+            /**
+             * Format: decimal
+             * @description Quanto o criador quer arrecadar, em R$, com ate 2 casas
+             * @example 500.00
+             */
+            targetAmount: string;
+            /**
+             * @description Aparece na pagina de doacao, em uma linha
+             * @example Microfone novo
+             */
+            title: string;
+        };
         SimulatedMedRequest: {
             /**
              * Format: decimal
@@ -3745,6 +4064,10 @@ export interface components {
              * @example Ana Live
              */
             displayName: string;
+        };
+        UpdateRanking: {
+            /** @example false */
+            showInRankings: boolean;
         };
         UpdateRecipient: {
             /**
@@ -6035,6 +6358,66 @@ export interface operations {
             };
         };
     };
+    updateRankingVisibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRanking"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Bad Request. Codigos: validation-error, bad-request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "validation-error" | "bad-request";
+                    };
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+        };
+    };
     status: {
         parameters: {
             query?: never;
@@ -6316,6 +6699,53 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "alert-not-found" | "audio-not-found";
+                    };
+                };
+            };
+        };
+    };
+    overlayGoalStream: {
+        parameters: {
+            query?: {
+                /** @description Segredo da URL do overlay */
+                key?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fluxo SSE */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["PublicGoalResponse"];
+                };
+            };
+            /** @description Bad Request. Codigos: bad-request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "bad-request";
+                    };
+                };
+            };
+            /** @description Unauthorized. Codigos: overlay-key-invalid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "overlay-key-invalid";
                     };
                 };
             };
@@ -6763,6 +7193,40 @@ export interface operations {
             };
         };
     };
+    publicRecipientGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicGoalResponse"];
+                };
+            };
+            /** @description Not Found. Codigos: recipient-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "recipient-not-found";
+                    };
+                };
+            };
+        };
+    };
     recipientFeeQuote: {
         parameters: {
             query: {
@@ -6799,6 +7263,54 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "bad-request" | "invalid-amount";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: recipient-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "recipient-not-found";
+                    };
+                };
+            };
+        };
+    };
+    publicRecipientRanking: {
+        parameters: {
+            query?: {
+                period?: "WEEK" | "MONTH" | "ALL";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicRankingResponse"];
+                };
+            };
+            /** @description Bad Request. Codigos: bad-request. period desconhecido. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "bad-request";
                     };
                 };
             };
@@ -8338,6 +8850,290 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "not-a-recipient";
+                    };
+                };
+            };
+        };
+    };
+    goals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Goals"];
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient";
+                    };
+                };
+            };
+        };
+    };
+    createGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveGoal"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Goal"];
+                };
+            };
+            /** @description Bad Request. Codigos: validation-error, bad-request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "validation-error" | "bad-request";
+                    };
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient";
+                    };
+                };
+            };
+            /** @description Conflict. Codigos: goal-already-active. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "goal-already-active";
+                    };
+                };
+            };
+        };
+    };
+    updateGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveGoal"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Goal"];
+                };
+            };
+            /** @description Bad Request. Codigos: validation-error, bad-request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "validation-error" | "bad-request";
+                    };
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient, goal-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient" | "goal-not-found";
+                    };
+                };
+            };
+            /** @description Conflict. Codigos: goal-finished. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "goal-finished";
+                    };
+                };
+            };
+        };
+    };
+    finishGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Goal"];
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient, goal-not-found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient" | "goal-not-found";
+                    };
+                };
+            };
+            /** @description Conflict. Codigos: goal-finished. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "goal-finished";
                     };
                 };
             };

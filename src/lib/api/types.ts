@@ -57,6 +57,11 @@ export type Texts = Resp<S["Texts"]>;
 export type FormRule = S["FormRule"];
 export type FormRules = Required<S["FormRules"]>;
 
+export type PublicGoal = Resp<S["PublicGoal"]>;
+export type PublicGoalResponse = Nullable<Resp<S["PublicGoalResponse"]>, "goal">;
+export type PublicRankingResponse = Resp<S["PublicRankingResponse"]>;
+export type RankingPeriod = PublicRankingResponse["period"];
+
 export type CreateDonation = S["CreateDonation"];
 export type Donation = Nullable<Resp<S["Donation"]>, "pix" | "youtube">;
 export type AudioUpload = Resp<S["AudioUpload"]>;
@@ -89,6 +94,10 @@ export type PayoutsResponse = Nullable<Resp<S["PayoutsResponse"]>, "pixKey" | "v
 export type PayoutBlocker = PayoutsResponse["blockers"][number];
 
 export type RecipientVoice = Resp<S["RecipientVoice"]>;
+
+export type Goal = Resp<S["Goal"]>;
+export type Goals = Nullable<Resp<S["Goals"]>, "active">;
+export type SaveGoal = S["SaveGoal"];
 
 export type OverlayResponse = Resp<S["OverlayResponse"]>;
 export type OverlaySecretResponse = Resp<S["OverlaySecretResponse"]>;

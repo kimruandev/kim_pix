@@ -9,6 +9,7 @@ import { AdminRemoveAvatar } from "@/components/account/admin-remove-avatar";
 import { Logo } from "@/components/brand/logo";
 import { CreatorAvatar } from "@/components/donation/creator-avatar";
 import { DonationForm } from "@/components/donation/donation-form";
+import { DonationGoal } from "@/components/engagement/goal-bar";
 import { SocialLinks } from "@/components/social";
 import { LinkButton } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/card";
@@ -82,6 +83,7 @@ export default function DonatePage() {
               <div className="mt-5">
                 <SocialLinks links={r.socialLinks} />
               </div>
+              <DonationGoal slug={r.slug} className="mt-6" />
               </>
             }
           />

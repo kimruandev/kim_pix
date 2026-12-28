@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BellRing, KeyRound, MonitorPlay, Timer } from "lucide-react";
+import { BellRing, KeyRound, MonitorPlay, Target, Timer } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageTitle } from "@/components/dashboard/page-title";
@@ -14,7 +14,7 @@ import { Modal } from "@/components/ui/modal";
 import { errorText } from "@/lib/api/client";
 import { overlay } from "@/lib/api/endpoints";
 import { qk, useOverlay } from "@/lib/api/queries";
-import type { OverlayResponse } from "@/lib/api/types";
+import type { OverlayResponse, OverlaySecretResponse } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
 import { useFormRules, useT } from "@/lib/texts/provider";
 
@@ -29,6 +29,8 @@ export default function OverlayPage() {
 function Content() {
   const t = useT();
   const { data: o, error } = useOverlay();
+  /** The backend only shows the URLs once, when they are made. */
+  const [secret, setSecret] = useState<OverlaySecretResponse | null>(null);
   const test = useMutation({
     mutationFn: overlay.testAlert,
     onSuccess: () => toast.success(t("painel.overlay.alerta-de-teste-na-fila")),
@@ -43,7 +45,8 @@ function Content() {
         {t("painel.overlay.a-pagina-transparente-que-mostra-os")}
       </PageTitle>
       <div className="space-y-6">
-        <SecretCard o={o} />
+        <SecretCard o={o} url={secret?.overlayUrl} onSecret={setSecret} />
+        <GoalBarCard o={o} url={secret?.goalUrl} />
         <Card>
           <CardHeader
             icon={<BellRing className="size-5" />}
@@ -68,18 +71,14 @@ function Content() {
   );
 }
 
-function SecretCard({ o }: { o: OverlayResponse }) {
+function SecretCard({ o, url, onSecret }: { o: OverlayResponse; url?: string; onSecret: (s: OverlaySecretResponse) => void }) {
   const t = useT();
   const qc = useQueryClient();
-  const [url, setUrl] = useState<string | null>(null);
-  /** Only when the browser refuses to copy: then the creator has to select the text. */
-  const [revealed, setRevealed] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const generate = useMutation({
     mutationFn: overlay.newSecret,
     onSuccess: (s) => {
-      setUrl(s.overlayUrl);
-      setRevealed(false);
+      onSecret(s);
       setConfirm(false);
       qc.invalidateQueries({ queryKey: qk.overlay });
     },
@@ -100,13 +99,7 @@ function SecretCard({ o }: { o: OverlayResponse }) {
       />
       {url && (
         <div className="mb-5 rounded-2xl border border-brand-400/30 bg-brand-400/5 p-4">
-          <p className="font-mono text-sm break-all text-white">{revealed ? url : hideSecret(url)}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <CopyButton text={url} size="sm" onCopyFailed={() => setRevealed(true)}>
-              {t("painel.overlay.copiar-url")}
-            </CopyButton>
-            <p className="text-xs text-amber-200">{t("painel.overlay.copie-agora-ela-nao-aparece-de")}</p>
-          </div>
+          <SecretUrl key={url} url={url} />
           <ol className="mt-4 list-inside list-decimal space-y-1 text-sm text-ink-300">
             <li>{t("painel.overlay.no-obs-em-fontes-clique-em")}</li>
             <li>{t("painel.overlay.cole-a-url-e-use-largura", { width: o.recommendedWidth, height: o.recommendedHeight })}</li>
@@ -151,8 +144,53 @@ function SecretCard({ o }: { o: OverlayResponse }) {
   );
 }
 
-/** Whoever has the end of the URL controls the overlay, and this screen may be on the live. */
-const hideSecret = (url: string) => `${url.slice(0, url.lastIndexOf("/") + 1)}***`;
+/** The active goal as another browser source. Its URL is the overlay's one with an ending, so it holds the same secret. */
+function GoalBarCard({ o, url }: { o: OverlayResponse; url?: string }) {
+  const t = useT();
+  return (
+    <Card>
+      <CardHeader icon={<Target className="size-5" />} title={t("painel.overlay.barra-da-meta")} description={t("painel.overlay.barra-da-meta-explicacao")} />
+      {url && (
+        <div className="mb-5 rounded-2xl border border-brand-400/30 bg-brand-400/5 p-4">
+          <p className="mb-2 text-sm font-semibold text-white">{t("painel.overlay.url-da-barra-da-meta")}</p>
+          <SecretUrl key={url} url={url} />
+          <p className="mt-4 text-sm text-ink-300">{t("painel.overlay.cole-a-url-e-use-largura", { width: o.goalRecommendedWidth, height: o.goalRecommendedHeight })}</p>
+        </div>
+      )}
+      <ul className="list-inside list-disc space-y-1 text-sm text-ink-300">
+        {!url && <li>{t("painel.overlay.barra-da-meta-mesma-url")}</li>}
+        <li>{t("painel.overlay.barra-da-meta-sem-meta")}</li>
+        <li>{t("painel.overlay.barra-da-meta-nao-conta")}</li>
+      </ul>
+      <LinkButton href="/painel/metas" variant="outline" className="mt-5">
+        {t("painel.metas.titulo")}
+      </LinkButton>
+    </Card>
+  );
+}
+
+function SecretUrl({ url }: { url: string }) {
+  const t = useT();
+  /** Only when the browser refuses to copy: then the creator has to select the text. */
+  const [revealed, setRevealed] = useState(false);
+  return (
+    <>
+      <p className="font-mono text-sm break-all text-white">{revealed ? url : hideSecret(url)}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <CopyButton text={url} size="sm" onCopyFailed={() => setRevealed(true)}>
+          {t("painel.overlay.copiar-url")}
+        </CopyButton>
+        <p className="text-xs text-amber-200">{t("painel.overlay.copie-agora-ela-nao-aparece-de")}</p>
+      </div>
+    </>
+  );
+}
+
+/** Whoever has the secret controls the overlay, and this screen may be on the live. */
+function hideSecret(url: string) {
+  const hidden = url.replace(/(\/overlay\/)[^/?#]+/, "$1***");
+  return hidden === url ? "***" : hidden;
+}
 
 /** The overlay page on this site, whatever address the backend put in the URL. */
 function overlayPath(url: string) {
