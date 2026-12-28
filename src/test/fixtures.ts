@@ -1,4 +1,4 @@
-import type { Donation, MeResponse, PlatformInfoResponse, PublicRecipientResponse, PublicVoice, RecipientResponse } from "@/lib/api/types";
+import type { Donation, Goal, MeResponse, PlatformInfoResponse, PublicRecipientResponse, PublicVoice, RecipientResponse } from "@/lib/api/types";
 
 /** Test doubles in the shape of the contract. Typed, so a contract change breaks them at compile time. */
 export const platform: PlatformInfoResponse = {
@@ -78,6 +78,7 @@ export const account: MeResponse = {
   emailVerified: true,
   hasPassword: true,
   mfaMethod: "EMAIL_OTP",
+  showInRankings: true,
   role: "USER",
 };
 
@@ -105,3 +106,18 @@ export const creator: RecipientResponse = {
   termsAcceptedAt: "2026-12-01T00:00:00Z",
   termsVersion: "v1",
 };
+
+export const goal = (extra: Partial<Goal> = {}): Goal => ({
+  id: "g1",
+  title: "Microfone novo",
+  targetAmount: "500.00",
+  raisedAmount: "125.00",
+  remainingAmount: "375.00",
+  percentage: 25,
+  reached: false,
+  startsAt: "2026-12-20T12:00:30.123Z",
+  endsAt: null,
+  finishedAt: null,
+  status: "ACTIVE",
+  ...extra,
+});

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { AgeConfirmationCard } from "@/components/account/age-confirmation";
 import { EmailConfirmationCard } from "@/components/account/email-verification";
+import { RankingCard } from "@/components/account/ranking-preference";
 import { PageTitle } from "@/components/dashboard/page-title";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/card";
@@ -33,6 +34,7 @@ export default function SecurityPage() {
         {me && !me.emailVerified && <EmailConfirmationCard email={me.email} />}
         <ProfileCard />
         {me && <AgeConfirmationCard confirmedAt={me.ageConfirmedAt} />}
+        {me && <RankingCard me={me} />}
         <MfaCard />
         <PasswordCard />
       </div>

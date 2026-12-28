@@ -20,6 +20,13 @@ export const formatDateTime = (iso: string | null | undefined) =>
 export const formatDate = (iso: string | null | undefined) =>
   iso ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(new Date(iso)) : "—";
 
+/** A date from the API in the format of <input type="datetime-local">, in the browser's time zone. */
+export function toDateTimeInput(iso: string | null | undefined) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
 export const onlyDigits = (s: string) => s.replace(/\D/g, "");
 
 /** Price as typed in Brazil: digits fill the cents first (1250 -> "12,50"). Drops digits that do not fit in `max`, the largest Pix, from the backend. */

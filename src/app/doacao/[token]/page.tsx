@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/logo";
+import { DonationGoal } from "@/components/engagement/goal-bar";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -163,6 +164,7 @@ function Receipt({ d }: { d: Donation }) {
       <CheckCircle2 className="mx-auto size-14 text-brand-300" />
       <h1 className="mt-4 font-display text-3xl font-extrabold text-white">{t("doacao.token.doacao-paga")}</h1>
       <p className="mt-2 text-ink-400">{t("doacao.token.obrigado-por-apoiar", { displayName: d.recipient.displayName })}</p>
+      <DonationGoal slug={d.recipient.slug} className="mt-6 text-left" />
       <Summary d={d} />
       <LinkButton href={`/doar/${d.recipient.slug}`} variant="outline" className="mt-6 w-full">
         {t("doacao.token.doar-de-novo")}

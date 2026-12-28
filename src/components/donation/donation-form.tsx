@@ -10,6 +10,7 @@ import { AttachmentPicker, type AttachmentKind } from "@/components/donation/att
 import { AlertCard } from "@/components/donation/alert-card";
 import { useRecorder, type Recording } from "@/components/donation/use-recorder";
 import { resolveVoice, VoicePicker } from "@/components/donation/voice-picker";
+import { DonorRanking } from "@/components/engagement/donor-ranking";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, FormError, Input, Textarea } from "@/components/ui/form";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -28,7 +29,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
   const t = useT();
   const router = useRouter();
   const qc = useQueryClient();
-  const { data: me } = useMe();
+  const { data: me } = useMe(); // undefined while the session is being checked
   const [amount, setAmount] = useState(() => maskMoney(r.defaultAmount));
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
@@ -274,6 +275,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
           <Heart className="size-4 shrink-0 text-brand-300" />
           {t("components.donation.donation-form.seus-dados-de-pagamento-nao-sao")}
         </div>
+        <DonorRanking slug={r.slug} me={me} anonymous={!name.trim()} />
       </motion.aside>
     </div>
   );
