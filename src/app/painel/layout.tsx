@@ -11,7 +11,7 @@ import { Logo } from "@/components/brand/logo";
 import { auth } from "@/lib/api/endpoints";
 import { useMe, useRecipientMe } from "@/lib/api/queries";
 import { initials } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { cn, loginHere } from "@/lib/utils";
 import { useT } from "@/lib/texts/provider";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -22,11 +22,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const me = useMe();
   const recipient = useRecipientMe(!!me.data);
 
-  // No session (it expired, or the user signed out in another tab): back to the home page.
-  useEffect(() => {
-    if (me.isSuccess && !me.data) router.replace("/");
-  }, [me.isSuccess, me.data, router]);
-
   const logout = useMutation({
     mutationFn: auth.logout,
     onSettled: () => {
@@ -34,6 +29,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       router.push("/");
     },
   });
+
+  // No session (it expired, or the user signed out in another tab): sign in and come back. Signing out here goes to the home page.
+  const signedOut = me.isSuccess && !me.data && logout.isIdle;
+  useEffect(() => {
+    if (signedOut) router.replace(loginHere());
+  }, [signedOut, router]);
 
   const resend = useResendConfirmationEmail();
 

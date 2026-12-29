@@ -7,7 +7,7 @@ describe("safeReturnTo", () => {
     expect(safeReturnTo("/doar/ana-live?x=1")).toBe("/doar/ana-live?x=1");
   });
 
-  it.each(["https://evil.example", "//evil.example", "javascript:alert(1)", "painel", ""])(
+  it.each(["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "painel", ""])(
     "rejects %j and falls back to the dashboard",
     (value) => {
       expect(safeReturnTo(value)).toBe("/painel");

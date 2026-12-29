@@ -276,14 +276,14 @@
                     "properties" : {
                       "code" : {
                         "type" : "string",
-                        "enum" : [ "csrf-invalid", "forbidden" ]
+                        "enum" : [ "csrf-invalid", "forbidden", "step-up-required" ]
                       }
                     }
                   } ]
                 }
               }
             },
-            "description" : "Forbidden. Codigos: csrf-invalid, forbidden. forbidden: a conta nao e de admin."
+            "description" : "Forbidden. Codigos: csrf-invalid, forbidden, step-up-required. forbidden: a conta nao e de admin. step-up-required sempre traz method. Confirme em POST /api/v1/me/step-up (vale 10 minutos nesta sessao) e repita a chamada."
           },
           "503" : {
             "content" : {
@@ -357,14 +357,14 @@
                     "properties" : {
                       "code" : {
                         "type" : "string",
-                        "enum" : [ "csrf-invalid", "forbidden" ]
+                        "enum" : [ "csrf-invalid", "forbidden", "step-up-required" ]
                       }
                     }
                   } ]
                 }
               }
             },
-            "description" : "Forbidden. Codigos: csrf-invalid, forbidden. forbidden: a conta nao e de admin."
+            "description" : "Forbidden. Codigos: csrf-invalid, forbidden, step-up-required. forbidden: a conta nao e de admin. step-up-required sempre traz method. Confirme em POST /api/v1/me/step-up (vale 10 minutos nesta sessao) e repita a chamada."
           },
           "404" : {
             "content" : {
@@ -528,14 +528,14 @@
                     "properties" : {
                       "code" : {
                         "type" : "string",
-                        "enum" : [ "csrf-invalid", "forbidden" ]
+                        "enum" : [ "csrf-invalid", "forbidden", "step-up-required" ]
                       }
                     }
                   } ]
                 }
               }
             },
-            "description" : "Forbidden. Codigos: csrf-invalid, forbidden. forbidden: a conta nao e de admin."
+            "description" : "Forbidden. Codigos: csrf-invalid, forbidden, step-up-required. forbidden: a conta nao e de admin. step-up-required sempre traz method. Confirme em POST /api/v1/me/step-up (vale 10 minutos nesta sessao) e repita a chamada."
           },
           "409" : {
             "content" : {
@@ -647,14 +647,14 @@
                     "properties" : {
                       "code" : {
                         "type" : "string",
-                        "enum" : [ "csrf-invalid", "forbidden" ]
+                        "enum" : [ "csrf-invalid", "forbidden", "step-up-required" ]
                       }
                     }
                   } ]
                 }
               }
             },
-            "description" : "Forbidden. Codigos: csrf-invalid, forbidden. forbidden: a conta nao e de admin."
+            "description" : "Forbidden. Codigos: csrf-invalid, forbidden, step-up-required. forbidden: a conta nao e de admin. step-up-required sempre traz method. Confirme em POST /api/v1/me/step-up (vale 10 minutos nesta sessao) e repita a chamada."
           },
           "404" : {
             "content" : {

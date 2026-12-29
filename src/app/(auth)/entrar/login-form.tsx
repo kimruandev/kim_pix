@@ -11,6 +11,7 @@ import { z } from "zod";
 import { AuthHeading, GoogleIcon } from "@/components/auth/auth-heading";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
+import { useRetryWait } from "@/components/ui/use-retry-wait";
 import { errorText } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
 import { qk } from "@/lib/api/queries";
@@ -53,6 +54,7 @@ export function LoginForm() {
     },
   });
 
+  const wait = useRetryWait(login.error);
   const errorMsg = login.error
     ? errorText(login.error)
     : oauthError
@@ -107,7 +109,7 @@ export function LoginForm() {
             </button>
           </div>
         </Field>
-        <Button type="submit" className="w-full" loading={login.isPending}>
+        <Button type="submit" className="w-full" loading={login.isPending} wait={wait}>
           {t("entrar.login-form.entrar")}
         </Button>
       </form>

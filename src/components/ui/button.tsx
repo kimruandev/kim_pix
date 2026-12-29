@@ -31,13 +31,14 @@ export function buttonClass(variant: Variant = "primary", size: Size = "md", cla
   );
 }
 
-type ButtonProps = ComponentProps<"button"> & { variant?: Variant; size?: Size; loading?: boolean };
+type ButtonProps = ComponentProps<"button"> & { variant?: Variant; size?: Size; loading?: boolean; /** Seconds until it can be used again (see useRetryWait). */ wait?: number };
 
-export function Button({ variant, size, loading, className, children, disabled, ...props }: ButtonProps) {
+export function Button({ variant, size, loading, wait = 0, className, children, disabled, ...props }: ButtonProps) {
   return (
-    <button className={buttonClass(variant, size, className)} disabled={disabled || loading} {...props}>
+    <button className={buttonClass(variant, size, className)} disabled={disabled || loading || wait > 0} {...props}>
       {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
       {children}
+      {wait > 0 && ` (${wait} s)`}
     </button>
   );
 }

@@ -17,10 +17,11 @@ beforeEach(() => {
 });
 
 describe("Dashboard without a session", () => {
-  it("goes back to the home page", async () => {
+  it("goes to the sign-in page and comes back later", async () => {
+    history.replaceState(null, "", "/painel/saldo");
     server.use(http.get("*/api/v1/me", () => problem(401, "unauthorized")));
     renderWithClient(<DashboardLayout>conteúdo</DashboardLayout>);
-    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/entrar?returnTo=%2Fpainel%2Fsaldo"));
     expect(screen.queryByText("conteúdo")).not.toBeInTheDocument();
   });
 

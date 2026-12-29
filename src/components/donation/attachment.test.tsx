@@ -218,3 +218,28 @@ describe("donation attachments", () => {
     expect(await screen.findByText(/não tem permissão para usar o microfone/)).toBeInTheDocument();
   });
 });
+
+describe("refused donation", () => {
+  it.each([
+    [429, "too-many-requests", { detail: "Muitas tentativas em pouco tempo. Aguarde 30 segundos e tente de novo.", retryAfterSeconds: 30 }, true],
+    [413, "request-too-large", { detail: "O pedido é grande demais." }, false],
+  ] as const)("shows the backend's words and keeps what was typed (%i)", async (status, code, extra, blocked) => {
+    let calls = 0;
+    server.use(
+      http.post("*/api/v1/public/donations", () => {
+        calls++;
+        return problem(status, code, extra);
+      }),
+    );
+    const { user } = await open();
+    await user.type(screen.getByLabelText("Seu nome"), "<b>Ana</b>");
+    await user.click(screen.getByRole("button", { name: "Gerar Pix" }));
+    expect(await screen.findByText(extra.detail)).toBeInTheDocument();
+    expect(screen.getByLabelText("Seu nome")).toHaveValue("<b>Ana</b>");
+    expect(screen.getByText("<b>Ana</b>")).toBeInTheDocument(); // the preview shows it as text
+    const button = await screen.findByRole("button", { name: /^Gerar Pix/ });
+    if (blocked) await waitFor(() => expect(button).toBeDisabled());
+    else expect(button).toBeEnabled();
+    expect(calls).toBe(1);
+  });
+});
