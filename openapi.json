@@ -19,9 +19,6 @@
     "description" : "Operacoes sensiveis (trocar senha, mexer no MFA, ativar criador e, futuramente, sacar e trocar chave Pix) respondem 403 step-up-required quando a identidade nao foi confirmada nos ultimos 10 minutos. O campo method da resposta diz como confirmar: APP_TOTP (codigo do aplicativo) ou EMAIL_OTP (pedir o codigo em POST /email-code). Depois de POST /api/v1/me/step-up com o codigo, repita a operacao.",
     "name" : "Confirmacao de identidade (step-up)"
   }, {
-    "description" : "Overlay da live (Browser Source do OBS): segredo da URL, duracao do alerta e teste",
-    "name" : "Overlay"
-  }, {
     "description" : "Verificacao de identidade (KYC) e chave Pix de saque",
     "name" : "Verificacao do criador"
   }, {
@@ -48,6 +45,9 @@
   }, {
     "description" : "Ativacao e configuracao do perfil de criador",
     "name" : "Criador"
+  }, {
+    "description" : "Overlay da live (Browser Source do OBS): segredo da URL, duracao e aparencia do alerta e teste",
+    "name" : "Overlay"
   }, {
     "description" : "Chamadas do proprio overlay, autenticadas pelo segredo da URL",
     "name" : "Overlay (OBS)"
@@ -1098,14 +1098,14 @@
                     "properties" : {
                       "code" : {
                         "type" : "string",
-                        "enum" : [ "too-many-login-attempts" ]
+                        "enum" : [ "too-many-login-attempts", "too-many-requests" ]
                       }
                     }
                   } ]
                 }
               }
             },
-            "description" : "Too Many Requests. Codigos: too-many-login-attempts. Espere retryAfterSeconds.",
+            "description" : "Too Many Requests. Codigos: too-many-login-attempts, too-many-requests. Espere retryAfterSeconds. too-many-requests: chamadas demais em pouco tempo. Espere retryAfterSeconds.",
             "headers" : {
               "Retry-After" : {
                 "description" : "Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds)",
@@ -1489,6 +1489,35 @@
               }
             },
             "description" : "Forbidden. Codigos: csrf-invalid."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "too-many-requests" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Too Many Requests. Codigos: too-many-requests. too-many-requests: chamadas demais em pouco tempo. Espere retryAfterSeconds.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds)",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            }
           }
         },
         "summary" : "Esqueci minha senha",
@@ -1552,6 +1581,35 @@
               }
             },
             "description" : "Forbidden. Codigos: csrf-invalid."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "too-many-requests" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Too Many Requests. Codigos: too-many-requests. too-many-requests: chamadas demais em pouco tempo. Espere retryAfterSeconds.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds)",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            }
           }
         },
         "summary" : "Definir nova senha",
@@ -1662,6 +1720,35 @@
               }
             },
             "description" : "Conflict. Codigos: display-name-taken."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "too-many-requests" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Too Many Requests. Codigos: too-many-requests. too-many-requests: chamadas demais em pouco tempo. Espere retryAfterSeconds.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds)",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            }
           }
         },
         "summary" : "Criar conta",
@@ -3955,6 +4042,35 @@
               }
             },
             "description" : "Conflict. Codigos: terms-outdated. Traz outdatedDocument e currentVersion. Recarregue os dois textos e peca o aceite de novo."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "too-many-requests" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Too Many Requests. Codigos: too-many-requests. too-many-requests: chamadas demais em pouco tempo. Espere retryAfterSeconds.",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds)",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            }
           },
           "503" : {
             "content" : {
@@ -7639,7 +7755,7 @@
     },
     "/api/v1/recipients/me/overlay" : {
       "get" : {
-        "description" : "Se a URL do overlay ja foi gerada, se ele esta conectado agora (live) e a duracao do alerta.",
+        "description" : "Se a URL do overlay ja foi gerada, se ele esta conectado agora (live), a duracao e a aparencia do alerta.",
         "operationId" : "recipientOverlay",
         "responses" : {
           "200" : {
@@ -7802,6 +7918,194 @@
           }
         },
         "summary" : "Mudar a duracao do alerta",
+        "tags" : [ "Overlay" ]
+      }
+    },
+    "/api/v1/recipients/me/overlay/appearance" : {
+      "delete" : {
+        "description" : "O criador passa a acompanhar o padrao da plataforma. Repetir nao faz mal.",
+        "operationId" : "resetAlertAppearance",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OverlayResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "unauthenticated" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized. Codigos: unauthenticated."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "csrf-invalid" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden. Codigos: csrf-invalid."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "not-a-recipient" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found. Codigos: not-a-recipient."
+          }
+        },
+        "summary" : "Voltar a aparencia do alerta ao padrao",
+        "tags" : [ "Overlay" ]
+      },
+      "put" : {
+        "description" : "Recebe a aparencia inteira: so highlightColor pode faltar ou ser null (as cores do KimPix). Vale a partir do proximo alerta enviado, sem recarregar o overlay, tambem nos reexibidos e nos de teste. Nao mexe na duracao e funciona antes de gerar a URL do overlay. Os erros vem em fieldErrors, com o nome de cada campo.",
+        "operationId" : "updateAlertAppearance",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AlertAppearanceUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OverlayResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "validation-error", "bad-request" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request. Codigos: validation-error, bad-request."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "unauthenticated" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized. Codigos: unauthenticated."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "csrf-invalid" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden. Codigos: csrf-invalid."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "not-a-recipient" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found. Codigos: not-a-recipient."
+          }
+        },
+        "summary" : "Escolher a aparencia do alerta",
         "tags" : [ "Overlay" ]
       }
     },
@@ -9472,6 +9776,103 @@
           }
         }
       },
+      "AlertAppearance" : {
+        "type" : "object",
+        "description" : "Aparencia do alerta na live. Todos os campos sempre vem. As cores sao sempre # e seis digitos hexadecimais, entao podem ir direto num style.",
+        "properties" : {
+          "background" : {
+            "type" : "string",
+            "description" : "NONE = so o texto, com contorno, sobre a live. COLOR = uma cor atras",
+            "enum" : [ "NONE", "COLOR" ],
+            "example" : "NONE"
+          },
+          "backgroundColor" : {
+            "type" : "string",
+            "description" : "Cor do fundo. So vale com background COLOR, mas fica guardada",
+            "example" : "#0C0E16"
+          },
+          "backgroundOpacity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Opacidade do fundo, em %. So vale com background COLOR, mas fica guardada",
+            "example" : 80,
+            "maximum" : 100,
+            "minimum" : 0
+          },
+          "highlightColor" : {
+            "type" : [ "string", "null" ],
+            "description" : "Cor do nome do doador e do valor. Null = as cores do KimPix",
+            "example" : "#7CF2A0"
+          },
+          "showIcon" : {
+            "type" : "boolean",
+            "description" : "Mostrar o icone de raio",
+            "example" : true
+          },
+          "textColor" : {
+            "type" : "string",
+            "description" : "Cor da mensagem e da palavra \"mandou\"",
+            "example" : "#FFFFFF"
+          },
+          "textSize" : {
+            "type" : "string",
+            "description" : "Tamanho do texto",
+            "enum" : [ "SMALL", "MEDIUM", "LARGE" ],
+            "example" : "MEDIUM"
+          }
+        }
+      },
+      "AlertAppearanceUpdate" : {
+        "type" : "object",
+        "properties" : {
+          "background" : {
+            "type" : "string",
+            "description" : "NONE = so o texto, com contorno, sobre a live. COLOR = uma cor atras",
+            "enum" : [ "NONE", "COLOR" ],
+            "example" : "COLOR",
+            "pattern" : "NONE|COLOR"
+          },
+          "backgroundColor" : {
+            "type" : "string",
+            "description" : "Cor do fundo. Obrigatoria e guardada mesmo com background NONE",
+            "example" : "#0C0E16",
+            "pattern" : "^#[0-9A-Fa-f]{6}$"
+          },
+          "backgroundOpacity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Opacidade do fundo, em %. Obrigatoria mesmo com background NONE",
+            "example" : 80,
+            "maximum" : 100,
+            "minimum" : 0
+          },
+          "highlightColor" : {
+            "type" : [ "string", "null" ],
+            "description" : "Cor do nome do doador e do valor. Null = as cores do KimPix",
+            "example" : "#7CF2A0",
+            "pattern" : "^#[0-9A-Fa-f]{6}$"
+          },
+          "showIcon" : {
+            "type" : "boolean",
+            "description" : "Mostrar o icone de raio",
+            "example" : true
+          },
+          "textColor" : {
+            "type" : "string",
+            "description" : "Cor da mensagem e da palavra \"mandou\"",
+            "example" : "#FFFFFF",
+            "pattern" : "^#[0-9A-Fa-f]{6}$"
+          },
+          "textSize" : {
+            "type" : "string",
+            "description" : "Tamanho do texto",
+            "enum" : [ "SMALL", "MEDIUM", "LARGE" ],
+            "example" : "MEDIUM",
+            "pattern" : "SMALL|MEDIUM|LARGE"
+          }
+        },
+        "required" : [ "background", "backgroundColor", "backgroundOpacity", "showIcon", "textColor", "textSize" ]
+      },
       "AlertQueueState" : {
         "type" : "object",
         "description" : "Estado da fila de alertas, para o painel do criador",
@@ -10314,6 +10715,10 @@
             "$ref" : "#/components/schemas/FormRule",
             "description" : "E-mail da conta"
           },
+          "alertBackgroundOpacity" : {
+            "$ref" : "#/components/schemas/FormRule",
+            "description" : "Opacidade do fundo do alerta, em %"
+          },
           "alertDurationSeconds" : {
             "$ref" : "#/components/schemas/FormRule",
             "description" : "Duracao do alerta no overlay, em segundos"
@@ -10871,6 +11276,10 @@
             "description" : "Valor pago pelo doador",
             "example" : "10.00"
           },
+          "appearance" : {
+            "$ref" : "#/components/schemas/AlertAppearance",
+            "description" : "Aparencia escolhida pelo criador, lida quando o alerta e enviado: use a de cada alerta. Nunca falta (sem escolha, vem o padrao)."
+          },
           "audioUrl" : {
             "type" : [ "string", "null" ],
             "description" : "Audio do alerta: a voz (MP3; WAV no ambiente de teste) ou o audio gravado pelo doador (MP3), a baixar com o segredo no cabecalho X-Overlay-Key ou em ?key=. Null se nao houver audio, se o TTS falhou ou se o audio gravado nao foi aprovado (o alerta sai so com texto).",
@@ -10917,6 +11326,10 @@
             "description" : "Duracao dos alertas novos, em segundos",
             "example" : 8
           },
+          "appearance" : {
+            "$ref" : "#/components/schemas/AlertAppearance",
+            "description" : "Aparencia dos proximos alertas: a escolhida ou o padrao da plataforma"
+          },
           "configured" : {
             "type" : "boolean",
             "description" : "A URL do overlay ja foi gerada (o segredo nao e mostrado de novo)"
@@ -10924,6 +11337,10 @@
           "defaultAlertDuration" : {
             "type" : "boolean",
             "description" : "A duracao e o padrao da plataforma (o criador nao escolheu)"
+          },
+          "defaultAppearance" : {
+            "type" : "boolean",
+            "description" : "A aparencia e o padrao da plataforma (o criador nao escolheu)"
           },
           "goalRecommendedHeight" : {
             "type" : "integer",
@@ -11489,7 +11906,7 @@
           "code" : {
             "type" : "string",
             "description" : "Codigo estavel do erro. Use este campo para decidir o que mostrar.",
-            "enum" : [ "account-suspended", "age-not-confirmed", "alert-not-awaiting-approval", "alert-not-found", "alert-not-replayable", "alert-not-skippable", "already-recipient", "already-verified", "audio-amount-too-low", "audio-invalid", "audio-message-conflict", "audio-not-allowed", "audio-not-found", "audio-too-large", "audio-too-long", "audio-type-not-supported", "audio-unavailable", "audio-upload-expired", "avatar-not-found", "bad-request", "charge-not-found", "charge-not-paid", "charge-not-payable", "conflict", "csrf-invalid", "display-name-taken", "document-in-use", "donation-not-found", "email-already-verified", "email-not-verified", "export-too-large", "forbidden", "goal-already-active", "goal-finished", "goal-not-found", "idempotency-key-reused", "image-animated", "image-dimensions-invalid", "image-invalid", "image-too-large", "image-type-not-supported", "insufficient-balance", "internal-error", "invalid-amount", "invalid-credentials", "invalid-document", "invalid-idempotency-key", "invalid-mfa-code", "invalid-pix-key", "invalid-slug", "invalid-token", "kyc-unavailable", "media-conflict", "method-not-allowed", "mfa-login-expired", "mfa-method-is-app", "mfa-not-enabled", "mfa-required", "negative-balance", "not-a-recipient", "not-found", "overlay-key-invalid", "overlay-offline", "payout-not-found", "pix-key-already-registered", "pix-key-blocked", "pix-key-cooldown", "pix-key-document-mismatch", "pix-key-missing", "pix-key-not-found", "pix-key-other-holder", "pix-key-unchanged", "pix-unavailable", "recipient-not-eligible", "recipient-not-found", "recipient-not-verified", "recovery-codes-unavailable", "refund-already-completed", "refund-exceeds-payment", "refund-not-found", "slug-change-too-soon", "slug-reserved", "slug-taken", "step-up-required", "terms-not-found", "terms-outdated", "too-many-audio-uploads", "too-many-image-changes", "too-many-login-attempts", "too-many-mfa-attempts", "too-many-requests", "too-many-verification-attempts", "totp-setup-expired", "transfer-already-completed", "transfer-not-found", "unauthenticated", "unsupported-media-type", "validation-error", "verification-already-completed", "verification-in-progress", "verification-not-found", "voice-already-exists", "voice-amount-too-low", "voice-not-found", "voice-sample-unavailable", "voice-unavailable", "youtube-amount-too-low", "youtube-link-invalid", "youtube-not-allowed", "youtube-unavailable", "youtube-video-unavailable" ],
+            "enum" : [ "account-suspended", "age-not-confirmed", "alert-not-awaiting-approval", "alert-not-found", "alert-not-replayable", "alert-not-skippable", "already-recipient", "already-verified", "audio-amount-too-low", "audio-invalid", "audio-message-conflict", "audio-not-allowed", "audio-not-found", "audio-too-large", "audio-too-long", "audio-type-not-supported", "audio-unavailable", "audio-upload-expired", "avatar-not-found", "bad-request", "charge-not-found", "charge-not-paid", "charge-not-payable", "conflict", "csrf-invalid", "display-name-taken", "document-in-use", "donation-not-found", "email-already-verified", "email-not-verified", "export-too-large", "forbidden", "goal-already-active", "goal-finished", "goal-not-found", "idempotency-key-reused", "image-animated", "image-dimensions-invalid", "image-invalid", "image-too-large", "image-type-not-supported", "insufficient-balance", "internal-error", "invalid-amount", "invalid-credentials", "invalid-document", "invalid-idempotency-key", "invalid-mfa-code", "invalid-pix-key", "invalid-slug", "invalid-token", "kyc-unavailable", "media-conflict", "method-not-allowed", "mfa-login-expired", "mfa-method-is-app", "mfa-not-enabled", "mfa-required", "negative-balance", "not-a-recipient", "not-found", "overlay-key-invalid", "overlay-offline", "payout-not-found", "pix-key-already-registered", "pix-key-blocked", "pix-key-cooldown", "pix-key-document-mismatch", "pix-key-missing", "pix-key-not-found", "pix-key-other-holder", "pix-key-unchanged", "pix-unavailable", "recipient-not-eligible", "recipient-not-found", "recipient-not-verified", "recovery-codes-unavailable", "refund-already-completed", "refund-exceeds-payment", "refund-not-found", "request-too-large", "slug-change-too-soon", "slug-reserved", "slug-taken", "step-up-required", "terms-not-found", "terms-outdated", "too-many-audio-uploads", "too-many-image-changes", "too-many-login-attempts", "too-many-mfa-attempts", "too-many-requests", "too-many-verification-attempts", "totp-setup-expired", "transfer-already-completed", "transfer-not-found", "unauthenticated", "unsupported-media-type", "validation-error", "verification-already-completed", "verification-in-progress", "verification-not-found", "voice-already-exists", "voice-amount-too-low", "voice-not-found", "voice-sample-unavailable", "voice-unavailable", "youtube-amount-too-low", "youtube-link-invalid", "youtube-not-allowed", "youtube-unavailable", "youtube-video-unavailable" ],
             "example" : "slug-taken"
           },
           "currentVersion" : {
@@ -11706,6 +12123,10 @@
       "PublicRecipientResponse" : {
         "type" : "object",
         "properties" : {
+          "alertAppearance" : {
+            "$ref" : "#/components/schemas/AlertAppearance",
+            "description" : "Como o alerta aparece na live, para a previa da pagina de doacao. Sem escolha do criador, vem o padrao."
+          },
           "avatarUrl" : {
             "type" : [ "string", "null" ],
             "description" : "Imagem do criador (quadrada), pronta para o src. Nulo = mostre as iniciais.",

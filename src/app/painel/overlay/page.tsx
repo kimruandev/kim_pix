@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BellRing, KeyRound, MonitorPlay, Target, Timer } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AppearanceCard } from "@/components/dashboard/appearance-card";
 import { PageTitle } from "@/components/dashboard/page-title";
 import { RequireRecipient } from "@/components/dashboard/require-recipient";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -65,6 +66,8 @@ function Content() {
           </div>
           <p className="mt-4 text-xs text-ink-400">{t("painel.overlay.so-viram-alerta-as-doacoes-pagas")}</p>
         </Card>
+        {/* Missing only while the backend is older than the site. */}
+        {o.appearance && <AppearanceCard key={JSON.stringify([o.appearance, o.defaultAppearance])} o={o} />}
         <DurationCard key={`${o.alertDurationSeconds}-${o.defaultAlertDuration}`} o={o} />
       </div>
     </>

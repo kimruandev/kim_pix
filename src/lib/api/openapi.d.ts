@@ -1649,7 +1649,7 @@ export interface paths {
         };
         /**
          * Meu overlay
-         * @description Se a URL do overlay ja foi gerada, se ele esta conectado agora (live) e a duracao do alerta.
+         * @description Se a URL do overlay ja foi gerada, se ele esta conectado agora (live), a duracao e a aparencia do alerta.
          */
         get: operations["recipientOverlay"];
         put?: never;
@@ -1662,6 +1662,30 @@ export interface paths {
          * @description De 3 a 60 segundos; null volta ao padrao da plataforma. Vale para os alertas novos.
          */
         patch: operations["updateRecipientOverlay"];
+        trace?: never;
+    };
+    "/api/v1/recipients/me/overlay/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Escolher a aparencia do alerta
+         * @description Recebe a aparencia inteira: so highlightColor pode faltar ou ser null (as cores do KimPix). Vale a partir do proximo alerta enviado, sem recarregar o overlay, tambem nos reexibidos e nos de teste. Nao mexe na duracao e funciona antes de gerar a URL do overlay. Os erros vem em fieldErrors, com o nome de cada campo.
+         */
+        put: operations["updateAlertAppearance"];
+        post?: never;
+        /**
+         * Voltar a aparencia do alerta ao padrao
+         * @description O criador passa a acompanhar o padrao da plataforma. Repetir nao faz mal.
+         */
+        delete: operations["resetAlertAppearance"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/recipients/me/overlay/secret": {
@@ -2069,6 +2093,87 @@ export interface components {
              * @enum {string|null}
              */
             tier?: "BASIC" | "INTERMEDIATE" | "PREMIUM" | null;
+        };
+        /** @description Aparencia do alerta na live. Todos os campos sempre vem. As cores sao sempre # e seis digitos hexadecimais, entao podem ir direto num style. */
+        AlertAppearance: {
+            /**
+             * @description NONE = so o texto, com contorno, sobre a live. COLOR = uma cor atras
+             * @example NONE
+             * @enum {string}
+             */
+            background?: "NONE" | "COLOR";
+            /**
+             * @description Cor do fundo. So vale com background COLOR, mas fica guardada
+             * @example #0C0E16
+             */
+            backgroundColor?: string;
+            /**
+             * Format: int32
+             * @description Opacidade do fundo, em %. So vale com background COLOR, mas fica guardada
+             * @example 80
+             */
+            backgroundOpacity?: number;
+            /**
+             * @description Cor do nome do doador e do valor. Null = as cores do KimPix
+             * @example #7CF2A0
+             */
+            highlightColor?: string | null;
+            /**
+             * @description Mostrar o icone de raio
+             * @example true
+             */
+            showIcon?: boolean;
+            /**
+             * @description Cor da mensagem e da palavra "mandou"
+             * @example #FFFFFF
+             */
+            textColor?: string;
+            /**
+             * @description Tamanho do texto
+             * @example MEDIUM
+             * @enum {string}
+             */
+            textSize?: "SMALL" | "MEDIUM" | "LARGE";
+        };
+        AlertAppearanceUpdate: {
+            /**
+             * @description NONE = so o texto, com contorno, sobre a live. COLOR = uma cor atras
+             * @example COLOR
+             * @enum {string}
+             */
+            background: "NONE" | "COLOR";
+            /**
+             * @description Cor do fundo. Obrigatoria e guardada mesmo com background NONE
+             * @example #0C0E16
+             */
+            backgroundColor: string;
+            /**
+             * Format: int32
+             * @description Opacidade do fundo, em %. Obrigatoria mesmo com background NONE
+             * @example 80
+             */
+            backgroundOpacity: number;
+            /**
+             * @description Cor do nome do doador e do valor. Null = as cores do KimPix
+             * @example #7CF2A0
+             */
+            highlightColor?: string | null;
+            /**
+             * @description Mostrar o icone de raio
+             * @example true
+             */
+            showIcon: boolean;
+            /**
+             * @description Cor da mensagem e da palavra "mandou"
+             * @example #FFFFFF
+             */
+            textColor: string;
+            /**
+             * @description Tamanho do texto
+             * @example MEDIUM
+             * @enum {string}
+             */
+            textSize: "SMALL" | "MEDIUM" | "LARGE";
         };
         /** @description Estado da fila de alertas, para o painel do criador */
         AlertQueueState: {
@@ -2644,6 +2749,8 @@ export interface components {
         FormRules: {
             /** @description E-mail da conta */
             accountEmail?: components["schemas"]["FormRule"];
+            /** @description Opacidade do fundo do alerta, em % */
+            alertBackgroundOpacity?: components["schemas"]["FormRule"];
             /** @description Duracao do alerta no overlay, em segundos */
             alertDurationSeconds?: components["schemas"]["FormRule"];
             /** @description Doacao minima que o criador pode pedir para um audio gravado */
@@ -2985,6 +3092,8 @@ export interface components {
              * @example 10.00
              */
             amount?: string;
+            /** @description Aparencia escolhida pelo criador, lida quando o alerta e enviado: use a de cada alerta. Nunca falta (sem escolha, vem o padrao). */
+            appearance?: components["schemas"]["AlertAppearance"];
             /**
              * @description Audio do alerta: a voz (MP3; WAV no ambiente de teste) ou o audio gravado pelo doador (MP3), a baixar com o segredo no cabecalho X-Overlay-Key ou em ?key=. Null se nao houver audio, se o TTS falhou ou se o audio gravado nao foi aprovado (o alerta sai so com texto).
              * @example /api/v1/overlay/alerts/3f2b.../audio
@@ -3023,10 +3132,14 @@ export interface components {
              * @example 8
              */
             alertDurationSeconds?: number;
+            /** @description Aparencia dos proximos alertas: a escolhida ou o padrao da plataforma */
+            appearance?: components["schemas"]["AlertAppearance"];
             /** @description A URL do overlay ja foi gerada (o segredo nao e mostrado de novo) */
             configured?: boolean;
             /** @description A duracao e o padrao da plataforma (o criador nao escolheu) */
             defaultAlertDuration?: boolean;
+            /** @description A aparencia e o padrao da plataforma (o criador nao escolheu) */
+            defaultAppearance?: boolean;
             /**
              * Format: int32
              * @description Altura da fonte da barra da meta no OBS, em pixels
@@ -3453,7 +3566,7 @@ export interface components {
              * @example slug-taken
              * @enum {string}
              */
-            code: "account-suspended" | "age-not-confirmed" | "alert-not-awaiting-approval" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-amount-too-low" | "audio-invalid" | "audio-message-conflict" | "audio-not-allowed" | "audio-not-found" | "audio-too-large" | "audio-too-long" | "audio-type-not-supported" | "audio-unavailable" | "audio-upload-expired" | "avatar-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "export-too-large" | "forbidden" | "goal-already-active" | "goal-finished" | "goal-not-found" | "idempotency-key-reused" | "image-animated" | "image-dimensions-invalid" | "image-invalid" | "image-too-large" | "image-type-not-supported" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "media-conflict" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-already-registered" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-document-mismatch" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-audio-uploads" | "too-many-image-changes" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable" | "youtube-amount-too-low" | "youtube-link-invalid" | "youtube-not-allowed" | "youtube-unavailable" | "youtube-video-unavailable";
+            code: "account-suspended" | "age-not-confirmed" | "alert-not-awaiting-approval" | "alert-not-found" | "alert-not-replayable" | "alert-not-skippable" | "already-recipient" | "already-verified" | "audio-amount-too-low" | "audio-invalid" | "audio-message-conflict" | "audio-not-allowed" | "audio-not-found" | "audio-too-large" | "audio-too-long" | "audio-type-not-supported" | "audio-unavailable" | "audio-upload-expired" | "avatar-not-found" | "bad-request" | "charge-not-found" | "charge-not-paid" | "charge-not-payable" | "conflict" | "csrf-invalid" | "display-name-taken" | "document-in-use" | "donation-not-found" | "email-already-verified" | "email-not-verified" | "export-too-large" | "forbidden" | "goal-already-active" | "goal-finished" | "goal-not-found" | "idempotency-key-reused" | "image-animated" | "image-dimensions-invalid" | "image-invalid" | "image-too-large" | "image-type-not-supported" | "insufficient-balance" | "internal-error" | "invalid-amount" | "invalid-credentials" | "invalid-document" | "invalid-idempotency-key" | "invalid-mfa-code" | "invalid-pix-key" | "invalid-slug" | "invalid-token" | "kyc-unavailable" | "media-conflict" | "method-not-allowed" | "mfa-login-expired" | "mfa-method-is-app" | "mfa-not-enabled" | "mfa-required" | "negative-balance" | "not-a-recipient" | "not-found" | "overlay-key-invalid" | "overlay-offline" | "payout-not-found" | "pix-key-already-registered" | "pix-key-blocked" | "pix-key-cooldown" | "pix-key-document-mismatch" | "pix-key-missing" | "pix-key-not-found" | "pix-key-other-holder" | "pix-key-unchanged" | "pix-unavailable" | "recipient-not-eligible" | "recipient-not-found" | "recipient-not-verified" | "recovery-codes-unavailable" | "refund-already-completed" | "refund-exceeds-payment" | "refund-not-found" | "request-too-large" | "slug-change-too-soon" | "slug-reserved" | "slug-taken" | "step-up-required" | "terms-not-found" | "terms-outdated" | "too-many-audio-uploads" | "too-many-image-changes" | "too-many-login-attempts" | "too-many-mfa-attempts" | "too-many-requests" | "too-many-verification-attempts" | "totp-setup-expired" | "transfer-already-completed" | "transfer-not-found" | "unauthenticated" | "unsupported-media-type" | "validation-error" | "verification-already-completed" | "verification-in-progress" | "verification-not-found" | "voice-already-exists" | "voice-amount-too-low" | "voice-not-found" | "voice-sample-unavailable" | "voice-unavailable" | "youtube-amount-too-low" | "youtube-link-invalid" | "youtube-not-allowed" | "youtube-unavailable" | "youtube-video-unavailable";
             /** @description Em terms-outdated: a versao que precisa ser aceita. */
             currentVersion?: string;
             /**
@@ -3630,6 +3743,8 @@ export interface components {
             viewer?: "SIGNED_OUT" | "OWN_PAGE" | "HIDDEN" | "EMAIL_UNCONFIRMED" | "ELIGIBLE";
         };
         PublicRecipientResponse: {
+            /** @description Como o alerta aparece na live, para a previa da pagina de doacao. Sem escolha do criador, vem o padrao. */
+            alertAppearance?: components["schemas"]["AlertAppearance"];
             /**
              * @description Imagem do criador (quadrada), pronta para o src. Nulo = mostre as iniciais.
              * @example /api/v1/public/recipients/ana-live/avatar?v=6f1c0f0e
@@ -5290,7 +5405,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Too Many Requests. Codigos: too-many-login-attempts. Espere retryAfterSeconds. */
+            /** @description Too Many Requests. Codigos: too-many-login-attempts, too-many-requests. Espere retryAfterSeconds. too-many-requests: chamadas demais em pouco tempo. Espere retryAfterSeconds. */
             429: {
                 headers: {
                     /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
@@ -5300,7 +5415,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "too-many-login-attempts";
+                        code?: "too-many-login-attempts" | "too-many-requests";
                     };
                 };
             };
@@ -5558,6 +5673,20 @@ export interface operations {
                     };
                 };
             };
+            /** @description Too Many Requests. Codigos: too-many-requests. too-many-requests: chamadas demais em pouco tempo. Espere retryAfterSeconds. */
+            429: {
+                headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "too-many-requests";
+                    };
+                };
+            };
         };
     };
     confirmPasswordReset: {
@@ -5601,6 +5730,20 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Too Many Requests. Codigos: too-many-requests. too-many-requests: chamadas demais em pouco tempo. Espere retryAfterSeconds. */
+            429: {
+                headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "too-many-requests";
                     };
                 };
             };
@@ -5681,6 +5824,20 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "display-name-taken";
+                    };
+                };
+            };
+            /** @description Too Many Requests. Codigos: too-many-requests. too-many-requests: chamadas demais em pouco tempo. Espere retryAfterSeconds. */
+            429: {
+                headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "too-many-requests";
                     };
                 };
             };
@@ -7194,6 +7351,20 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
                         code?: "terms-outdated";
+                    };
+                };
+            };
+            /** @description Too Many Requests. Codigos: too-many-requests. too-many-requests: chamadas demais em pouco tempo. Espere retryAfterSeconds. */
+            429: {
+                headers: {
+                    /** @description Segundos ate poder tentar de novo (o mesmo de retryAfterSeconds) */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "too-many-requests";
                     };
                 };
             };
@@ -9691,6 +9862,134 @@ export interface operations {
                         /** @enum {string} */
                         code?: "validation-error" | "bad-request";
                     };
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient";
+                    };
+                };
+            };
+        };
+    };
+    updateAlertAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertAppearanceUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverlayResponse"];
+                };
+            };
+            /** @description Bad Request. Codigos: validation-error, bad-request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "validation-error" | "bad-request";
+                    };
+                };
+            };
+            /** @description Unauthorized. Codigos: unauthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "unauthenticated";
+                    };
+                };
+            };
+            /** @description Forbidden. Codigos: csrf-invalid. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "csrf-invalid";
+                    };
+                };
+            };
+            /** @description Not Found. Codigos: not-a-recipient. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {string} */
+                        code?: "not-a-recipient";
+                    };
+                };
+            };
+        };
+    };
+    resetAlertAppearance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverlayResponse"];
                 };
             };
             /** @description Unauthorized. Codigos: unauthenticated. */

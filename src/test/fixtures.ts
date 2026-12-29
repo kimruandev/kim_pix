@@ -1,4 +1,4 @@
-import type { CreatorReport, Donation, Goal, MeResponse, PlatformInfoResponse, PublicRecipientResponse, PublicVoice, ReceivedDonation, RecipientResponse } from "@/lib/api/types";
+import type { AlertAppearance, CreatorReport, Donation, Goal, MeResponse, PlatformInfoResponse, PublicRecipientResponse, PublicVoice, ReceivedDonation, RecipientResponse } from "@/lib/api/types";
 
 /** Test doubles in the shape of the contract. Typed, so a contract change breaks them at compile time. */
 export const platform: PlatformInfoResponse = {
@@ -21,7 +21,10 @@ export const platform: PlatformInfoResponse = {
   voiceReducedMaxChars: 20,
 };
 
+export const alertAppearance: AlertAppearance = { textSize: "MEDIUM", background: "NONE", backgroundColor: "#0C0E16", backgroundOpacity: 80, textColor: "#FFFFFF", highlightColor: null, showIcon: true };
+
 export const publicRecipient: PublicRecipientResponse = {
+  alertAppearance,
   avatarUrl: null,
   bio: "Lives de música toda sexta.",
   defaultAmount: "10.00",
