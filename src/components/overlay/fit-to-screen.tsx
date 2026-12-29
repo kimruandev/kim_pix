@@ -2,10 +2,10 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
-const SMALLEST = 10;
+const SMALLEST = 7;
 
-/** Text sized by the OBS source, and made smaller only when a long message would not fit in it. */
-export function FitToScreen({ children }: { children: ReactNode }) {
+/** Text sized by the OBS source (or by `className`), made smaller only when a long message would not fit in the `data-screen` around it. */
+export function FitToScreen({ children, className = "text-[length:min(4.5vw,6dvh)]" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
   // After every render: the video opens under way and takes part of the space.
@@ -13,8 +13,9 @@ export function FitToScreen({ children }: { children: ReactNode }) {
     const el = ref.current!;
     const fit = () => {
       el.style.fontSize = "";
-      const page = getComputedStyle(el.closest("[data-screen]")!);
-      const room = window.innerHeight - parseFloat(page.paddingTop) - parseFloat(page.paddingBottom);
+      const screen = el.closest("[data-screen]")!;
+      const { paddingTop, paddingBottom } = getComputedStyle(screen);
+      const room = screen.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
       let size = parseFloat(getComputedStyle(el).fontSize);
       // offsetHeight ignores the entrance animation's scale.
       while (el.offsetHeight > room && size > SMALLEST) el.style.fontSize = `${(size *= 0.94)}px`;
@@ -26,7 +27,7 @@ export function FitToScreen({ children }: { children: ReactNode }) {
   });
 
   return (
-    <div ref={ref} className="text-[length:min(4.5vw,6dvh)]">
+    <div ref={ref} className={className}>
       {children}
     </div>
   );

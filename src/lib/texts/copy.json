@@ -1,6 +1,6 @@
 {
   "locale": "pt-BR",
-  "version": "c3d76e8b064dad1a16438d41",
+  "version": "4afff5c05ef14e5ffbbee054",
   "texts": {
     "cadastro.ana-live": "Ana Live",
     "cadastro.as-senhas-nao-conferem": "As senhas não conferem",
@@ -445,6 +445,8 @@
     "entrar.verificacao.mfa-form.verificar-e-entrar": "Verificar e entrar",
     "entrar.verificacao.mfa-form.voltar-para-o-login": "Voltar para o login",
     "entrar.verificacao.verificacao-em-duas-etapas": "Verificação em duas etapas",
+    "enum.AlertBackground.COLOR": "Com cor",
+    "enum.AlertBackground.NONE": "Sem fundo",
     "enum.AlertKind.DONATION": "doação",
     "enum.AlertKind.REPLAY": "reexibido",
     "enum.AlertKind.TEST": "teste",
@@ -454,6 +456,9 @@
     "enum.AlertStatus.SHOWING": "na tela",
     "enum.AlertStatus.SHOWN": "exibido",
     "enum.AlertStatus.SKIPPED": "pulado",
+    "enum.AlertTextSize.LARGE": "Grande",
+    "enum.AlertTextSize.MEDIUM": "Médio",
+    "enum.AlertTextSize.SMALL": "Pequeno",
     "enum.DayOfWeek.FRIDAY": "sexta-feira",
     "enum.DayOfWeek.MONDAY": "segunda-feira",
     "enum.DayOfWeek.SATURDAY": "sábado",
@@ -787,6 +792,22 @@
     "painel.overlay.abrir-fila-de-alertas": "Abrir fila de alertas",
     "painel.overlay.alerta-de-teste": "Alerta de teste",
     "painel.overlay.alerta-de-teste-na-fila": "Alerta de teste na fila.",
+    "painel.overlay.aparencia": "Aparência do alerta",
+    "painel.overlay.aparencia-cor-do-destaque": "Cor do nome e do valor",
+    "painel.overlay.aparencia-cor-do-fundo": "Cor do fundo",
+    "painel.overlay.aparencia-cor-do-texto": "Cor do texto",
+    "painel.overlay.aparencia-cores-do-kimpix": "Usar as cores do KimPix",
+    "painel.overlay.aparencia-explicacao": "Escolha como as doações aparecem na sua live. Vale a partir do próximo alerta.",
+    "painel.overlay.aparencia-fundo": "Fundo",
+    "painel.overlay.aparencia-icone": "Mostrar o ícone de raio",
+    "painel.overlay.aparencia-mensagem-de-exemplo": "Boa live! Adoro o seu conteúdo.",
+    "painel.overlay.aparencia-nome-de-exemplo": "Maria",
+    "painel.overlay.aparencia-opacidade": "Opacidade do fundo: {opacity}%",
+    "painel.overlay.aparencia-salva": "Aparência salva.",
+    "painel.overlay.aparencia-salvar": "Salvar aparência",
+    "painel.overlay.aparencia-tamanho": "Tamanho do texto",
+    "painel.overlay.aparencia-tamanho-ajuda": "Mensagens longas diminuem sozinhas para caber na tela.",
+    "painel.overlay.aparencia-voltar-ao-padrao": "Voltar ao padrão",
     "painel.overlay.barra-da-meta": "Barra da meta",
     "painel.overlay.barra-da-meta-explicacao": "Mostra a meta ativa na live e sobe a cada doação. Adicione como outra fonte de navegador no OBS.",
     "painel.overlay.barra-da-meta-mesma-url": "Já usa o overlay de alertas? A URL da barra é a mesma, com /meta no fim.",
@@ -1150,6 +1171,10 @@
     "alertDurationSeconds": {
       "min": 3,
       "max": 60
+    },
+    "alertBackgroundOpacity": {
+      "min": 0,
+      "max": 100
     },
     "pixKey": {
       "maxLength": 100

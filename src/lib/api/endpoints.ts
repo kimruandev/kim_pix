@@ -155,6 +155,8 @@ export const overlay = {
   get: () => api<T.OverlayResponse>(`${RM}/overlay`),
   setDuration: (alertDurationSeconds: number | null) =>
     api<T.OverlayResponse>(`${RM}/overlay`, { method: "PATCH", body: { alertDurationSeconds } }),
+  setAppearance: (body: T.AlertAppearance) => api<T.OverlayResponse>(`${RM}/overlay/appearance`, { method: "PUT", body }),
+  resetAppearance: () => api<T.OverlayResponse>(`${RM}/overlay/appearance`, { method: "DELETE" }),
   newSecret: () => api<T.OverlaySecretResponse>(`${RM}/overlay/secret`, { method: "POST" }),
   testAlert: () => api<void>(`${RM}/overlay/test-alert`, { method: "POST" }),
 };

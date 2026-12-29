@@ -120,6 +120,7 @@ export interface HistoryFilters {
 
 export type OverlayResponse = Resp<S["OverlayResponse"]>;
 export type OverlaySecretResponse = Resp<S["OverlaySecretResponse"]>;
+export type AlertAppearance = Resp<S["AlertAppearance"]>;
 export type OverlayAlert = Nullable<Resp<S["OverlayAlert"]>, "youtube">;
 export type AlertView = Nullable<Resp<S["AlertView"]>, "youtube">;
 export interface AlertQueueState extends Omit<Resp<S["AlertQueueState"]>, "showing" | "queued" | "recent" | "awaitingApproval"> {

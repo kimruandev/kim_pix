@@ -8,6 +8,7 @@ import { useState, type ReactNode } from "react";
 import { TermsLink } from "@/components/account/terms-link";
 import { AttachmentPicker, type AttachmentKind } from "@/components/donation/attachment-picker";
 import { AlertCard } from "@/components/donation/alert-card";
+import { FitToScreen } from "@/components/overlay/fit-to-screen";
 import { useRecorder, type Recording } from "@/components/donation/use-recorder";
 import { resolveVoice, VoicePicker } from "@/components/donation/voice-picker";
 import { DonorRanking } from "@/components/engagement/donor-ranking";
@@ -256,7 +257,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
 
       <motion.aside initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="min-w-0 lg:sticky lg:top-14">
         <p className="mb-3 text-xs font-bold tracking-[0.2em] text-ink-400 uppercase">{t("components.donation.donation-form.previa-do-alerta-na-live")}</p>
-        <div className="relative grid aspect-video place-items-center overflow-hidden rounded-3xl border border-white/10 bg-ink-950 p-5">
+        <div data-screen className="relative grid aspect-video place-items-center overflow-hidden rounded-3xl border border-white/10 bg-ink-950 p-5">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(20,217,187,0.15),transparent_50%),radial-gradient(circle_at_80%_90%,rgba(168,85,247,0.2),transparent_50%)]" />
           <AnimatePresence mode="popLayout">
             <motion.div
@@ -265,9 +266,11 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ type: "spring", bounce: 0.4 }}
-              className="relative w-full text-base sm:text-xl"
+              className="relative w-full"
             >
-              <AlertCard preview name={shownName} amount={total} message={audioOnly ? null : message || t("components.donation.donation-form.mensagem-de-exemplo")} />
+              <FitToScreen className="text-base sm:text-xl">
+                <AlertCard preview appearance={r.alertAppearance} name={shownName} amount={total} message={audioOnly ? null : message || t("components.donation.donation-form.mensagem-de-exemplo")} />
+              </FitToScreen>
             </motion.div>
           </AnimatePresence>
         </div>

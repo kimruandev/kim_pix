@@ -29,7 +29,7 @@ function Overlay() {
 
   const alert = view.alert;
   return (
-    <div data-screen className="grid min-h-dvh place-items-center p-6" onClick={() => setClicked(true)}>
+    <div data-screen className="grid h-dvh place-items-center p-6" onClick={() => setClicked(true)}>
       <AnimatePresence mode="wait">
         {alert && (
           <motion.div
@@ -51,7 +51,7 @@ function Overlay() {
                   className="mx-auto mb-4 aspect-video h-[50dvh] max-w-full rounded-2xl"
                 />
               )}
-              <AlertCard name={alert.donorName} amount={alert.amount} message={alert.message} />
+              <AlertCard name={alert.donorName} amount={alert.amount} message={alert.message} appearance={alert.appearance} />
             </FitToScreen>
           </motion.div>
         )}
