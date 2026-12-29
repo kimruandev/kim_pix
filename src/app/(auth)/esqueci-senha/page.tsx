@@ -9,6 +9,7 @@ import { z } from "zod";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
+import { useRetryWait } from "@/components/ui/use-retry-wait";
 import { auth } from "@/lib/api/endpoints";
 import { useT } from "@/lib/texts/provider";
 import { errorText } from "@/lib/api/client";
@@ -21,6 +22,7 @@ export default function ForgotPasswordPage() {
   const t = useT();
   const form = useForm<Values>({ resolver: zodResolver(schema(t)) });
   const reset = useMutation({ mutationFn: auth.requestPasswordReset });
+  const wait = useRetryWait(reset.error);
 
   return (
     <>
@@ -44,7 +46,7 @@ export default function ForgotPasswordPage() {
             <Field label={t("esqueci-senha.e-mail")} htmlFor="email" error={form.formState.errors.email?.message}>
               <Input id="email" type="email" autoComplete="email" {...form.register("email")} />
             </Field>
-            <Button type="submit" className="w-full" loading={reset.isPending}>
+            <Button type="submit" className="w-full" loading={reset.isPending} wait={wait}>
               {t("esqueci-senha.enviar-link")}
             </Button>
           </form>

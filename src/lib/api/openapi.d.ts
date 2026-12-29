@@ -4859,7 +4859,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Forbidden. Codigos: csrf-invalid, forbidden. forbidden: a conta nao e de admin. */
+            /** @description Forbidden. Codigos: csrf-invalid, forbidden, step-up-required. forbidden: a conta nao e de admin. step-up-required sempre traz method. Confirme em POST /api/v1/me/step-up (vale 10 minutos nesta sessao) e repita a chamada. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4867,7 +4867,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "csrf-invalid" | "forbidden";
+                        code?: "csrf-invalid" | "forbidden" | "step-up-required";
                     };
                 };
             };
@@ -4915,7 +4915,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Forbidden. Codigos: csrf-invalid, forbidden. forbidden: a conta nao e de admin. */
+            /** @description Forbidden. Codigos: csrf-invalid, forbidden, step-up-required. forbidden: a conta nao e de admin. step-up-required sempre traz method. Confirme em POST /api/v1/me/step-up (vale 10 minutos nesta sessao) e repita a chamada. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4923,7 +4923,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "csrf-invalid" | "forbidden";
+                        code?: "csrf-invalid" | "forbidden" | "step-up-required";
                     };
                 };
             };
@@ -5031,7 +5031,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Forbidden. Codigos: csrf-invalid, forbidden. forbidden: a conta nao e de admin. */
+            /** @description Forbidden. Codigos: csrf-invalid, forbidden, step-up-required. forbidden: a conta nao e de admin. step-up-required sempre traz method. Confirme em POST /api/v1/me/step-up (vale 10 minutos nesta sessao) e repita a chamada. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5039,7 +5039,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "csrf-invalid" | "forbidden";
+                        code?: "csrf-invalid" | "forbidden" | "step-up-required";
                     };
                 };
             };
@@ -5105,7 +5105,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Forbidden. Codigos: csrf-invalid, forbidden. forbidden: a conta nao e de admin. */
+            /** @description Forbidden. Codigos: csrf-invalid, forbidden, step-up-required. forbidden: a conta nao e de admin. step-up-required sempre traz method. Confirme em POST /api/v1/me/step-up (vale 10 minutos nesta sessao) e repita a chamada. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5113,7 +5113,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {string} */
-                        code?: "csrf-invalid" | "forbidden";
+                        code?: "csrf-invalid" | "forbidden" | "step-up-required";
                     };
                 };
             };

@@ -9,6 +9,7 @@ import { z } from "zod";
 import { AuthHeading, GoogleIcon } from "@/components/auth/auth-heading";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
+import { useRetryWait } from "@/components/ui/use-retry-wait";
 import { errorText, isApiError } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
 import type { FormRules } from "@/lib/api/types";
@@ -40,6 +41,8 @@ export default function RegisterPage() {
       if (isApiError(e)) for (const [k, m] of Object.entries(e.fieldErrors)) form.setError(k as keyof Values, { message: m });
     },
   });
+
+  const wait = useRetryWait(register.error);
 
   if (register.isSuccess) {
     return (
@@ -94,7 +97,7 @@ export default function RegisterPage() {
         <Field label={t("cadastro.confirme-a-senha")} htmlFor="confirm" error={e.confirm?.message}>
           <Input id="confirm" type="password" autoComplete="new-password" {...form.register("confirm")} />
         </Field>
-        <Button type="submit" className="w-full" loading={register.isPending}>
+        <Button type="submit" className="w-full" loading={register.isPending} wait={wait}>
           {t("cadastro.criar-conta")}
         </Button>
       </form>

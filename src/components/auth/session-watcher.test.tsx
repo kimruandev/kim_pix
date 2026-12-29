@@ -15,6 +15,7 @@ const me = { id: "u1", displayName: "Ana", email: "ana@example.com", emailVerifi
 
 beforeEach(() => {
   nav.replace.mockReset();
+  history.replaceState(null, "", "/painel/historico?status=PAID");
   server.use(
     http.get("*/api/v1/recipients/me", () => problem(401, "unauthorized")),
     http.post("*/api/v1/auth/login", () => problem(401, "bad-credentials")),
@@ -36,16 +37,24 @@ const call = (path: string, method: "GET" | "POST" = "GET") =>
   act(() => api(path, { method, body: method === "POST" ? {} : undefined }).catch(() => undefined));
 
 describe("SessionWatcher", () => {
-  it("sends a signed-in user to the home page when a request answers 401", async () => {
+  it("sends a signed-in user to the sign-in page, to come back later, when a request answers 401", async () => {
     const { client } = setup(true);
     client.setQueryData(qk.recipient, { slug: "ana" });
 
     await call("/api/v1/recipients/me");
 
-    expect(nav.replace).toHaveBeenCalledWith("/");
+    expect(nav.replace).toHaveBeenCalledWith("/entrar?returnTo=%2Fpainel%2Fhistorico%3Fstatus%3DPAID");
     expect(await screen.findByText(/Sua sessão expirou/)).toBeInTheDocument();
     expect(client.getQueryData(qk.me)).toBeNull();
     expect(client.getQueryData(qk.recipient)).toBeUndefined();
+  });
+
+  it("keeps the donor on the donation page, only signed out", async () => {
+    history.replaceState(null, "", "/doar/ana");
+    const { client } = setup(true);
+    await call("/api/v1/recipients/me");
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(client.getQueryData(qk.me)).toBeNull();
   });
 
   it("handles several failing requests only once", async () => {

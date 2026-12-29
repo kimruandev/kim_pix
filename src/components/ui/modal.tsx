@@ -2,9 +2,12 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/lib/texts/provider";
+
+/** The open dialogs, the newest last: Escape closes only that one, and what was typed in the one behind stays. */
+const openDialogs: object[] = [];
 
 export function Modal({
   open,
@@ -20,12 +23,21 @@ export function Modal({
   children: ReactNode;
 }) {
   const t = useT();
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const self = {};
+    openDialogs.push(self);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && openDialogs.at(-1) === self && close.current();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      openDialogs.splice(openDialogs.indexOf(self), 1);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   if (typeof document === "undefined") return null;
   // In a portal, so a dialog opened from inside a <label> or a <form> does not interact with them.

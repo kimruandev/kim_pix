@@ -52,6 +52,32 @@ describe("LoginForm", () => {
     expect(client.getQueryData(qk.me)).toEqual(me);
   });
 
+  it("counts down the backend's wait, keeps the form and does not send again by itself", async () => {
+    let calls = 0;
+    server.use(
+      http.post("*/api/v1/auth/login", () => {
+        calls++;
+        return problem(429, "too-many-requests", { detail: "Muitas tentativas em pouco tempo. Aguarde 2 segundos e tente de novo.", retryAfterSeconds: 2 });
+      }),
+    );
+    const { user } = renderWithClient(<LoginForm />);
+    await fillAndSubmit(user);
+    expect(await screen.findByText(/Aguarde 2 segundos/)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Entrar (2 s)" })).toBeDisabled();
+    expect(screen.getByLabelText("E-mail")).toHaveValue("ana@example.com");
+    expect(screen.getByLabelText(/^Senha/)).toHaveValue("uma-senha-bem-longa");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled(), { timeout: 4000 });
+    expect(calls).toBe(1);
+  });
+
+  it("does not block the button for a limit that is only of one e-mail", async () => {
+    server.use(http.post("*/api/v1/auth/login", () => problem(429, "too-many-login-attempts", { detail: "Aguarde 15 minutos.", retryAfterSeconds: 900 })));
+    const { user } = renderWithClient(<LoginForm />);
+    await fillAndSubmit(user);
+    expect(await screen.findByText("Aguarde 15 minutos.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
+  });
+
   it("honours a safe returnTo", async () => {
     nav.params = new URLSearchParams("returnTo=/painel/regras");
     server.use(http.post("*/api/v1/auth/login", () => HttpResponse.json(me)));

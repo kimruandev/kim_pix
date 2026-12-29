@@ -15,6 +15,7 @@ import { DonorRanking } from "@/components/engagement/donor-ranking";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, FormError, Input, Textarea } from "@/components/ui/form";
 import { MoneyInput } from "@/components/ui/money-input";
+import { useRetryWait } from "@/components/ui/use-retry-wait";
 import { errorText, isApiError } from "@/lib/api/client";
 import { donations } from "@/lib/api/endpoints";
 import { qk, useMe, usePublicVoices, useQuote, useTerms } from "@/lib/api/queries";
@@ -95,6 +96,8 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
       }
     },
   });
+
+  const wait = useRetryWait(create.error);
 
   function send(audioUploadToken?: string) {
     return donations.create({
@@ -249,7 +252,7 @@ export function DonationForm({ recipient: r, info, header }: { recipient: Public
           </div>
 
           <FormError>{general ?? (termsFailure && errorText(termsFailure))}</FormError>
-          <Button type="submit" size="lg" className="w-full" loading={create.isPending} disabled={!ready}>
+          <Button type="submit" size="lg" className="w-full" loading={create.isPending} wait={wait} disabled={!ready}>
             <QrCode className="size-5" />{" "}{t("components.donation.donation-form.gerar-pix")}
           </Button>
         </form>

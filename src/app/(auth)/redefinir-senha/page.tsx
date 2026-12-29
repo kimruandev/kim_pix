@@ -10,6 +10,7 @@ import { z } from "zod";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
+import { useRetryWait } from "@/components/ui/use-retry-wait";
 import { errorText } from "@/lib/api/client";
 import { auth } from "@/lib/api/endpoints";
 import type { FormRules } from "@/lib/api/types";
@@ -32,6 +33,7 @@ function ResetForm() {
   const token = useSearchParams().get("token") ?? "";
   const form = useForm<Values>({ resolver: zodResolver(schema(t, rules)) });
   const confirm = useMutation({ mutationFn: (v: Values) => auth.confirmPasswordReset({ token, newPassword: v.newPassword }) });
+  const wait = useRetryWait(confirm.error);
 
   if (!token) {
     return (
@@ -69,7 +71,7 @@ function ResetForm() {
         <Field label={t("redefinir-senha.confirme-a-nova-senha")} htmlFor="confirm" error={form.formState.errors.confirm?.message}>
           <Input id="confirm" type="password" autoComplete="new-password" {...form.register("confirm")} />
         </Field>
-        <Button type="submit" className="w-full" loading={confirm.isPending}>
+        <Button type="submit" className="w-full" loading={confirm.isPending} wait={wait}>
           {t("redefinir-senha.salvar-nova-senha")}
         </Button>
       </form>

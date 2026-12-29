@@ -7,6 +7,7 @@ import type { AdminVoice } from "@/lib/api/types";
 import { account, platform } from "@/test/fixtures";
 import { renderWithClient } from "@/test/render";
 import { problem, server } from "@/test/server";
+import { StepUpProvider } from "@/components/auth/step-up-provider";
 import AdminLayout from "./layout";
 import AdminVoicesPage from "./vozes/page";
 
@@ -69,6 +70,47 @@ describe("AdminVoicesPage", () => {
     await user.type(screen.getByLabelText("Código no provedor"), "abc");
     await user.click(screen.getByRole("button", { name: "Criar voz" }));
     expect(await screen.findByText("Esta voz já está no catálogo.")).toBeInTheDocument();
+  });
+});
+
+describe("admin confirmation", () => {
+  it("asks for the code over the form, keeps the form on Escape and repeats the request after it", async () => {
+    let confirmed = false;
+    let created = 0;
+    server.use(
+      http.get("*/api/v1/admin/voices", () => HttpResponse.json([])),
+      http.post("*/api/v1/admin/voices", () => {
+        if (!confirmed) return problem(403, "step-up-required", { method: "APP_TOTP", detail: "Confirme que é você." });
+        created++;
+        return HttpResponse.json(robot, { status: 201 });
+      }),
+      http.post("*/api/v1/me/step-up", () => {
+        confirmed = true;
+        return HttpResponse.json({ method: "APP_TOTP" });
+      }),
+    );
+    const { user } = renderWithClient(
+      <StepUpProvider>
+        <AdminVoicesPage />
+      </StepUpProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Nova voz" }));
+    await user.type(screen.getByLabelText("Nome"), "Robô");
+    await user.type(screen.getByLabelText("Código no provedor"), "abc");
+    await user.click(screen.getByRole("button", { name: "Criar voz" }));
+    await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(2));
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
+    expect(screen.getByLabelText("Nome")).toHaveValue("Robô");
+
+    await user.click(screen.getByRole("button", { name: "Criar voz" }));
+    await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(2));
+    await user.click(screen.getAllByRole("textbox").at(-1)!);
+    await user.paste("123456");
+    await user.click(screen.getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => expect(created).toBe(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });
 
