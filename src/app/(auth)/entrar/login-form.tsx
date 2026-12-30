@@ -26,12 +26,11 @@ const schema = (t: T) =>
   });
 type Values = z.infer<ReturnType<typeof schema>>;
 
+/** Why a Google login failed, as the backend writes in ?erro=. */
+const GOOGLE_ERRORS = ["google-cancelado", "conta-suspensa", "google-email-nao-verificado", "google-outra-conta", "google-falhou"] as const;
+
 export function LoginForm() {
   const t = useT();
-  const oauthErrors: Record<string, string> = {
-    "oauth-failed": t("entrar.login-form.nao-foi-possivel-entrar-com-o"),
-    "mfa-login-expired": t("entrar.login-form.o-tempo-para-digitar-o-codigo"),
-  };
   const router = useRouter();
   const params = useSearchParams();
   const qc = useQueryClient();
@@ -58,7 +57,8 @@ export function LoginForm() {
   const errorMsg = login.error
     ? errorText(login.error)
     : oauthError
-      ? (oauthErrors[oauthError] ?? t("entrar.login-form.nao-foi-possivel-entrar-tente-novamente"))
+      ? // Anyone can write a link with another code: it is never shown.
+        t(`entrar.login-form.erro.${GOOGLE_ERRORS.find((code) => code === oauthError) ?? "google-falhou"}`)
       : null;
 
   function google() {
