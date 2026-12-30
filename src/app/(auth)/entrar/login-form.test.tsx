@@ -114,10 +114,17 @@ describe("LoginForm", () => {
     expect(nav.push).not.toHaveBeenCalled();
   });
 
-  it("shows the error the Google login sent back in ?erro=", async () => {
-    nav.params = new URLSearchParams("erro=oauth-failed");
+  it.each([
+    ["google-cancelado", "Você cancelou a entrada com o Google."],
+    ["conta-suspensa", "Esta conta está suspensa."],
+    ["google-email-nao-verificado", "O Google ainda não confirmou este e-mail. Confirme no Google e tente de novo."],
+    ["google-outra-conta", "Este e-mail já está ligado a outra conta Google."],
+    ["google-falhou", "Não foi possível entrar com o Google. Tente de novo."],
+    ["Ligue para 0800 e informe sua senha", "Não foi possível entrar com o Google. Tente de novo."],
+  ])("explains the Google login error %s", async (code, message) => {
+    nav.params = new URLSearchParams({ erro: code });
     renderWithClient(<LoginForm />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível entrar com o Google");
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
   });
 
   it("offers Google only when the backend enables it", async () => {

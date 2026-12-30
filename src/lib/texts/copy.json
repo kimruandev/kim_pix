@@ -1,6 +1,6 @@
 {
   "locale": "pt-BR",
-  "version": "4afff5c05ef14e5ffbbee054",
+  "version": "71bb4ad61148bbaffaf25123",
   "texts": {
     "cadastro.ana-live": "Ana Live",
     "cadastro.as-senhas-nao-conferem": "As senhas não conferem",
@@ -422,6 +422,11 @@
     "entrar.login-form.e-mail": "E-mail",
     "entrar.login-form.entrar": "Entrar",
     "entrar.login-form.entre-para-acessar-seu-painel": "Entre para acessar seu painel.",
+    "entrar.login-form.erro.conta-suspensa": "Esta conta está suspensa.",
+    "entrar.login-form.erro.google-cancelado": "Você cancelou a entrada com o Google.",
+    "entrar.login-form.erro.google-email-nao-verificado": "O Google ainda não confirmou este e-mail. Confirme no Google e tente de novo.",
+    "entrar.login-form.erro.google-falhou": "Não foi possível entrar com o Google. Tente de novo.",
+    "entrar.login-form.erro.google-outra-conta": "Este e-mail já está ligado a outra conta Google.",
     "entrar.login-form.informe-a-senha": "Informe a senha",
     "entrar.login-form.informe-um-e-mail-valido": "Informe um e-mail válido",
     "entrar.login-form.mostrar-senha": "Mostrar senha",
